@@ -6,7 +6,7 @@ import BASE from '../data/parkings.json';
 type Icon = ComponentProps<typeof Ionicons>['name'];
 
 export const SVC: Record<string, [string, Icon]> = {
-  wc: ['Toilet', 'water-outline'],
+  wc: ['Toilet', 'male-female-outline'],
   douche: ['Douche', 'rainy-outline'],
   stroom: ['230V stroom', 'flash-outline'],
   water: ['Drinkwater', 'water'],
@@ -208,11 +208,23 @@ export function ago(ts?: number) {
   if (!ts) return '';
   const s = Math.max(0, (Date.now() - ts) / 1000);
   if (s < 60) return 'zojuist';
-  if (s < 3600) return Math.floor(s / 60) + ' min';
-  if (s < 86400) return Math.floor(s / 3600) + ' u';
-  if (s < 86400 * 7) return Math.floor(s / 86400) + ' d';
-  return new Date(ts).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+  if (s < 3600) return Math.floor(s / 60) + ' min geleden';
+  if (s < 86400) return Math.floor(s / 3600) + ' uur geleden';
+  const d = Math.floor(s / 86400);
+  if (d < 7) return d === 1 ? 'gisteren' : d + ' dagen geleden';
+  return new Date(ts).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: d > 300 ? 'numeric' : undefined });
 }
+
+/** Afstand in km (haversine). */
+export function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+export const fmtKm = (d: number) => (d < 1 ? Math.round(d * 1000) + ' m' : d < 10 ? d.toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' km');
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function hash(s: string) {
   let h = 0;

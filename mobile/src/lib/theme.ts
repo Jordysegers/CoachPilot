@@ -1,30 +1,68 @@
-// Kleuren en maten uit de web-app (index.html :root).
+// Coachpilot ontwerpsysteem.
+// Richting: nuchter, behulpzaam, snel te lezen achter het stuur. Wereld: de cabine en de wegbewijzering.
+// Rustige neutrale vlakken; merkblauw alleen voor de primaire actie, selectie en het P-bord.
+import type { TextStyle } from 'react-native';
+
 export const C = {
-  bg: '#ECEFF5',
-  card: '#FFFFFF',
-  soft: '#F1F3F8',
-  ink: '#14161F',
-  muted: '#6F7487',
-  line: '#E2E5ED',
-  accent: '#3D5AFE',
-  accentInk: '#FFFFFF',
-  accentSoft: '#E9EDFF',
-  yellow: '#FFC83D',
-  yellowInk: '#1E1600',
-  ok: '#17A35B',
-  okSoft: '#E5F6EC',
-  warn: '#E08A00',
-  warnSoft: '#FFF3DC',
+  bg: '#F4F5F8', // pagina
+  card: '#FFFFFF', // kaart / sheet
+  raised: '#EEF0F4', // invoerveld, actieve rij, zachte knop
+  ink: '#14161F', // primaire tekst
+  ink2: '#4B5262', // secundaire tekst
+  muted: '#6B7183', // meta, iconen
+  line: 'rgba(20,22,31,0.08)', // haarlijn
+  accent: '#3D5AFE', // merkblauw: P-bord, primaire knop, selectie
+  accentText: '#2E47D6', // merkblauw als tekst op licht (contrast ≥ 4.5)
+  accentSoft: '#ECEFFF',
+  select: '#FFC83D', // geel: alleen de geselecteerde parking op de kaart
   danger: '#DC2626',
-  star: '#F5A623',
+  dangerSoft: '#FDECEC',
+  ok: '#16A34A',
+  star: '#E6A01E',
+  white: '#FFFFFF',
 };
 
-export const shadow = {
-  shadowColor: '#14161F',
+export const R = { tag: 6, control: 10, card: 16, sheet: 20 };
+
+export const SP = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };
+
+export const shadowSm = {
+  shadowColor: '#000',
+  shadowOpacity: 0.05,
+  shadowRadius: 2,
+  shadowOffset: { width: 0, height: 1 },
+  elevation: 1,
+};
+export const shadowFloat = {
+  shadowColor: '#000',
   shadowOpacity: 0.08,
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 4 },
-  elevation: 3,
+  elevation: 4,
 };
 
-export const radius = { sm: 10, md: 14, lg: 18, xl: 22 };
+export const FONT = {
+  r: 'PlusJakartaSans_400Regular',
+  m: 'PlusJakartaSans_500Medium',
+  sb: 'PlusJakartaSans_600SemiBold',
+};
+
+const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.ink): TextStyle => ({
+  fontFamily,
+  fontSize,
+  lineHeight,
+  color,
+});
+
+/** Typeschaal: grootte en kleur geven hiërarchie, gewicht blijft 400–600. */
+export const T = {
+  title: { ...t(FONT.sb, 28, 34), letterSpacing: -0.3 },
+  h2: t(FONT.sb, 20, 26),
+  h3: t(FONT.sb, 16, 22),
+  body: t(FONT.r, 15, 22),
+  bodyM: t(FONT.m, 15, 22),
+  small: t(FONT.r, 13, 18, C.ink2),
+  smallM: t(FONT.m, 13, 18),
+  meta: { ...t(FONT.r, 12, 16, C.muted), fontVariant: ['tabular-nums'] } as TextStyle,
+  label: t(FONT.m, 12, 16, C.muted),
+};

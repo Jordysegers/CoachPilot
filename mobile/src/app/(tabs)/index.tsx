@@ -1,14 +1,15 @@
-// Parkeren: kaart met alle busparkings, zoeken, filters en je eigen locatie.
+// Parkeren: kaart met alle busparkings als P-borden, zoeken, filters, eigen locatie
+// en onderaan de parkings die nu in beeld zijn.
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Chip, Icon, Stars } from '../../components/ui';
-import { COUNTRIES_NL, FILTER_SVC, isStop, kindOf, SVC, type Parking } from '../../lib/domain';
+import { Chip, Icon, PSign, Stars } from '../../components/ui';
+import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
-import { C, shadow } from '../../lib/theme';
+import { C, R, shadowFloat, T } from '../../lib/theme';
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
@@ -26,27 +27,39 @@ export default function MapScreen() {
   const [focus, setFocus] = useState(false);
   const [filters, setFilters] = useState<string[]>([]);
   const [sel, setSel] = useState<string | null>(null);
+  const [region, setRegion] = useState<Region>(START);
+  const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [locating, setLocating] = useState(false);
-  const [hasLoc, setHasLoc] = useState(false);
 
-  const shown = useMemo(
-    () => parkings.filter((p) => filters.every((f) => (p.svc || []).includes(f))),
-    [parkings, filters],
-  );
+  const shown = useMemo(() => parkings.filter((p) => filters.every((f) => (p.svc || []).includes(f))), [parkings, filters]);
+
+  // Parkings in beeld, dichtstbijzijnde (bij jou of bij het midden van de kaart) eerst.
+  const inView = useMemo(() => {
+    if (region.latitudeDelta > 3) return [];
+    const from = me || { lat: region.latitude, lon: region.longitude };
+    return shown
+      .filter((p) => Math.abs(p.lat - region.latitude) < region.latitudeDelta / 2 && Math.abs(p.lon - region.longitude) < region.longitudeDelta / 2)
+      .map((p) => ({ p, d: km(from, p) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 20);
+  }, [shown, region, me]);
+
   const hits = useMemo(() => {
     const n = norm(q.trim());
     if (!n) return [];
-    return parkings
-      .filter((p) => norm(p.name).includes(n) || norm(p.city).includes(n) || norm(p.address).includes(n))
-      .slice(0, 12);
+    return parkings.filter((p) => norm(p.name).includes(n) || norm(p.city).includes(n) || norm(p.address).includes(n)).slice(0, 12);
   }, [parkings, q]);
   const selected = sel ? parkings.find((p) => p.id === sel) : undefined;
 
-  function goTo(p: Parking) {
+  function closeSearch() {
     Keyboard.dismiss();
     setFocus(false);
+  }
+
+  function goTo(p: Parking) {
+    closeSearch();
     setSel(p.id);
-    map.current?.animateToRegion({ latitude: p.lat - 0.004, longitude: p.lon, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 450);
+    map.current?.animateToRegion({ latitude: p.lat - 0.004, longitude: p.lon, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
   }
 
   async function locate() {
@@ -54,18 +67,16 @@ export default function MapScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
-      setHasLoc(true);
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      map.current?.animateToRegion(
-        { latitude: pos.coords.latitude, longitude: pos.coords.longitude, latitudeDelta: 0.25, longitudeDelta: 0.25 },
-        500,
-      );
+      setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      map.current?.animateToRegion({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, latitudeDelta: 0.3, longitudeDelta: 0.3 }, 400);
     } finally {
       setLocating(false);
     }
   }
 
   const toggle = (k: string) => setFilters((f) => (f.includes(k) ? f.filter((x) => x !== k) : [...f, k]));
+  const showResults = focus && q.trim().length > 0;
 
   return (
     <View style={{ flex: 1 }}>
@@ -73,10 +84,14 @@ export default function MapScreen() {
         ref={map}
         style={StyleSheet.absoluteFill}
         initialRegion={START}
-        showsUserLocation={hasLoc}
+        showsUserLocation={!!me}
         showsPointsOfInterests={false}
-        onPress={() => setSel(null)}
-        mapPadding={{ top: insets.top + 110, bottom: selected ? 150 : 0, left: 0, right: 0 }}
+        onPress={() => {
+          closeSearch();
+          setSel(null);
+        }}
+        onRegionChangeComplete={setRegion}
+        mapPadding={{ top: insets.top + 104, bottom: 140, left: 0, right: 0 }}
       >
         {shown.map((p) => {
           const closed = !!closureOf(p);
@@ -87,15 +102,15 @@ export default function MapScreen() {
               coordinate={{ latitude: p.lat, longitude: p.lon }}
               onPress={(e) => {
                 e.stopPropagation();
+                closeSearch();
                 setSel(p.id);
               }}
               tracksViewChanges={false}
               anchor={{ x: 0.5, y: 0.5 }}
               zIndex={on ? 10 : 1}
+              accessibilityLabel={p.name}
             >
-              <View style={[st.pin, on && st.pinOn, closed && { backgroundColor: C.muted }]}>
-                <Icon name={isStop(p) ? 'bus' : closed ? 'close' : 'car'} size={on ? 18 : 15} color={on ? C.yellowInk : '#fff'} />
-              </View>
+              <PSign size={on ? 36 : 26} stop={isStop(p)} closed={closed} ring={on} />
             </Marker>
           );
         })}
@@ -105,133 +120,180 @@ export default function MapScreen() {
       <View style={[st.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <View style={st.searchRow}>
           <View style={st.search}>
-            <Icon name="search" color={C.muted} />
+            <Icon name="search" />
             <TextInput
               value={q}
               onChangeText={setQ}
               onFocus={() => setFocus(true)}
-              placeholder="Zoek parking, stad of adres"
+              placeholder="Zoek parking of plaats"
               placeholderTextColor={C.muted}
               style={st.searchInput}
               returnKeyType="search"
               clearButtonMode="while-editing"
+              accessibilityLabel="Zoek parking of plaats"
             />
+            {focus && (
+              <Pressable onPress={closeSearch} hitSlop={8} accessibilityRole="button">
+                <Text style={[T.smallM, { color: C.accentText }]}>Annuleer</Text>
+              </Pressable>
+            )}
           </View>
-          <Pressable style={st.iconBtn} onPress={locate} accessibilityLabel="Mijn locatie">
-            <Icon name={locating ? 'hourglass-outline' : 'navigate'} size={20} color={hasLoc ? '#1A73E8' : C.ink} />
-          </Pressable>
+          {!focus && (
+            <Pressable style={st.iconBtn} onPress={locate} accessibilityLabel="Toon mijn locatie" accessibilityRole="button">
+              <Icon name={me ? 'navigate' : 'navigate-outline'} size={20} color={me ? C.accentText : C.ink} />
+            </Pressable>
+          )}
         </View>
 
-        {focus && hits.length > 0 && (
+        {showResults ? (
           <View style={st.results}>
-            <FlatList
-              keyboardShouldPersistTaps="handled"
-              data={hits}
-              keyExtractor={(p) => p.id}
-              renderItem={({ item: p }) => (
-                <Pressable style={st.hit} onPress={() => goTo(p)}>
-                  <View style={st.hitIc}>
-                    <Icon name={isStop(p) ? 'bus-outline' : 'car-outline'} color={C.accent} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={st.hitT} numberOfLines={1}>{p.name}</Text>
-                    <Text style={st.hitS} numberOfLines={1}>
-                      {[p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
-                </Pressable>
-              )}
-            />
+            {hits.length ? (
+              <FlatList
+                keyboardShouldPersistTaps="handled"
+                data={hits}
+                keyExtractor={(p) => p.id}
+                ItemSeparatorComponent={() => <View style={st.sep} />}
+                renderItem={({ item: p }) => (
+                  <Pressable style={({ pressed }) => [st.hit, pressed && { backgroundColor: C.raised }]} onPress={() => goTo(p)}>
+                    <PSign size={28} stop={isStop(p)} closed={!!closureOf(p)} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={T.bodyM} numberOfLines={1}>{p.name}</Text>
+                      <Text style={T.meta} numberOfLines={1}>
+                        {[p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', ')}
+                      </Text>
+                    </View>
+                  </Pressable>
+                )}
+              />
+            ) : (
+              <View style={{ padding: 16, gap: 4 }}>
+                <Text style={T.bodyM}>Geen parkings gevonden</Text>
+                <Text style={T.small}>Probeer een plaatsnaam, zoals Utrecht of Praag</Text>
+              </View>
+            )}
           </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
+            {FILTER_SVC.map((k) => (
+              <Chip key={k} floating label={SVC[k][0]} icon={SVC[k][1]} on={filters.includes(k)} onPress={() => toggle(k)} />
+            ))}
+          </ScrollView>
         )}
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips} keyboardShouldPersistTaps="handled">
-          {FILTER_SVC.map((k) => (
-            <Chip key={k} label={SVC[k][0]} icon={SVC[k][1]} on={filters.includes(k)} onPress={() => toggle(k)} />
-          ))}
-        </ScrollView>
       </View>
 
-      {/* geselecteerde parking */}
-      {selected && (
-        <Pressable style={st.card} onPress={() => router.push(`/parking/${selected.id}`)}>
-          <View style={st.cardIc}>
-            <Icon name={isStop(selected) ? 'bus' : 'car'} size={22} color={C.accent} />
+      {/* onderkant: geselecteerde parking, of de parkings in beeld */}
+      {!focus &&
+        (selected ? (
+          <SelectedCard p={selected} />
+        ) : (
+          <View style={st.bottom} pointerEvents="box-none">
+            {inView.length ? (
+              <FlatList
+                horizontal
+                data={inView}
+                keyExtractor={(x) => x.p.id}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
+                snapToInterval={232}
+                decelerationRate="fast"
+                renderItem={({ item: { p, d } }) => {
+                  const r = ratingOf(p.id);
+                  return (
+                    <Pressable style={({ pressed }) => [st.mini, pressed && { opacity: 0.85 }]} onPress={() => goTo(p)}>
+                      <PSign size={32} stop={isStop(p)} closed={!!closureOf(p)} />
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={T.smallM} numberOfLines={1}>{p.name}</Text>
+                        <Text style={T.meta} numberOfLines={1}>
+                          {fmtKm(d)}
+                          {r.n ? ` · ★ ${r.avg.toFixed(1).replace('.', ',')}` : ''}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                }}
+              />
+            ) : (
+              <View style={st.hint}>
+                <Icon name={region.latitudeDelta > 3 ? 'search-outline' : 'information-circle-outline'} size={16} />
+                <Text style={T.small}>
+                  {region.latitudeDelta > 3
+                    ? `Zoom in of zoek een plaats · ${shown.length} parkings`
+                    : filters.length
+                      ? 'Geen parkings met deze voorzieningen in beeld'
+                      : 'Geen parkings in beeld'}
+                </Text>
+              </View>
+            )}
           </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={st.cardT} numberOfLines={1}>{selected.name}</Text>
-            <Text style={st.hitS} numberOfLines={1}>
-              {kindOf(selected)}
-              {selected.city ? ' · ' + selected.city : ''}
-            </Text>
-            {(() => {
-              const c = closureOf(selected);
-              if (c) return <Text style={{ color: C.danger, fontWeight: '700', fontSize: 12 }}>{c.type === 'perm' ? '⛔ Gesloten' : '🚧 Tijdelijk gesloten'}</Text>;
-              const r = ratingOf(selected.id);
-              return r.n ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Stars value={r.avg} size={12} />
-                  <Text style={st.hitS}>{r.avg.toFixed(1)} ({r.n})</Text>
-                </View>
-              ) : (
-                <Text style={st.hitS}>Nog geen beoordelingen</Text>
-              );
-            })()}
-          </View>
-          <Icon name="chevron-forward" color={C.muted} />
-        </Pressable>
-      )}
+        ))}
     </View>
   );
+
+  function SelectedCard({ p }: { p: Parking }) {
+    const c = closureOf(p);
+    const r = ratingOf(p.id);
+    const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren').slice(0, 5);
+    return (
+      <Pressable
+        style={({ pressed }) => [st.card, pressed && { opacity: 0.95 }]}
+        onPress={() => router.push(`/parking/${p.id}`)}
+        accessibilityRole="button"
+        accessibilityHint="Opent de details"
+      >
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <PSign size={44} stop={isStop(p)} closed={!!c} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={T.h3} numberOfLines={1}>{p.name}</Text>
+            <Text style={T.small} numberOfLines={1}>
+              {kindOf(p)}
+              {p.city ? ' · ' + p.city : ''}
+              {me ? ' · ' + fmtKm(km(me, p)) : ''}
+            </Text>
+          </View>
+          <Icon name="chevron-forward" />
+        </View>
+        <View style={st.cardRow}>
+          {c ? (
+            <View style={st.rowGap}>
+              <Icon name="close-circle" size={16} color={C.danger} />
+              <Text style={[T.smallM, { color: C.danger }]}>{c.type === 'perm' ? 'Gesloten' : 'Tijdelijk gesloten'}</Text>
+            </View>
+          ) : r.n ? (
+            <View style={st.rowGap}>
+              <Stars value={r.avg} size={14} />
+              <Text style={T.meta}>{r.avg.toFixed(1).replace('.', ',')} · {r.n}</Text>
+            </View>
+          ) : (
+            <Text style={T.meta}>Nog geen beoordelingen</Text>
+          )}
+          <View style={[st.rowGap, { marginLeft: 'auto' }]}>
+            {svc.map((k) => (
+              <View key={k} style={st.svcDot} accessibilityLabel={SVC[k][0]}>
+                <Icon name={SVC[k][1]} size={16} color={C.ink2} />
+              </View>
+            ))}
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
 }
 
 const st = StyleSheet.create({
-  pin: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: C.accent,
-    borderWidth: 3,
-    borderColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow,
-  },
-  pinOn: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.yellow },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, gap: 10 },
+  top: { position: 'absolute', left: 0, right: 0, top: 0, gap: 8 },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  search: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: C.card,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    height: 50,
-    ...shadow,
-  },
-  searchInput: { flex: 1, fontSize: 15, fontWeight: '500', color: C.ink },
-  iconBtn: { width: 50, height: 50, borderRadius: 16, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', ...shadow },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 16, height: 48, ...shadowFloat },
+  searchInput: { flex: 1, height: 48, fontSize: 16, fontFamily: 'PlusJakartaSans_400Regular', color: C.ink },
+  iconBtn: { width: 48, height: 48, borderRadius: R.card, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', ...shadowFloat },
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: 16, maxHeight: 320, overflow: 'hidden', ...shadow },
-  hit: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
-  hitIc: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  hitT: { fontWeight: '700', fontSize: 14, color: C.ink },
-  hitS: { fontSize: 12, color: C.muted },
-  card: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
-    backgroundColor: C.card,
-    borderRadius: 20,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    ...shadow,
-  },
-  cardIc: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  cardT: { fontSize: 16, fontWeight: '800', color: C.ink },
+  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, maxHeight: 360, overflow: 'hidden', ...shadowFloat },
+  hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: 56 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 16 },
+  mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, ...shadowFloat },
+  hint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.control, paddingHorizontal: 12, height: 40, ...shadowFloat },
+  card: { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: C.card, borderRadius: R.sheet, padding: 16, gap: 12, ...shadowFloat },
+  cardRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  rowGap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  svcDot: { width: 28, height: 28, borderRadius: R.tag, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
 });

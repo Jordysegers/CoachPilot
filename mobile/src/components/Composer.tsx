@@ -1,7 +1,7 @@
-// Invoerbalk onderaan voor reacties / chatberichten.
+// Invoerbalk onderaan voor reacties en chatberichten.
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { C } from '../lib/theme';
+import { C, FONT, R, T } from '../lib/theme';
 import { Icon } from './ui';
 
 export function Composer({
@@ -18,6 +18,7 @@ export function Composer({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const can = !!text.trim() && !busy;
 
   async function send() {
     const t = text.trim();
@@ -32,29 +33,39 @@ export function Composer({
 
   return (
     <View style={[st.wrap, { paddingBottom: 8 + bottomInset }]}>
-      {err && <Text style={st.err}>{err}</Text>}
+      {err && <Text style={[T.small, { color: C.danger }]} accessibilityLiveRegion="polite">{err}</Text>}
       <View style={st.row}>
         <TextInput
           value={text}
-          onChangeText={setText}
+          onChangeText={(v) => {
+            setText(v);
+            if (err) setErr(null);
+          }}
           placeholder={placeholder}
           placeholderTextColor={C.muted}
           multiline
           maxLength={maxLength}
           style={st.input}
+          accessibilityLabel={placeholder}
         />
-        <Pressable onPress={send} disabled={!text.trim() || busy} style={[st.send, (!text.trim() || busy) && { opacity: 0.4 }]} accessibilityLabel="Versturen">
-          {busy ? <ActivityIndicator color="#fff" /> : <Icon name="arrow-up" color="#fff" size={20} />}
+        <Pressable
+          onPress={send}
+          disabled={!can}
+          style={[st.send, !can && { backgroundColor: C.raised }]}
+          accessibilityRole="button"
+          accessibilityLabel="Versturen"
+        >
+          {busy ? <ActivityIndicator color={C.white} /> : <Icon name="arrow-up" color={can ? C.white : C.muted} size={20} />}
         </Pressable>
       </View>
+      {text.length > maxLength * 0.8 && <Text style={[T.meta, { alignSelf: 'flex-end' }]}>{text.length} / {maxLength}</Text>}
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 6 },
+  wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  input: { flex: 1, backgroundColor: C.soft, borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, fontSize: 15, maxHeight: 140, color: C.ink },
-  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  err: { color: C.warn, fontWeight: '600', fontSize: 13 },
+  input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, fontFamily: FONT.r, maxHeight: 140, color: C.ink },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,67 +1,87 @@
 // Hangout: open chat voor iedereen (zelfde collectie "hangout" als de web-app).
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Avatar, Button, s } from '../../components/ui';
+import { Avatar, Button, Empty } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { addDoc, useCollection } from '../../lib/db';
+import { addDoc, deleteDoc, useCollection } from '../../lib/db';
 import { ago, type HangoutMsg } from '../../lib/domain';
-import { C } from '../../lib/theme';
+import { useBlocks, useContentMenu } from '../../lib/moderation';
+import { C, R, T } from '../../lib/theme';
 
 export default function Hangout() {
   const insets = useSafeAreaInsets();
-  const { uid, nameOf, isBanned } = useAuth();
-  const { docs } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
-  const msgs = docs.filter((m) => !m.deleted);
+  const { uid, nameOf, isBanned, isMod } = useAuth();
+  const { blocked } = useBlocks();
+  const menu = useContentMenu();
+  const { docs, loading } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
+  const msgs = docs.filter((m) => !m.deleted && !blocked.has(m.author));
 
   async function send(text: string) {
-    if (!uid) return 'Log in om mee te praten.';
-    if (isBanned) return 'Je account is geblokkeerd.';
+    if (!uid) return 'Log in om mee te praten';
+    if (isBanned) return 'Je account is geblokkeerd';
     try {
       await addDoc('hangout', { text, photos: [], author: uid, createdAt: Date.now() });
       return null;
     } catch (e: any) {
-      // De database-trigger geeft zelf Nederlandse meldingen (te snel, te lang, …).
-      return e?.message || 'Versturen lukte niet.';
+      // De database geeft zelf Nederlandse meldingen (te snel achter elkaar, te lang).
+      return e?.message || 'Versturen lukte niet. Controleer je verbinding.';
     }
   }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 8, gap: 2 }}>
-        <Text style={s.h1}>Hangout</Text>
-        <Text style={s.muted}>Even bijpraten met collega’s onderweg. Wees aardig.</Text>
+      <View style={[st.head, { paddingTop: insets.top + 16 }]}>
+        <Text style={T.title}>Hangout</Text>
+        <Text style={T.small}>Even bijpraten met collega’s onderweg</Text>
       </View>
       <FlatList
         inverted
         data={msgs}
         keyExtractor={(m) => m.id}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
-        renderItem={({ item: m }) => {
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ padding: 16, gap: 8, flexGrow: 1 }}
+        renderItem={({ item: m, index }) => {
           const mine = m.author === uid;
+          const next = msgs[index - 1]; // inverted: vorige index is het volgende bericht
+          const grouped = next && next.author === m.author && next.createdAt - m.createdAt < 5 * 60000;
           return (
-            <View style={[st.row, mine && { flexDirection: 'row-reverse' }]}>
-              {!mine && <Avatar id={m.author} size={30} />}
+            <Pressable
+              onLongPress={() =>
+                menu(
+                  { author: m.author, excerpt: m.text || '', hangout: true, replyId: m.id },
+                  mine || isMod ? () => deleteDoc('hangout/' + m.id).catch(() => {}) : undefined,
+                )
+              }
+              delayLongPress={300}
+              style={[st.row, mine && { flexDirection: 'row-reverse' }, grouped && { marginBottom: -4 }]}
+              accessibilityHint="Houd vast voor opties"
+            >
+              {!mine && (grouped ? <View style={{ width: 28 }} /> : <Avatar id={m.author} size={28} />)}
               <View style={[st.bubble, mine && st.mine]}>
-                {!mine && <Text style={st.name}>{nameOf(m.author)}</Text>}
-                {!!m.text && <Text style={[st.text, mine && { color: '#fff' }]}>{m.text}</Text>}
+                {!mine && !grouped && <Text style={[T.label, { color: C.ink2 }]}>{nameOf(m.author)}</Text>}
+                {!!m.text && <Text style={[T.body, mine && { color: C.white }]}>{m.text}</Text>}
                 {(m.photos || []).filter((u) => /^https?:/.test(u)).map((u) => (
                   <Image key={u} source={{ uri: u }} style={st.photo} contentFit="cover" />
                 ))}
-                <Text style={[st.time, mine && { color: 'rgba(255,255,255,0.75)' }]}>{ago(m.createdAt)}</Text>
+                {!grouped && <Text style={[T.meta, { alignSelf: 'flex-end' }, mine && { color: 'rgba(255,255,255,0.8)' }]}>{ago(m.createdAt)}</Text>}
               </View>
-            </View>
+            </Pressable>
           );
         }}
-        ListEmptyComponent={<Text style={[s.muted, { textAlign: 'center' }]}>Nog stil hier. Zeg hallo! 👋</Text>}
+        ListEmptyComponent={
+          <View style={{ flex: 1, justifyContent: 'center', transform: [{ scaleY: -1 }] }}>
+            <Empty loading={loading} icon="cafe-outline" text="Nog niemand gesproken. Zeg gedag." />
+          </View>
+        }
       />
       {uid ? (
-        <Composer placeholder="Bericht…" onSend={send} maxLength={500} />
+        <Composer placeholder="Bericht" onSend={send} maxLength={500} />
       ) : (
-        <View style={{ padding: 12 }}>
-          <Button title="Log in om mee te praten" onPress={() => router.navigate('/account')} />
+        <View style={{ padding: 12, backgroundColor: C.card }}>
+          <Button title="Log in om mee te praten" onPress={() => router.push('/login')} />
         </View>
       )}
     </KeyboardAvoidingView>
@@ -69,11 +89,9 @@ export default function Hangout() {
 }
 
 const st = StyleSheet.create({
+  head: { paddingHorizontal: 16, paddingBottom: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  mine: { backgroundColor: C.accent, borderBottomLeftRadius: 18, borderBottomRightRadius: 6 },
-  name: { fontSize: 12, fontWeight: '800', color: C.accent },
-  text: { fontSize: 15, color: C.ink, lineHeight: 20 },
-  time: { fontSize: 10, color: C.muted, alignSelf: 'flex-end' },
-  photo: { width: 200, height: 150, borderRadius: 12, marginTop: 4 },
+  bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: R.card, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  mine: { backgroundColor: C.accent, borderBottomLeftRadius: R.card, borderBottomRightRadius: 4 },
+  photo: { width: 200, height: 152, borderRadius: R.control },
 });

@@ -1,23 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { C } from '../../lib/theme';
+import { C, FONT } from '../../lib/theme';
 
 type N = ComponentProps<typeof Ionicons>['name'];
 const icon =
   (name: N, active: N) =>
-  ({ focused, color, size }: { focused: boolean; color: any; size: number }) => (
-    <Ionicons name={focused ? active : name} color={color} size={size} />
-  );
+  ({ focused, color }: { focused: boolean; color: any }) => <Ionicons name={focused ? active : name} color={color} size={24} />;
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: C.accent,
+        tabBarActiveTintColor: C.accentText,
         tabBarInactiveTintColor: C.muted,
-        tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: FONT.m, fontSize: 11 },
         tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line },
       }}
     >

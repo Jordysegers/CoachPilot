@@ -14,12 +14,46 @@ import {
 } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { hash } from '../lib/domain';
-import { C, radius, shadow } from '../lib/theme';
+import { C, FONT, R, shadowSm, T } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-export function Icon({ name, size = 18, color = C.ink }: { name: IconName; size?: number; color?: string }) {
+/** Eén iconenset (Ionicons outline), standaard 18 pt in de kleur van de tekstrol. */
+export function Icon({ name, size = 18, color = C.muted }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
+}
+
+/**
+ * Het kenmerk van Coachpilot: het blauwe P-bord (RVV E4) uit de wegbewijzering.
+ * Stopplaatsen krijgen het bus-pictogram in plaats van de P.
+ */
+export function PSign({ size = 28, stop, closed, ring }: { size?: number; stop?: boolean; closed?: boolean; ring?: boolean }) {
+  const r = Math.max(4, Math.round(size * 0.22));
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: r,
+        backgroundColor: closed ? C.muted : C.accent,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: ring ? 3 : Math.max(1.5, size * 0.07),
+        borderColor: ring ? C.select : C.white,
+      }}
+    >
+      {stop ? (
+        <Ionicons name="bus" size={size * 0.5} color={C.white} />
+      ) : (
+        <Text style={{ fontFamily: FONT.sb, fontSize: size * 0.58, lineHeight: size * 0.7, color: C.white, includeFontPadding: false }}>P</Text>
+      )}
+      {closed && (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={{ width: size * 0.9, height: 2.5, backgroundColor: C.danger, transform: [{ rotate: '-45deg' }] }} />
+        </View>
+      )}
+    </View>
+  );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -33,32 +67,36 @@ export function Button({
   icon,
   busy,
   disabled,
+  small,
   style,
 }: {
   title: string;
   onPress?: () => void;
-  kind?: 'primary' | 'soft' | 'danger';
+  kind?: 'primary' | 'soft' | 'danger' | 'ghost';
   icon?: IconName;
   busy?: boolean;
   disabled?: boolean;
+  small?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const fg = kind === 'primary' ? C.accentInk : kind === 'danger' ? C.danger : C.ink;
+  const fg = kind === 'primary' ? C.white : kind === 'danger' ? C.danger : kind === 'ghost' ? C.accentText : C.ink;
+  const bg = kind === 'primary' ? C.accent : kind === 'danger' ? C.dangerSoft : kind === 'ghost' ? 'transparent' : C.raised;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy }}
       onPress={onPress}
       disabled={busy || disabled}
       style={({ pressed }) => [
         s.btn,
-        kind === 'primary' && s.btnPrimary,
-        kind === 'danger' && { backgroundColor: '#FDE8E8' },
-        (pressed || disabled) && { opacity: 0.7 },
+        { backgroundColor: bg, minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 20 },
+        pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
+        disabled && { opacity: 0.4 },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} color={fg} /> : null}
-      <Text style={[s.btnText, { color: fg }]}>{title}</Text>
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} color={fg} size={small ? 16 : 18} /> : null}
+      <Text style={[small ? T.smallM : T.bodyM, { color: fg }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -68,62 +106,64 @@ export function Chip({
   on,
   onPress,
   icon,
+  floating,
 }: {
   label: string;
   on?: boolean;
   onPress?: () => void;
   icon?: IconName;
+  floating?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!on }}
-      style={[s.chip, on && { backgroundColor: C.yellow }]}
+      hitSlop={4}
+      style={({ pressed }) => [
+        s.chip,
+        floating ? [{ backgroundColor: C.card }, shadowSm] : { backgroundColor: C.raised },
+        on && { backgroundColor: C.ink },
+        pressed && { opacity: 0.8 },
+      ]}
     >
-      {icon && <Icon name={icon} size={15} color={on ? C.yellowInk : C.ink} />}
-      <Text style={[s.chipText, on && { color: C.yellowInk }]}>{label}</Text>
+      {icon && <Icon name={icon} size={16} color={on ? C.white : C.ink2} />}
+      <Text style={[T.smallM, { color: on ? C.white : C.ink }]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, hint, ...props }: TextInputProps & { label?: string; hint?: string }) {
   return (
-    <View style={{ gap: 6 }}>
-      {label ? <Text style={s.label}>{label}</Text> : null}
-      <TextInput placeholderTextColor={C.muted} {...props} style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, props.style]} />
+    <View style={{ gap: 8 }}>
+      {label ? <Text style={T.label}>{label}</Text> : null}
+      <TextInput
+        placeholderTextColor={C.muted}
+        {...props}
+        style={[s.input, props.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }, props.style]}
+      />
+      {hint ? <Text style={T.meta}>{hint}</Text> : null}
     </View>
   );
 }
 
-export function Avatar({ id, size = 34 }: { id?: string | null; size?: number }) {
+export function Avatar({ id, size = 32 }: { id?: string | null; size?: number }) {
   const { profiles, nameOf } = useAuth();
   const p = id ? profiles[id] : null;
   if (p?.photo && /^https?:/.test(p.photo)) {
-    return <Image source={{ uri: p.photo }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.soft }} />;
+    return <Image source={{ uri: p.photo }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.raised }} />;
   }
   const h = hash(id || 'x') % 360;
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: `hsl(${h}, 70%, 92%)`,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color: `hsl(${h}, 55%, 35%)`, fontWeight: '800', fontSize: size * 0.42 }}>
-        {nameOf(id).slice(0, 1).toUpperCase()}
-      </Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `hsl(${h}, 40%, 92%)`, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: FONT.sb, color: `hsl(${h}, 35%, 32%)`, fontSize: size * 0.42 }}>{nameOf(id).slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }
 
 export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 1 }}>
+    <View style={{ flexDirection: 'row', gap: 2 }} accessibilityLabel={`${value.toFixed(1)} van 5 sterren`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Ionicons key={i} name={value >= i - 0.25 ? 'star' : value >= i - 0.75 ? 'star-half' : 'star-outline'} size={size} color={C.star} />
       ))}
@@ -131,58 +171,59 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   );
 }
 
-export function Empty({ text }: { text: string }) {
+/** Lege staat of laadstaat voor lijsten. */
+export function Empty({ text, loading, icon = 'file-tray-outline' }: { text: string; loading?: boolean; icon?: IconName }) {
   return (
-    <Card>
-      <Text style={{ color: C.muted }}>{text}</Text>
-    </Card>
+    <View style={s.empty}>
+      {loading ? <ActivityIndicator color={C.muted} /> : <Icon name={icon} size={24} />}
+      <Text style={[T.small, { textAlign: 'center' }]}>{loading ? 'Laden…' : text}</Text>
+    </View>
   );
 }
 
 export function ErrorText({ text }: { text?: string | null }) {
   if (!text) return null;
-  return <Text style={{ color: C.warn, fontWeight: '600' }}>{text}</Text>;
+  return (
+    <View style={[s.row, { alignItems: 'flex-start' }]} accessibilityLiveRegion="polite">
+      <Icon name="alert-circle-outline" size={16} color={C.danger} />
+      <Text style={[T.small, { color: C.danger, flex: 1 }]}>{text}</Text>
+    </View>
+  );
+}
+
+/** Kleine knop met icoon en getal (nuttig, reacties). 44 pt raakvlak via hitSlop. */
+export function Pill({ icon, label, on, onPress, a11y }: { icon: IconName; label: string; on?: boolean; onPress?: () => void; a11y?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityState={{ selected: !!on }}
+      style={({ pressed }) => [s.pill, on && { backgroundColor: C.accentSoft }, pressed && { opacity: 0.7 }]}
+    >
+      <Icon name={icon} size={16} color={on ? C.accentText : C.muted} />
+      <Text style={[T.smallM, { color: on ? C.accentText : C.ink2, fontVariant: ['tabular-nums'] }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Tag({ text, tone = 'neutral' }: { text: string; tone?: 'neutral' | 'accent' | 'danger' }) {
+  const bg = tone === 'accent' ? C.accentSoft : tone === 'danger' ? C.dangerSoft : C.raised;
+  const fg = tone === 'accent' ? C.accentText : tone === 'danger' ? C.danger : C.ink2;
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: R.tag, paddingHorizontal: 8, paddingVertical: 4, alignSelf: 'flex-start' }}>
+      <Text style={[T.label, { color: fg }]} numberOfLines={1}>{text}</Text>
+    </View>
+  );
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: radius.xl, padding: 16, ...shadow, shadowOpacity: 0.05 },
-  btn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: C.soft,
-    borderRadius: radius.md,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-  },
-  btnPrimary: { backgroundColor: C.accent },
-  btnText: { fontWeight: '700', fontSize: 15 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: C.card,
-    borderRadius: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 13,
-    ...shadow,
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-  },
-  chipText: { fontWeight: '600', fontSize: 13, color: C.ink },
-  label: { fontSize: 12, fontWeight: '700', color: C.muted },
-  input: {
-    backgroundColor: C.soft,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: C.ink,
-  },
-  h1: { fontSize: 28, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
-  h2: { fontSize: 20, fontWeight: '800', color: C.ink },
-  h3: { fontSize: 16, fontWeight: '700', color: C.ink },
-  muted: { color: C.muted, fontSize: 13 },
+  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, ...shadowSm },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.control },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: R.control, height: 36, paddingHorizontal: 12 },
+  input: { backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, minHeight: 48, fontSize: 16, fontFamily: FONT.r, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.control, height: 32, paddingHorizontal: 12, backgroundColor: C.raised },
 });

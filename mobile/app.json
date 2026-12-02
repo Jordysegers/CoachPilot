@@ -46,7 +46,8 @@
           "photosPermission": "Coachpilot gebruikt je foto’s voor je profielfoto en foto’s van parkings.",
           "cameraPermission": "Coachpilot gebruikt de camera om foto’s van parkings te maken."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "coachpilot",
     "experiments": {

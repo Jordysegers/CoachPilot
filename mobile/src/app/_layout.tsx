@@ -1,29 +1,42 @@
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { BlockProvider } from '../lib/moderation';
 import { ParkingsProvider } from '../lib/parkings';
-import { C } from '../lib/theme';
+import { C, FONT } from '../lib/theme';
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold });
+  if (!loaded && !error) return null;
+
   return (
     <AuthProvider>
-      <ParkingsProvider>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerTintColor: C.accent,
-            headerTitleStyle: { color: C.ink, fontWeight: '700' },
-            contentStyle: { backgroundColor: C.bg },
-            headerBackTitle: 'Terug',
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="parking/[id]" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="post/[id]" options={{ title: 'Community' }} />
-          <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
-          <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
-        </Stack>
-      </ParkingsProvider>
+      <BlockProvider>
+        <ParkingsProvider>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerTintColor: C.accentText,
+              headerTitleStyle: { fontFamily: FONT.sb, fontSize: 17, color: C.ink },
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: C.bg },
+              contentStyle: { backgroundColor: C.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="parking/[id]" options={{ presentation: 'modal', headerShown: false }} />
+            <Stack.Screen name="post/[id]" options={{ title: 'Vraag' }} />
+            <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
+            <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
+            <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
+          </Stack>
+        </ParkingsProvider>
+      </BlockProvider>
     </AuthProvider>
   );
 }

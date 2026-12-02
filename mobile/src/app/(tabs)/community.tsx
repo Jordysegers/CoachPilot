@@ -3,69 +3,74 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, s } from '../../components/ui';
+import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { DEFAULT_CATS, type Post } from '../../lib/domain';
-import { C, shadow } from '../../lib/theme';
+import { useBlocks } from '../../lib/moderation';
+import { C, R, shadowSm, T } from '../../lib/theme';
 
 export default function Community() {
   const insets = useSafeAreaInsets();
   const { uid } = useAuth();
+  const { blocked } = useBlocks();
   const [cat, setCat] = useState<string | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 300 });
 
   const list = useMemo(() => {
-    const l = docs.filter((p) => !p.deleted && (!cat || p.cat === cat) && (!onlyOpen || !(p.replyCount || 0)));
+    const l = docs.filter((p) => !p.deleted && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || !(p.replyCount || 0)));
     return [...l.filter((p) => p.pinned), ...l.filter((p) => !p.pinned)];
-  }, [docs, cat, onlyOpen]);
+  }, [docs, cat, onlyOpen, blocked]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }
+
+  const ask = () => (uid ? router.push('/post/new') : router.push('/login'));
 
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, gap: 12, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 12, paddingBottom: 32 }}
       data={list}
       keyExtractor={(p) => p.id}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={refetch} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
-        <View style={{ gap: 12 }}>
-          <Text style={s.h1}>Community</Text>
-          <Pressable style={st.ask} onPress={() => (uid ? router.push('/post/new') : router.navigate('/account'))}>
-            <Avatar id={uid} size={38} />
-            <Text style={st.askT}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
-            <Text style={st.askB}>Vraag</Text>
+        <View style={{ gap: 16, marginBottom: 4 }}>
+          <Text style={T.title}>Community</Text>
+          <Pressable style={({ pressed }) => [st.ask, pressed && { opacity: 0.9 }]} onPress={ask} accessibilityRole="button">
+            <Avatar id={uid} size={32} />
+            <Text style={[T.body, { flex: 1, color: C.muted }]}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
+            <Icon name="create-outline" size={20} color={C.accentText} />
           </Pressable>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -16 }}>
+            <View style={{ width: 8 }} />
             <Chip label="Alles" on={!cat && !onlyOpen} onPress={() => { setCat(null); setOnlyOpen(false); }} />
-            <Chip label="Onbeantwoord" icon="help-circle-outline" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
+            <Chip label="Zonder antwoord" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
             {DEFAULT_CATS.map((c) => (
-              <Chip key={c.id} label={c.t} icon={c.ic} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
+              <Chip key={c.id} label={c.t} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
             ))}
+            <View style={{ width: 8 }} />
           </ScrollView>
-          {error && <Text style={{ color: C.warn }}>{error}</Text>}
+          <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>
       }
       renderItem={({ item }) => <PostCard p={item} />}
-      ListEmptyComponent={loading ? undefined : <Empty text="Nog geen onderwerpen hier. Stel de eerste vraag!" />}
+      ListEmptyComponent={
+        <Empty
+          loading={loading}
+          icon="chatbubbles-outline"
+          text={cat || onlyOpen ? 'Geen vragen in deze selectie' : 'Nog geen vragen. Stel als eerste een vraag aan collega’s.'}
+        />
+      }
     />
   );
 }
 
 const st = StyleSheet.create({
-  ask: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: C.card,
-    borderRadius: 20,
-    padding: 12,
-    borderWidth: 1.5,
-    borderColor: C.accentSoft,
-    ...shadow,
-    shadowColor: C.accent,
-    shadowOpacity: 0.1,
-  },
-  askT: { flex: 1, color: C.muted, fontSize: 15, fontWeight: '500' },
-  askB: { backgroundColor: C.accent, color: '#fff', fontWeight: '700', fontSize: 13, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, overflow: 'hidden' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, height: 56, ...shadowSm },
 });
