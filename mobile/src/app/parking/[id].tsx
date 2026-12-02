@@ -44,16 +44,17 @@ export default function ParkingScreen() {
     if (Platform.OS !== 'ios') return Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p!.lat},${p!.lon}`);
     const apps = [
       ['Apple Kaarten', apple],
-      ['Google Maps', `comgooglemaps://?daddr=${p!.lat},${p!.lon}&directionsmode=driving`],
-      ['Waze', `waze://?ll=${p!.lat},${p!.lon}&navigate=yes`],
+      // Universele links: openen de app als die er is, anders de website. iOS laat Expo Go niet
+      // controleren of comgooglemaps:// of waze:// bestaat, daarom geen canOpenURL meer.
+      ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${p!.lat},${p!.lon}&travelmode=driving`],
+      ['Waze', `https://waze.com/ul?ll=${p!.lat},${p!.lon}&navigate=yes`],
     ];
     ActionSheetIOS.showActionSheetWithOptions(
       { options: [...apps.map((a) => a[0]), 'Annuleer'], cancelButtonIndex: apps.length, title: 'Navigeer met' },
       async (i) => {
         const url = apps[i]?.[1];
         if (!url) return;
-        if (i > 0 && !(await Linking.canOpenURL(url))) return Alert.alert(`${apps[i][0]} staat niet op je telefoon`);
-        Linking.openURL(url);
+        Linking.openURL(url).catch(() => Alert.alert(`${apps[i][0]} openen lukte niet`));
       },
     );
   }
