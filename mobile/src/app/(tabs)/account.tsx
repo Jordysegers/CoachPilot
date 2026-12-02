@@ -1,15 +1,19 @@
 // Account: inloggen, of je profiel, geblokkeerde gebruikers en accountbeheer.
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
+import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { useCompanies } from '../../lib/companies';
 import { uploadImage } from '../../lib/db';
 import { ROLES } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
-import { C, R, T } from '../../lib/theme';
+import { useModQueue } from '../../lib/modActions';
+import { C, R, shadowSm, T } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
@@ -26,6 +30,7 @@ export default function Account() {
 function Profile() {
   const { uid, me, session, isMod, saveProfile, signOut, nameOf } = useAuth();
   const { blocked, unblock } = useBlocks();
+  const { request } = useCompanies();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ name: '', username: '', role: ROLES[0], company: '', base: '', since: '', bio: '' });
   const [busy, setBusy] = useState(false);
@@ -42,7 +47,9 @@ function Profile() {
     setBusy(true);
     setErr(null);
     try {
-      await saveProfile({ ...f, name: f.name.trim() });
+      const company = f.company.trim();
+      await saveProfile({ ...f, name: f.name.trim(), company });
+      if (company) request(company).catch(() => {});
       setEdit(false);
     } catch (e: any) {
       setErr(e?.message || 'Opslaan lukte niet. Controleer je verbinding.');
@@ -111,7 +118,7 @@ function Profile() {
               ))}
             </View>
           </View>
-          <Field label="Bedrijf" value={f.company} onChangeText={set('company')} />
+          <CompanyPicker value={f.company} onChange={set('company')} />
           <Field label="Standplaats" value={f.base} onChangeText={set('base')} placeholder="Utrecht" />
           <Field label="Chauffeur sinds" value={f.since} onChangeText={set('since')} placeholder="2012" keyboardType="number-pad" maxLength={4} />
           <Field label="Over mij" value={f.bio} onChangeText={set('bio')} multiline maxLength={400} />
@@ -135,12 +142,20 @@ function Profile() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={T.h2} numberOfLines={1}>{me?.name || ' '}</Text>
             {!!me?.username && <Text style={T.small}>@{me.username}</Text>}
-            {!!(me?.role || me?.company) && <Text style={T.small} numberOfLines={1}>{[me?.role, me?.company].filter(Boolean).join(' · ')}</Text>}
-            {isMod && <Tag text="Moderator" tone="accent" />}
+            {!!me?.role && <Text style={T.small} numberOfLines={1}>{me.role}</Text>}
+            <CompanyLink name={me?.company} />
+            {isMod && <Tag text="Beheerder" tone="accent" />}
           </View>
         </View>
         {!!me?.bio && <Text style={T.body}>{me.bio}</Text>}
         <Button title="Profiel bewerken" kind="soft" icon="create-outline" onPress={() => setEdit(true)} />
+      </Card>
+
+      {isMod && <ModEntry />}
+
+      <Card style={{ gap: 4, paddingVertical: 8 }}>
+        <Row icon="person-outline" label="Mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />
+        <Row icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} chevron />
       </Card>
 
       {blocked.size > 0 && (
@@ -165,11 +180,33 @@ function Profile() {
   );
 }
 
-function Row({ icon, label, onPress, danger }: { icon: any; label: string; onPress: () => void; danger?: boolean }) {
+function ModEntry() {
+  const { count } = useModQueue();
+  return (
+    <Pressable onPress={() => router.push('/mod')} style={({ pressed }) => [st.mod, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+      <View style={st.modIcon}>
+        <Icon name="shield-checkmark-outline" size={20} color={C.accentText} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={T.bodyM}>Moderatie</Text>
+        <Text style={T.small}>{count ? `${count} ${count === 1 ? 'actiepunt' : 'actiepunten'} om af te handelen` : 'Gebruikers, bedrijven en meldingen'}</Text>
+      </View>
+      {count > 0 && (
+        <View style={st.badge}>
+          <Text style={[T.label, { color: C.white, fontVariant: ['tabular-nums'] }]}>{count}</Text>
+        </View>
+      )}
+      <Icon name="chevron-forward" size={16} />
+    </Pressable>
+  );
+}
+
+function Row({ icon, label, onPress, danger, chevron }: { icon: any; label: string; onPress: () => void; danger?: boolean; chevron?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.6 }]} accessibilityRole="button">
       <Icon name={icon} color={danger ? C.danger : C.ink2} />
       <Text style={[T.body, { flex: 1, color: danger ? C.danger : C.ink }]}>{label}</Text>
+      {chevron && <Icon name="chevron-forward" size={16} />}
     </Pressable>
   );
 }
@@ -179,5 +216,8 @@ const st = StyleSheet.create({
   cam: { position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mod: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, padding: 16, ...shadowSm },
+  modIcon: { width: 40, height: 40, borderRadius: R.control, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  badge: { minWidth: 24, height: 24, borderRadius: 12, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, borderRadius: R.control },
 });

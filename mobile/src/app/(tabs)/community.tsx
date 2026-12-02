@@ -41,7 +41,13 @@ export default function Community() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Text style={T.title}>Community</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={T.title}>Community</Text>
+            <Pressable onPress={() => router.push('/companies')} style={({ pressed }) => [st.cos, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
+              <Icon name="business-outline" size={16} color={C.ink2} />
+              <Text style={T.smallM}>Bedrijven</Text>
+            </Pressable>
+          </View>
           <Pressable style={({ pressed }) => [st.ask, pressed && { opacity: 0.9 }]} onPress={ask} accessibilityRole="button">
             <Avatar id={uid} size={32} />
             <Text style={[T.body, { flex: 1, color: C.muted }]}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
@@ -72,5 +78,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
+  cos: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, height: 56, ...shadowSm },
 });

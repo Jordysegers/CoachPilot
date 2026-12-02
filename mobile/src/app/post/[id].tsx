@@ -113,8 +113,10 @@ export default function Thread() {
               <Text style={T.label}>{cat.t}</Text>
               <Text style={T.h2}>{post.title}</Text>
               <View style={st.row}>
-                <Avatar id={post.author} size={28} />
-                <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(post.author)}</Text>
+                <Pressable style={[st.row, { flex: 1 }]} onPress={() => router.push(`/user/${post.author}`)} accessibilityRole="link" hitSlop={6}>
+                  <Avatar id={post.author} size={28} />
+                  <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(post.author)}</Text>
+                </Pressable>
                 <Text style={T.meta}>{ago(post.createdAt)}</Text>
               </View>
               <Text style={T.body} selectable>{post.body || htmlToText(post.bodyHtml)}</Text>
@@ -159,8 +161,10 @@ export default function Thread() {
           return (
             <View style={[st.reply, child && { marginLeft: 24 }]}>
               <View style={st.row}>
-                <Avatar id={r.author} size={24} />
-                <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(r.author)}</Text>
+                <Pressable style={[st.row, { flex: 1 }]} onPress={() => router.push(`/user/${r.author}`)} accessibilityRole="link" hitSlop={6}>
+                  <Avatar id={r.author} size={24} />
+                  <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(r.author)}</Text>
+                </Pressable>
                 <Text style={T.meta}>{ago(r.createdAt)}</Text>
               </View>
               <Text style={T.body} selectable>{r.text || htmlToText(r.textHtml)}</Text>

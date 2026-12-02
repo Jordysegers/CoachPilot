@@ -12,6 +12,12 @@ type Ctx = {
   me: Profile | null;
   isMod: boolean;
   isBanned: boolean;
+  /** Rollen van anderen: beheerders, geblokkeerden, redacteuren, Pro. */
+  isModId: (id?: string | null) => boolean;
+  isBannedId: (id?: string | null) => boolean;
+  isEditorId: (id?: string | null) => boolean;
+  isProId: (id?: string | null) => boolean;
+  bans: Record<string, { at?: number; by?: string; username?: string; name?: string }>;
   profiles: Record<string, Profile>;
   nameOf: (id?: string | null) => string;
   signIn: (email: string, pw: string) => Promise<string | null>;
@@ -49,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const { docs: profileDocs, refetch: refetchProfiles } = useCollection<Profile>('profiles');
   const { docs: banDocs } = useCollection('bans');
+  const { docs: editorDocs } = useCollection('editors');
+  const { docs: proDocs } = useCollection<{ until?: number }>('pro');
   const { docs: unameDocs } = useCollection<{ accountId: string }>('usernames');
 
   const profiles = useMemo(() => {
@@ -113,6 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     me: uid ? profiles[uid] || null : null,
     isMod: !!uid && mods.has(uid),
     isBanned: !!uid && banDocs.some((b) => b.id === uid),
+    isModId: (id) => !!id && mods.has(id),
+    isBannedId: (id) => !!id && banDocs.some((b) => b.id === id),
+    isEditorId: (id) => !!id && (mods.has(id) || editorDocs.some((d) => d.id === id)),
+    isProId: (id) => !!id && (mods.has(id) || proDocs.some((d) => d.id === id && (!d.until || d.until > Date.now()))),
+    bans: Object.fromEntries(banDocs.map(({ id, ...b }) => [id, b])),
     profiles,
     nameOf: (id) => (id && profiles[id]?.name) || 'Chauffeur',
 

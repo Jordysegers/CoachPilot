@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { CompaniesProvider } from '../lib/companies';
 import { BlockProvider } from '../lib/moderation';
 import { ParkingsProvider } from '../lib/parkings';
 import { C, FONT } from '../lib/theme';
@@ -16,6 +17,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <BlockProvider>
+        <CompaniesProvider>
         <ParkingsProvider>
           <StatusBar style="dark" />
           <Stack
@@ -34,8 +36,14 @@ export default function RootLayout() {
             <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
+            <Stack.Screen name="companies" options={{ title: 'Bedrijven' }} />
+            <Stack.Screen name="company/[name]" options={{ title: '' }} />
+            <Stack.Screen name="user/[id]" options={{ title: '' }} />
+            <Stack.Screen name="mod/index" options={{ title: 'Moderatie' }} />
+            <Stack.Screen name="mod/company" options={{ title: 'Bedrijf', presentation: 'modal' }} />
           </Stack>
         </ParkingsProvider>
+        </CompaniesProvider>
       </BlockProvider>
     </AuthProvider>
   );

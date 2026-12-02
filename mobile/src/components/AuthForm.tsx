@@ -1,4 +1,5 @@
 // Inloggen / account maken / wachtwoord vergeten. Gebruikt in de Account-tab en in het pop-upscherm /login.
+import { CompanyPicker } from './Company';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
@@ -102,7 +103,7 @@ export function AuthForm({ intro }: { intro?: string }) {
                     ))}
                   </View>
                 </View>
-                <Field label="Bedrijf (optioneel)" value={company} onChangeText={setCompany} placeholder="Jansen Tours" />
+                <CompanyPicker label="Bedrijf (optioneel)" value={company} onChange={setCompany} />
               </>
             )}
             <Field

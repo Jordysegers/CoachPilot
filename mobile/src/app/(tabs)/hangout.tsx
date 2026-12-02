@@ -59,7 +59,14 @@ export default function Hangout() {
               style={[st.row, mine && { flexDirection: 'row-reverse' }, grouped && { marginBottom: -4 }]}
               accessibilityHint="Houd vast voor opties"
             >
-              {!mine && (grouped ? <View style={{ width: 28 }} /> : <Avatar id={m.author} size={28} />)}
+              {!mine &&
+                (grouped ? (
+                  <View style={{ width: 28 }} />
+                ) : (
+                  <Pressable onPress={() => router.push(`/user/${m.author}`)} hitSlop={6} accessibilityLabel={'Profiel van ' + nameOf(m.author)}>
+                    <Avatar id={m.author} size={28} />
+                  </Pressable>
+                ))}
               <View style={[st.bubble, mine && st.mine]}>
                 {!mine && !grouped && <Text style={[T.label, { color: C.ink2 }]}>{nameOf(m.author)}</Text>}
                 {!!m.text && <Text style={[T.body, mine && { color: C.white }]}>{m.text}</Text>}

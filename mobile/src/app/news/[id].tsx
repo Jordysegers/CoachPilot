@@ -65,8 +65,10 @@ export default function NewsItem() {
         renderItem={({ item: c }) => (
           <View style={st.comment}>
             <View style={st.row}>
-              <Avatar id={c.author} size={24} />
-              <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(c.author)}</Text>
+              <Pressable style={[st.row, { flex: 1 }]} onPress={() => router.push(`/user/${c.author}`)} accessibilityRole="link" hitSlop={6}>
+                <Avatar id={c.author} size={24} />
+                <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{nameOf(c.author)}</Text>
+              </Pressable>
               <Text style={T.meta}>{ago(c.createdAt)}</Text>
               <Pressable
                 hitSlop={12}
