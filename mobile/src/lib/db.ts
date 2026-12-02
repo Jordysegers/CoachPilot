@@ -1,0 +1,168 @@
+// Zelfde opslagmodel als de web-app: één tabel `docs` met (path, coll, id, data).
+// Paden zoals "posts/abc" of "posts/abc/replies/xyz".
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { supabase } from './supabase';
+
+const T = 'docs';
+
+export type WithId<D> = D & { id: string };
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+const split = (path: string): [string, string] => {
+  const i = path.lastIndexOf('/');
+  return [path.slice(0, i), path.slice(i + 1)];
+};
+
+export class DbError extends Error {
+  code: string;
+  constructor(message: string, code = 'db_error') {
+    super(message);
+    this.code = code;
+  }
+}
+const err = (e: any) => new DbError((e && e.message) || 'Databasefout', (e && e.code) || 'db_error');
+
+/* ---- luisteraars: na een eigen schrijfactie direct opnieuw ophalen ---- */
+const watchers = new Map<string, Set<() => void>>();
+const fire = (coll: string) => watchers.get(coll)?.forEach((f) => f());
+
+export async function getDoc<D = any>(path: string): Promise<WithId<D> | null> {
+  const [, id] = split(path);
+  const { data, error } = await supabase.from(T).select('id,data').eq('path', path).maybeSingle();
+  if (error) throw err(error);
+  return data ? ({ id, ...(data.data as D) } as WithId<D>) : null;
+}
+
+export async function setDoc(path: string, data: object) {
+  const [coll, id] = split(path);
+  const { error } = await supabase
+    .from(T)
+    .upsert({ path, coll, id, data, updated_at: new Date().toISOString() });
+  if (error) throw err(error);
+  fire(coll);
+}
+
+export async function updateDoc(path: string, patch: object) {
+  const [coll] = split(path);
+  const { data: cur, error: e1 } = await supabase.from(T).select('data').eq('path', path).maybeSingle();
+  if (e1) throw err(e1);
+  if (!cur) throw new DbError('Niet gevonden', 'not_found');
+  const { error } = await supabase
+    .from(T)
+    .update({ data: { ...(cur.data as object), ...patch }, updated_at: new Date().toISOString() })
+    .eq('path', path);
+  if (error) throw err(error);
+  fire(coll);
+}
+
+export async function deleteDoc(path: string) {
+  const [coll] = split(path);
+  const { data, error } = await supabase.from(T).delete().eq('path', path).select('path');
+  if (error) throw err(error);
+  if (!data || !data.length) throw new DbError('Je hebt geen rechten om dit te verwijderen', 'permission-denied');
+  fire(coll);
+}
+
+export async function addDoc(coll: string, data: object): Promise<string> {
+  const id = newId();
+  await setDoc(coll + '/' + id, data);
+  return id;
+}
+
+export type Query = {
+  orderBy?: string;
+  dir?: 'asc' | 'desc';
+  limit?: number;
+  where?: [string, string | number | boolean][];
+};
+
+export async function getCollection<D = any>(coll: string, q: Query = {}): Promise<WithId<D>[]> {
+  let r = supabase.from(T).select('id,data').eq('coll', coll);
+  for (const [f, v] of q.where || []) r = r.eq('data->>' + f, String(v));
+  if (q.orderBy) r = r.order('data->' + q.orderBy, { ascending: q.dir !== 'desc', nullsFirst: false });
+  const { data, error } = await r.limit(q.limit ?? 1000);
+  if (error) throw err(error);
+  return (data || []).map((x: any) => ({ id: x.id, ...(x.data as D) }));
+}
+
+/**
+ * Live collectie: haalt op, luistert naar Supabase realtime voor deze collectie,
+ * en haalt opnieuw op als de app weer op de voorgrond komt.
+ */
+export function useCollection<D = any>(coll: string | null, q: Query = {}) {
+  const [docs, setDocs] = useState<WithId<D>[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const key = JSON.stringify(q);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const refetch = useCallback(async () => {
+    if (!coll) return;
+    try {
+      const rows = await getCollection<D>(coll, JSON.parse(key));
+      setDocs(rows);
+      setError(null);
+    } catch (e: any) {
+      setError(e.message || 'Laden lukte niet');
+    } finally {
+      setLoading(false);
+    }
+  }, [coll, key]);
+
+  useEffect(() => {
+    if (!coll) {
+      setDocs([]);
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    const run = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => alive && refetch(), 120);
+    };
+    if (!watchers.has(coll)) watchers.set(coll, new Set());
+    watchers.get(coll)!.add(run);
+    run();
+
+    const chan = supabase
+      .channel('docs-' + coll + '-' + newId())
+      .on('postgres_changes', { event: '*', schema: 'public', table: T, filter: `coll=eq.${coll}` }, run)
+      .subscribe();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && run());
+    const poll = setInterval(run, 30000);
+
+    return () => {
+      alive = false;
+      watchers.get(coll)?.delete(run);
+      supabase.removeChannel(chan);
+      sub.remove();
+      clearInterval(poll);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [coll, refetch]);
+
+  return { docs, loading, error, refetch };
+}
+
+/** Eén live document. */
+export function useDoc<D = any>(path: string | null) {
+  const coll = path ? split(path)[0] : null;
+  const id = path ? split(path)[1] : null;
+  const { docs, loading, error, refetch } = useCollection<D>(coll);
+  return { doc: docs.find((d) => d.id === id) || null, loading, error, refetch };
+}
+
+/** Foto uploaden naar Supabase Storage (bucket "uploads", map = eigen user-id). */
+export async function uploadImage(uri: string, mime = 'image/jpeg'): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) throw new DbError('Niet ingelogd', 'not_granted');
+  const ext = (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const path = `${uid}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const { error } = await supabase.storage.from('uploads').upload(path, body, { contentType: mime, upsert: false });
+  if (error) throw new DbError(error.message, 'upload_failed');
+  return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+}
