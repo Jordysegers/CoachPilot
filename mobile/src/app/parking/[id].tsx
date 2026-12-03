@@ -4,10 +4,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Avatar, Button, ErrorText, Field, Icon, PSign, Stars, Tag, type IconName } from '../../components/ui';
+import { Avatar, Button, Chip, ErrorText, Field, Icon, PSign, Stars, Tag, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { setDoc } from '../../lib/db';
-import { ago, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER } from '../../lib/domain';
+import { approveClosure, rejectClosure, reopenClosure, saveClosure, saveParkingDoc } from '../../lib/modActions';
+import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER, type Closure } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
 import { C, R, T } from '../../lib/theme';
@@ -15,8 +16,9 @@ import { C, R, T } from '../../lib/theme';
 export default function ParkingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { byId, closureOf, reviewsOf, ratingOf } = useParkings();
-  const { nameOf } = useAuth();
+  const { byId, closureOf, closureDoc, reviewsOf, ratingOf } = useParkings();
+  const { nameOf, uid, isMod } = useAuth();
+  const [closeForm, setCloseForm] = useState(false);
   const { blocked } = useBlocks();
   const menu = useContentMenu();
   const p = byId(String(id));
@@ -35,7 +37,7 @@ export default function ParkingScreen() {
   const rating = ratingOf(p.id);
   const reviews = reviewsOf(p.id).filter((r) => !blocked.has(r.author));
   const addr = [p.address, [p.postcode, p.city].filter(Boolean).join(' '), COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', ');
-  const photo = (p.photos || []).find((x) => /^https?:/.test(x));
+  const photos = (p.photos || []).filter((x) => /^https?:/.test(x));
   const svcKeys = SVC_KEYS_ORDER(p.svc);
   const have = new Set(p.svc || []);
 
@@ -84,16 +86,7 @@ export default function ParkingScreen() {
             </View>
           )}
 
-          {closure && (
-            <View style={st.closed}>
-              <Icon name="close-circle" size={20} color={C.danger} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[T.bodyM, { color: C.danger }]}>{closure.type === 'perm' ? 'Gesloten' : 'Tijdelijk gesloten'}</Text>
-                {!!closure.reason && <Text style={T.small}>{closure.reason}</Text>}
-                {!!closure.until && <Text style={T.small}>Tot en met {closure.until}</Text>}
-              </View>
-            </View>
-          )}
+          {closure && <ClosureBox pid={p.id} closure={{ ...closureDoc(p.id), ...closure }} />}
 
           <View style={st.acts}>
             <Act icon="navigate" label="Navigeer" primary onPress={navigate} />
@@ -107,7 +100,16 @@ export default function ParkingScreen() {
           </View>
         </View>
 
-        {photo && <Image source={{ uri: photo }} style={st.photo} contentFit="cover" accessibilityLabel={`Foto van ${p.name}`} />}
+        {photos.length === 1 && <Image source={{ uri: photos[0] }} style={st.photo} contentFit="cover" accessibilityLabel={`Foto van ${p.name}`} />}
+        {photos.length > 1 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }}>
+            <View style={{ width: 12 }} />
+            {photos.map((u, i) => (
+              <Image key={u} source={{ uri: u }} style={st.photoSm} contentFit="cover" accessibilityLabel={`Foto ${i + 1} van ${p.name}`} />
+            ))}
+            <View style={{ width: 12 }} />
+          </ScrollView>
+        )}
 
         {/* voorzieningen */}
         <Section title="Voorzieningen">
@@ -141,6 +143,25 @@ export default function ParkingScreen() {
             {!!p.note && <Text style={[T.body, { color: C.ink2 }]}>{p.note}</Text>}
           </Section>
         )}
+
+        {/* bijdragen */}
+        <Section title="Klopt er iets niet?">
+          {closeForm ? (
+            <ClosureForm pid={p.id} name={p.name} onDone={() => setCloseForm(false)} />
+          ) : (
+            <View style={{ gap: 8 }}>
+              <Button
+                kind="soft"
+                icon="create-outline"
+                title={isMod ? 'Parking bewerken' : 'Wijziging of foto doorgeven'}
+                onPress={() => (uid ? router.push({ pathname: '/parking/edit', params: { id: p.id } }) : router.push('/login'))}
+              />
+              {!closure && (
+                <Button kind="soft" icon="remove-circle-outline" title="Meld dat deze plek gesloten is" onPress={() => (uid ? setCloseForm(true) : router.push('/login'))} />
+              )}
+            </View>
+          )}
+        </Section>
 
         {/* beoordelingen */}
         <Section title="Beoordelingen">
@@ -177,6 +198,112 @@ export default function ParkingScreen() {
         </Section>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function ClosureBox({ pid, closure: c }: { pid: string; closure: Closure }) {
+  const { uid, isMod, nameOf } = useAuth();
+  const [busy, setBusy] = useState<string | null>(null);
+  const perm = c.type === 'perm';
+  const when = c.until ? ' · t/m ' + new Date(c.until).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }) : '';
+  async function run(k: string, fn: () => Promise<unknown>, done?: string) {
+    setBusy(k);
+    try {
+      await fn();
+      if (done) Alert.alert(done);
+    } catch {
+      Alert.alert('Opslaan lukte niet', 'Controleer je verbinding.');
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <View style={st.closed}>
+      <Icon name={perm ? 'close-circle' : 'construct-outline'} size={20} color={C.danger} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={[T.bodyM, { color: C.danger }]}>{perm ? (c.approved ? 'Permanent gesloten' : 'Gemeld als permanent gesloten') : 'Tijdelijk gesloten'}</Text>
+        {!!(c.reason || c.note || when) && <Text style={T.small}>{[c.reason, c.note].filter(Boolean).join(' – ') + when}</Text>}
+        {perm && !c.approved && <Text style={T.meta}>Een beheerder controleert deze melding</Text>}
+        {!!c.by && <Text style={T.meta}>Gemeld door {nameOf(c.by)}{c.at ? ', ' + ago(c.at) : ''}</Text>}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+          {!!uid && !(perm && c.approved) && (
+            <Button small kind="soft" title="Weer open" busy={busy === 'o'} onPress={() => run('o', () => reopenClosure(uid, pid), 'Bedankt, de plek staat weer als open')} />
+          )}
+          {isMod && perm && !c.approved && <Button small title="Bevestigen" busy={busy === 'a'} onPress={() => run('a', () => approveClosure(pid, c))} />}
+          {isMod && perm && c.approved && (
+            <Button
+              small
+              kind="soft"
+              title="Heropenen"
+              busy={busy === 'h'}
+              onPress={() => run('h', async () => {
+                await saveParkingDoc(pid, { closed: false });
+                await rejectClosure(pid).catch(() => {});
+              })}
+            />
+          )}
+          {isMod && !(perm && c.approved) && <Button small kind="ghost" title="Melding verwijderen" busy={busy === 'd'} onPress={() => run('d', () => rejectClosure(pid))} />}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function ClosureForm({ pid, name, onDone }: { pid: string; name: string; onDone: () => void }) {
+  const { uid, isMod, isBanned } = useAuth();
+  const [type, setType] = useState<'temp' | 'perm'>('temp');
+  const [reason, setReason] = useState('');
+  const [until, setUntil] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const reasons = CLOSE_REASONS.filter((r) => type === 'temp' || !['Evenement', 'Vol / niet bereikbaar'].includes(r));
+
+  async function send() {
+    if (isBanned) return setMsg('Je account is geblokkeerd');
+    if (!reason) return setMsg('Kies een reden');
+    let u = '';
+    if (type === 'temp' && until.trim()) {
+      const m = until.trim().match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?$/);
+      if (!m) return setMsg('Schrijf de datum als dd-mm, bijvoorbeeld 24-12');
+      const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : new Date().getFullYear();
+      u = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    }
+    setBusy(true);
+    const data: any = { parking: pid, parkingName: name, type, reason, note: note.trim(), until: u, by: uid, at: Date.now(), state: 'closed' };
+    if (isMod && type === 'perm') data.approved = true;
+    try {
+      await saveClosure(pid, data);
+      if (data.approved) await approveClosure(pid, data);
+      Alert.alert('Bedankt', type === 'temp' ? 'Andere chauffeurs zien nu dat deze plek tijdelijk dicht is.' : 'Een beheerder controleert je melding.');
+      onDone();
+    } catch {
+      setMsg('Melden lukte niet. Controleer je verbinding.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={st.rform}>
+      <Text style={T.smallM}>Is deze plek gesloten?</Text>
+      <View style={st.wrap}>
+        <Chip label="Tijdelijk" icon="construct-outline" on={type === 'temp'} onPress={() => setType('temp')} />
+        <Chip label="Permanent" icon="close-circle-outline" on={type === 'perm'} onPress={() => setType('perm')} />
+      </View>
+      <Text style={T.label}>Waarom?</Text>
+      <View style={st.wrap}>
+        {reasons.map((r) => (
+          <Chip key={r} label={r} on={reason === r} onPress={() => setReason(r)} />
+        ))}
+      </View>
+      {type === 'temp' && <Field label="Gesloten tot en met (als je het weet)" value={until} onChangeText={setUntil} placeholder="dd-mm" keyboardType="numbers-and-punctuation" maxLength={10} />}
+      <Field label="Toelichting (optioneel)" value={note} onChangeText={setNote} maxLength={120} placeholder="Weg opgebroken, omleiding via de Kade" />
+      <ErrorText text={msg} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button title="Annuleer" kind="soft" onPress={onDone} style={{ flex: 1 }} />
+        <Button title="Melden" onPress={send} busy={busy} style={{ flex: 1 }} />
+      </View>
+    </View>
   );
 }
 
@@ -311,6 +438,7 @@ const st = StyleSheet.create({
   acts: { flexDirection: 'row', gap: 8 },
   act: { flex: 1, height: 64, backgroundColor: C.raised, borderRadius: R.control, alignItems: 'center', justifyContent: 'center', gap: 4 },
   photo: { width: '100%', height: 184, borderRadius: R.card, backgroundColor: C.raised },
+  photoSm: { width: 240, height: 160, borderRadius: R.card, backgroundColor: C.raised },
   svcs: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 8 },
   svc: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 8 },
   svcIc: { width: 28, height: 28, borderRadius: R.tag, alignItems: 'center', justifyContent: 'center' },

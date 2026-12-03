@@ -7,6 +7,8 @@ type Ctx = {
   parkings: Parking[];
   byId: (id: string) => Parking | undefined;
   closureOf: (p: Parking) => Closure | null;
+  /** De ruwe melding uit "closures" (ook als die verlopen of heropend is). */
+  closureDoc: (id: string) => Closure | undefined;
   reviewsOf: (id: string) => (Review & { id: string })[];
   ratingOf: (id: string) => { avg: number; n: number };
 };
@@ -30,6 +32,7 @@ export function ParkingsProvider({ children }: { children: ReactNode }) {
       parkings,
       byId: (id) => parkings.find((p) => p.id === id),
       closureOf: (p) => activeClosure(p, closures[p.id]),
+      closureDoc: (id) => closures[id],
       reviewsOf: (id) => rv[id] || [],
       ratingOf: (id) => {
         const l = rv[id] || [];

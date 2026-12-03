@@ -85,7 +85,19 @@ export function kindOf(p: Parking) {
 
 export const isStop = (p: Parking) => kindOf(p) === 'Stopplaats';
 
-export type Closure = { type?: 'perm' | 'temp'; state?: string; until?: string; at?: number; reason?: string };
+export type Closure = {
+  type?: 'perm' | 'temp';
+  state?: string;
+  until?: string;
+  at?: number;
+  reason?: string;
+  note?: string;
+  by?: string;
+  approved?: boolean;
+  parking?: string;
+  parkingName?: string;
+};
+export const CLOSE_REASONS = ['Onderhoud', 'Werkzaamheden', 'Evenement', 'Afgesloten door gemeente', 'Vol / niet bereikbaar', 'Anders'];
 /** Zelfde regels als activeClosure() in de web-app. */
 export function activeClosure(p: Parking & { closed?: boolean; closedReason?: string }, c?: Closure | null): Closure | null {
   if (p.closed) return { type: 'perm', reason: p.closedReason || '' };

@@ -139,6 +139,18 @@ export default function MapScreen() {
             )}
           </View>
           {!focus && (
+            <Pressable
+              style={st.iconBtn}
+              onPress={() =>
+                router.push({ pathname: '/parking/edit', params: region.latitudeDelta < 0.5 ? { lat: String(region.latitude), lon: String(region.longitude) } : {} })
+              }
+              accessibilityLabel="Parking doorgeven"
+              accessibilityRole="button"
+            >
+              <Icon name="add" size={22} color={C.ink} />
+            </Pressable>
+          )}
+          {!focus && (
             <Pressable style={st.iconBtn} onPress={locate} accessibilityLabel="Toon mijn locatie" accessibilityRole="button">
               <Icon name={me ? 'navigate' : 'navigate-outline'} size={20} color={me ? C.accentText : C.ink} />
             </Pressable>

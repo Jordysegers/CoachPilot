@@ -124,3 +124,33 @@ export function useModQueue() {
   return { pending, reports, perm, count: pending.length + reports.length + perm.length, loading: l1 || l2 || l3 };
 }
 
+
+/* ---------- parkings: insturen, direct opslaan (moderator), sluitingen ---------- */
+export type ParkingForm = {
+  name: string;
+  address: string;
+  city: string;
+  country: string;
+  price: string;
+  spots: number;
+  maxh: string;
+  note: string;
+  hours: string;
+  phone: string;
+  svc: string[];
+};
+
+/** Moderator: wijziging of nieuwe parking direct live zetten. */
+export async function saveParkingDoc(id: string, patch: object) {
+  const { id: _i, ...cur } = ((await getDoc('parkings/' + id)) || {}) as any;
+  await setDoc('parkings/' + id, { ...cur, ...patch });
+}
+
+export async function saveClosure(pid: string, data: object) {
+  await setDoc('closures/' + pid, data);
+}
+
+/** Iemand meldt dat de plek weer open is (iedereen mag een melding bijwerken). */
+export async function reopenClosure(me: string, pid: string) {
+  await updateDoc('closures/' + pid, { state: 'open', openedBy: me, openedAt: Date.now() });
+}

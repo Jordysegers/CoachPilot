@@ -9,10 +9,10 @@ import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCompanies } from '../../lib/companies';
-import { uploadImage } from '../../lib/db';
-import { ROLES } from '../../lib/domain';
+import { uploadImage, useCollection } from '../../lib/db';
+import { ago, ROLES } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
-import { useModQueue } from '../../lib/modActions';
+import { subKind, useModQueue, type Submission } from '../../lib/modActions';
 import { C, R, shadowSm, T } from '../../lib/theme';
 
 export default function Account() {
@@ -158,6 +158,8 @@ function Profile() {
         <Row icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} chevron />
       </Card>
 
+      <MySubs />
+
       {blocked.size > 0 && (
         <Card style={{ gap: 12 }}>
           <Text style={T.h3}>Geblokkeerd</Text>
@@ -177,6 +179,27 @@ function Profile() {
         <Row icon="trash-outline" label="Account verwijderen" danger onPress={confirmDelete} />
       </Card>
     </>
+  );
+}
+
+function MySubs() {
+  const { uid } = useAuth();
+  const { docs } = useCollection<Submission>('submissions', { where: [['by', uid!]], orderBy: 'createdAt', dir: 'desc', limit: 20 });
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={T.h3}>Mijn bijdragen</Text>
+      {docs.map((s) => (
+        <View key={s.id} style={st.blockRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={T.bodyM} numberOfLines={1}>{subKind(s)} · {s.parkingName}</Text>
+            <Text style={T.meta}>{ago(s.createdAt)}</Text>
+          </View>
+          <Tag text={s.status === 'approved' ? 'Goedgekeurd' : s.status === 'rejected' ? 'Afgewezen' : 'In behandeling'} tone={s.status === 'approved' ? 'accent' : s.status === 'rejected' ? 'danger' : 'neutral'} />
+        </View>
+      ))}
+      {!docs.length && <Text style={T.small}>Nog niets ingestuurd. Ken je een busparking die ontbreekt?</Text>}
+      <Button title="Parking doorgeven" kind="soft" icon="add" small onPress={() => router.push('/parking/edit')} style={{ alignSelf: 'flex-start' }} />
+    </Card>
   );
 }
 

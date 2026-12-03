@@ -32,6 +32,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="parking/[id]" options={{ presentation: 'modal', headerShown: false }} />
+            <Stack.Screen name="parking/edit" options={{ title: 'Parking', presentation: 'modal' }} />
             <Stack.Screen name="post/[id]" options={{ title: 'Vraag' }} />
             <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
