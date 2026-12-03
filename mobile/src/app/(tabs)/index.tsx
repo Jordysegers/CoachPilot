@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Icon, PSign, Stars } from '../../components/ui';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
+import { useSettings } from '../../lib/settings';
 import { C, R, shadowFloat, T } from '../../lib/theme';
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
@@ -23,6 +24,7 @@ export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
   const { parkings, closureOf, ratingOf } = useParkings();
+  useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
   const [filters, setFilters] = useState<string[]>([]);
@@ -186,7 +188,7 @@ export default function MapScreen() {
           </View>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
-            {FILTER_SVC.map((k) => (
+            {FILTER_SVC.filter((k) => SVC[k]).map((k) => (
               <Chip key={k} floating label={SVC[k][0]} icon={SVC[k][1]} on={filters.includes(k)} onPress={() => toggle(k)} />
             ))}
           </ScrollView>

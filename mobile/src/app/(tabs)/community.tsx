@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
+import { useSettings } from '../../lib/settings';
 import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
@@ -16,6 +18,8 @@ export default function Community() {
   const insets = useSafeAreaInsets();
   const { cats } = useCats();
   const { unread } = useNotifs();
+  const { adSettings } = useSettings();
+  const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const { uid } = useAuth();
   const { blocked } = useBlocks();
   const [cat, setCat] = useState<string | null>(null);
@@ -81,7 +85,12 @@ export default function Community() {
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>
       }
-      renderItem={({ item }) => <PostCard p={item} />}
+      renderItem={({ item, index }) => (
+        <>
+          <PostCard p={item} />
+          {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot={cat ? 'categorie' : 'community'} idx={(index + 1) / every} />}
+        </>
+      )}
       ListEmptyComponent={
         <Empty
           loading={loading}

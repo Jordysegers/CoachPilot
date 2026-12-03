@@ -33,7 +33,7 @@ export const FILTER_SVC = ['wc', 'nacht', 'afval', 'was'];
 /** Aanwezige voorzieningen eerst, daarna de belangrijkste ontbrekende. */
 export const SVC_KEYS_ORDER = (have: string[] = []) => {
   const core = ['parkeren', 'wc', 'douche', 'stroom', 'water', 'nacht', 'bewaakt', 'afval'];
-  return [...have.filter((k) => SVC[k]), ...core.filter((k) => !have.includes(k))];
+  return [...have.filter((k) => SVC[k]), ...core.filter((k) => SVC[k] && !have.includes(k))];
 };
 
 export const COUNTRIES_NL: Record<string, string> = {

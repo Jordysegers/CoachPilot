@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { SettingsProvider } from '../lib/settings';
 import { SocialProvider } from '../lib/social';
 import { NotifsProvider } from '../lib/notifs';
 import { CatsProvider } from '../lib/cats';
@@ -19,6 +20,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
+      <SettingsProvider>
       <BlockProvider>
         <CompaniesProvider>
         <CatsProvider>
@@ -45,6 +47,10 @@ export default function RootLayout() {
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/edit" options={{ title: 'Nieuws', presentation: 'modal' }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
+            <Stack.Screen name="pro" options={{ title: 'Pro' }} />
+            <Stack.Screen name="mod/ads" options={{ title: 'Advertenties' }} />
+            <Stack.Screen name="mod/ad" options={{ title: 'Advertentie', presentation: 'modal' }} />
+            <Stack.Screen name="mod/fac" options={{ title: 'Voorziening', presentation: 'modal' }} />
             <Stack.Screen name="friends" options={{ title: 'Vrienden' }} />
             <Stack.Screen name="messages" options={{ title: 'Berichten' }} />
             <Stack.Screen name="chat/[id]" options={{ title: '' }} />
@@ -61,6 +67,7 @@ export default function RootLayout() {
         </CatsProvider>
         </CompaniesProvider>
       </BlockProvider>
+      </SettingsProvider>
     </AuthProvider>
   );
 }

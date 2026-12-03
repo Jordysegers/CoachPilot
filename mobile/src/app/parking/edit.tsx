@@ -12,12 +12,14 @@ import { addDoc, uploadImage } from '../../lib/db';
 import { COUNTRIES_NL, SVC } from '../../lib/domain';
 import { saveParkingDoc, type ParkingForm } from '../../lib/modActions';
 import { useParkings } from '../../lib/parkings';
+import { useSettings } from '../../lib/settings';
 import { C, R, T } from '../../lib/theme';
 
 export default function ParkingEdit() {
   const params = useLocalSearchParams<{ id?: string; lat?: string; lon?: string }>();
   const { uid, isMod, isBanned } = useAuth();
   const { byId } = useParkings();
+  useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const p = params.id ? byId(params.id) : undefined;
   const isNew = !p;
   const [d, setD] = useState({

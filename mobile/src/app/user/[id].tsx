@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CompanyLink } from '../../components/Company';
 import { FriendButtons } from '../../components/FriendButtons';
+import { Badges } from '../../components/Badges';
 import { Avatar, Button, Card, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
@@ -81,6 +82,8 @@ export default function UserPage() {
       </Card>
 
       <FriendButtons id={id} />
+
+      <Badges id={id} />
 
       {isMod && !self && !theyMod && (
         <Card style={{ gap: 8 }}>

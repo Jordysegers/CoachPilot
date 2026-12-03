@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
+import { Badges } from '../../components/Badges';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -156,7 +157,10 @@ function Profile() {
       <Card style={{ gap: 4, paddingVertical: 8 }}>
         <Row icon="person-outline" label="Mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />
         <Row icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} chevron />
+        <Row icon="star-outline" label={isMod ? 'Coachpilot Pro' : 'Word Pro, zonder advertenties'} onPress={() => router.push('/pro')} chevron />
       </Card>
+
+      <Badges id={uid!} all />
 
       <MySubs />
 

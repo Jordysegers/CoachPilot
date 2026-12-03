@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Empty, ErrorText, Icon } from '../../components/ui';
+import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
+import { useSettings } from '../../lib/settings';
 import { useCollection } from '../../lib/db';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
 import { C, R, shadowSm, T } from '../../lib/theme';
@@ -12,6 +14,8 @@ import { C, R, shadowSm, T } from '../../lib/theme';
 export default function NewsTab() {
   const insets = useSafeAreaInsets();
   const { uid } = useAuth();
+  const { adSettings } = useSettings();
+  const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
   const list = useMemo(() => {
@@ -50,10 +54,11 @@ export default function NewsTab() {
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>
       }
-      renderItem={({ item: n }) => {
+      renderItem={({ item: n, index }) => {
         const photo = n.photo && /^https?:/.test(n.photo) ? n.photo : null;
         const src = n.sourceName || hostOf(n.source);
         return (
+          <>
           <Pressable style={({ pressed }) => [st.card, pressed && { opacity: 0.9 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
             {photo && <Image source={{ uri: photo }} style={st.photo} contentFit="cover" />}
             <View style={{ padding: 16, gap: 8 }}>
@@ -71,6 +76,8 @@ export default function NewsTab() {
               )}
             </View>
           </Pressable>
+          {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot="nieuws" idx={(index + 1) / every} />}
+          </>
         );
       }}
       ListEmptyComponent={<Empty loading={loading} icon="newspaper-outline" text="Nog geen nieuws" />}

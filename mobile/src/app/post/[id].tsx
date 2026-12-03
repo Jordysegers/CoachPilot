@@ -283,13 +283,14 @@ export default function Thread() {
 }
 
 function Author({ id, at, size, mod, to }: { id: string; at: number; size: number; mod?: boolean; to?: string }) {
-  const { nameOf } = useAuth();
+  const { nameOf, isProId } = useAuth();
   return (
     <View style={st.row}>
       <Pressable style={[st.row, { flex: 1 }]} onPress={() => router.push(`/user/${id}`)} accessibilityRole="link" hitSlop={6}>
         <Avatar id={id} size={size} />
         <Text style={[T.smallM, { flexShrink: 1 }]} numberOfLines={1}>{nameOf(id)}</Text>
         {mod && <Tag text="Beheerder" tone="accent" />}
+        {!mod && isProId(id) && <Icon name="star" size={12} color={C.star} />}
         {!!to && <Text style={T.meta} numberOfLines={1}>aan {to}</Text>}
       </Pressable>
       <Text style={T.meta}>{ago(at)}</Text>

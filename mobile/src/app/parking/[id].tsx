@@ -11,6 +11,8 @@ import { approveClosure, rejectClosure, reopenClosure, saveClosure, saveParkingD
 import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER, type Closure } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
+import { useSettings } from '../../lib/settings';
+import { AdSlot } from '../../components/Ad';
 import { C, R, T } from '../../lib/theme';
 
 export default function ParkingScreen() {
@@ -20,6 +22,7 @@ export default function ParkingScreen() {
   const { nameOf, uid, isMod } = useAuth();
   const [closeForm, setCloseForm] = useState(false);
   const { blocked } = useBlocks();
+  useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const menu = useContentMenu();
   const p = byId(String(id));
 
@@ -143,6 +146,8 @@ export default function ParkingScreen() {
             {!!p.note && <Text style={[T.body, { color: C.ink2 }]}>{p.note}</Text>}
           </Section>
         )}
+
+        <AdSlot slot="parking" />
 
         {/* bijdragen */}
         <Section title="Klopt er iets niet?">

@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CompanyLogo } from '../../components/Company';
+import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush } from '../../components/ModTabs';
 import { Avatar, Button, Card, Chip, Empty, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ckey, matches, useCompanies } from '../../lib/companies';
@@ -25,7 +26,7 @@ import {
 import { useParkings } from '../../lib/parkings';
 import { C, R, T } from '../../lib/theme';
 
-type Tab = 'acts' | 'users' | 'cos' | 'bans';
+type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads';
 
 export default function Moderation() {
   const { isMod, ready } = useAuth();
@@ -38,30 +39,34 @@ export default function Moderation() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <Stack.Screen options={{ title: 'Moderatie' }} />
-      <View style={st.seg}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, flexGrow: 0 }}>
         {(
           [
             ['acts', 'Actiepunten' + (q.count ? ` (${q.count})` : '')],
             ['users', 'Gebruikers'],
             ['cos', 'Bedrijven'],
+            ['parks', 'Parkings'],
+            ['cats', 'Categorieën'],
+            ['fac', 'Voorzieningen'],
+            ['pro', 'Pro'],
+            ['push', 'Push'],
+            ['ads', 'Advertenties'],
             ['bans', 'Geblokkeerd'],
           ] as [Tab, string][]
         ).map(([k, t]) => (
-          <Pressable
-            key={k}
-            onPress={() => setTab(k)}
-            style={[st.segItem, tab === k && st.segOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === k }}
-          >
-            <Text style={[T.smallM, { color: tab === k ? C.ink : C.ink2 }]} numberOfLines={1} adjustsFontSizeToFit>{t}</Text>
-          </Pressable>
+          <Chip key={k} label={t} on={tab === k} onPress={() => setTab(k)} />
         ))}
-      </View>
+      </ScrollView>
       {tab === 'acts' && <Actions q={q} />}
       {tab === 'users' && <Users />}
       {tab === 'cos' && <Cos />}
       {tab === 'bans' && <Bans />}
+      {tab === 'parks' && <ModParkings />}
+      {tab === 'cats' && <ModCats />}
+      {tab === 'fac' && <ModFac />}
+      {tab === 'pro' && <ModPro />}
+      {tab === 'push' && <ModPush />}
+      {tab === 'ads' && <ModAdsLink />}
     </ScrollView>
   );
 }
@@ -448,9 +453,6 @@ function Bans() {
 }
 
 const st = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: C.raised, borderRadius: R.control, padding: 4, gap: 4 },
-  segItem: { flex: 1, height: 36, borderRadius: R.control - 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  segOn: { backgroundColor: C.card },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
