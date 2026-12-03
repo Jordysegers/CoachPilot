@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import type { WithId } from '../lib/db';
-import { ago, catOf, htmlToText, type Post } from '../lib/domain';
+import { useCats } from '../lib/cats';
+import { ago, htmlToText, type Post } from '../lib/domain';
 import { C, R, shadowSm, T } from '../lib/theme';
 import { Avatar, Icon } from './ui';
 
 export function PostCard({ p }: { p: WithId<Post> }) {
   const { nameOf } = useAuth();
+  const { catOf } = useCats();
   const cat = catOf(p.cat);
   const body = p.body || htmlToText(p.bodyHtml);
   const n = p.replyCount || 0;

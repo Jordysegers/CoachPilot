@@ -1,4 +1,5 @@
 // Moderatie-acties, gelijk aan de web-app (banUser, setEditor, setPro, reviewSub, approveSub …).
+import { notify } from './notify';
 import { deleteDoc, getDoc, setDoc, updateDoc, useCollection } from './db';
 
 export type Submission = {
@@ -71,6 +72,7 @@ export async function dismissReport(id: string) {
 
 export async function reviewSub(me: string, s: Submission, status: 'approved' | 'rejected') {
   await updateDoc('submissions/' + s.id, { status, reviewedBy: me, reviewedAt: Date.now() });
+  notify(me, [{ to: s.by, type: status, title: s.parkingName, parking: s.parking ?? null }]).catch(() => {});
 }
 
 /** Parking-inzending live zetten: nieuwe parking of wijziging op een bestaande. */

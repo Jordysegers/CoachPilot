@@ -193,7 +193,7 @@ function Actions({ q }: { q: ReturnType<typeof useModQueue> }) {
                 {s.kind === 'newspost' ? (
                   <Button small title="Publiceren" icon="checkmark" busy={busy === key} onPress={() => run(key, () => publishNewsSub(uid!, s))} />
                 ) : (
-                  <Text style={[T.meta, { flexBasis: '100%' }]}>Een nieuwstip maak je op de website om tot bericht</Text>
+                  <Button small title="Maak nieuwsbericht" icon="newspaper-outline" onPress={() => router.push({ pathname: '/news/edit', params: { tip: s.id } })} />
                 )}
                 <Button small kind="danger" title="Afwijzen" onPress={reject} />
               </View>

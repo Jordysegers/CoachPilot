@@ -4,12 +4,14 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Empty, ErrorText, Icon } from '../../components/ui';
+import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
 import { C, R, shadowSm, T } from '../../lib/theme';
 
 export default function NewsTab() {
   const insets = useSafeAreaInsets();
+  const { uid } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
   const list = useMemo(() => {
@@ -32,7 +34,18 @@ export default function NewsTab() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 4, marginBottom: 8 }}>
-          <Text style={T.title}>Nieuws</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={T.title}>Nieuws</Text>
+            <Pressable
+              onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))}
+              style={({ pressed }) => [st.share, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              hitSlop={6}
+            >
+              <Icon name="add" size={18} color={C.ink2} />
+              <Text style={T.smallM}>Deel nieuws</Text>
+            </Pressable>
+          </View>
           <Text style={T.small}>Regels, parkeren, milieuzones en de branche</Text>
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>
@@ -66,6 +79,7 @@ export default function NewsTab() {
 }
 
 const st = StyleSheet.create({
+  share: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
   card: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', ...shadowSm },
   photo: { width: '100%', height: 168, backgroundColor: C.raised },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },

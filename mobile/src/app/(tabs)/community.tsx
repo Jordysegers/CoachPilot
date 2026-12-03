@@ -6,12 +6,16 @@ import { PostCard } from '../../components/PostCard';
 import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
-import { DEFAULT_CATS, type Post } from '../../lib/domain';
+import { useCats } from '../../lib/cats';
+import { useNotifs } from '../../lib/notifs';
+import { type Post } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { C, R, shadowSm, T } from '../../lib/theme';
 
 export default function Community() {
   const insets = useSafeAreaInsets();
+  const { cats } = useCats();
+  const { unread } = useNotifs();
   const { uid } = useAuth();
   const { blocked } = useBlocks();
   const [cat, setCat] = useState<string | null>(null);
@@ -43,10 +47,22 @@ export default function Community() {
         <View style={{ gap: 16, marginBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={T.title}>Community</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+            {!!uid && (
+              <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={unread ? `Meldingen, ${unread} ongelezen` : 'Meldingen'} hitSlop={6}>
+                <Icon name="notifications-outline" size={20} color={C.ink2} />
+                {unread > 0 && (
+                  <View style={st.badge}>
+                    <Text style={[T.label, { color: C.white, fontSize: 11 }]}>{unread > 9 ? '9+' : unread}</Text>
+                  </View>
+                )}
+              </Pressable>
+            )}
             <Pressable onPress={() => router.push('/companies')} style={({ pressed }) => [st.cos, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
               <Icon name="business-outline" size={16} color={C.ink2} />
               <Text style={T.smallM}>Bedrijven</Text>
             </Pressable>
+            </View>
           </View>
           <Pressable style={({ pressed }) => [st.ask, pressed && { opacity: 0.9 }]} onPress={ask} accessibilityRole="button">
             <Avatar id={uid} size={32} />
@@ -57,7 +73,7 @@ export default function Community() {
             <View style={{ width: 8 }} />
             <Chip label="Alles" on={!cat && !onlyOpen} onPress={() => { setCat(null); setOnlyOpen(false); }} />
             <Chip label="Zonder antwoord" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
-            {DEFAULT_CATS.map((c) => (
+            {cats.map((c) => (
               <Chip key={c.id} label={c.t} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
             ))}
             <View style={{ width: 8 }} />
@@ -78,6 +94,8 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
+  bell: { width: 36, height: 36, borderRadius: R.control, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   cos: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, height: 56, ...shadowSm },
 });

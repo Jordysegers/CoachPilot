@@ -5,6 +5,8 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { NotifsProvider } from '../lib/notifs';
+import { CatsProvider } from '../lib/cats';
 import { CompaniesProvider } from '../lib/companies';
 import { BlockProvider } from '../lib/moderation';
 import { ParkingsProvider } from '../lib/parkings';
@@ -18,6 +20,8 @@ export default function RootLayout() {
     <AuthProvider>
       <BlockProvider>
         <CompaniesProvider>
+        <CatsProvider>
+        <NotifsProvider>
         <ParkingsProvider>
           <StatusBar style="dark" />
           <Stack
@@ -33,10 +37,13 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="parking/[id]" options={{ presentation: 'modal', headerShown: false }} />
             <Stack.Screen name="parking/edit" options={{ title: 'Parking', presentation: 'modal' }} />
-            <Stack.Screen name="post/[id]" options={{ title: 'Vraag' }} />
+            <Stack.Screen name="post/[id]" options={{ title: '' }} />
+            <Stack.Screen name="post/edit" options={{ title: 'Bewerken', presentation: 'modal' }} />
             <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
+            <Stack.Screen name="news/edit" options={{ title: 'Nieuws', presentation: 'modal' }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Meldingen' }} />
             <Stack.Screen name="companies" options={{ title: 'Bedrijven' }} />
             <Stack.Screen name="company/[name]" options={{ title: '' }} />
             <Stack.Screen name="user/[id]" options={{ title: '' }} />
@@ -44,6 +51,8 @@ export default function RootLayout() {
             <Stack.Screen name="mod/company" options={{ title: 'Bedrijf', presentation: 'modal' }} />
           </Stack>
         </ParkingsProvider>
+        </NotifsProvider>
+        </CatsProvider>
         </CompaniesProvider>
       </BlockProvider>
     </AuthProvider>
