@@ -23,6 +23,7 @@ const norm = (s?: string) =>
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
+  const [sat, setSat] = useState(false);
   const { parkings, closureOf, ratingOf } = useParkings();
   useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const [q, setQ] = useState('');
@@ -88,6 +89,7 @@ export default function MapScreen() {
         initialRegion={START}
         showsUserLocation={!!me}
         showsPointsOfInterests={false}
+        mapType={sat ? 'hybrid' : 'standard'}
         onPress={() => {
           closeSearch();
           setSel(null);
@@ -117,6 +119,17 @@ export default function MapScreen() {
           );
         })}
       </MapView>
+
+      {!focus && (
+        <Pressable
+          style={[st.iconBtn, st.layer, { top: insets.top + 116 }]}
+          onPress={() => setSat((v) => !v)}
+          accessibilityLabel={sat ? 'Normale kaart' : 'Satellietkaart'}
+          accessibilityRole="button"
+        >
+          <Icon name={sat ? 'map-outline' : 'earth-outline'} size={20} color={C.ink} />
+        </Pressable>
+      )}
 
       {/* zoeken + filters */}
       <View style={[st.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
@@ -298,6 +311,7 @@ const st = StyleSheet.create({
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 16, height: 48, ...shadowFloat },
   searchInput: { flex: 1, height: 48, fontSize: 16, fontFamily: 'PlusJakartaSans_400Regular', color: C.ink },
+  layer: { position: 'absolute', right: 16, width: 44, height: 44, borderRadius: R.control + 2 },
   iconBtn: { width: 48, height: 48, borderRadius: R.card, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', ...shadowFloat },
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, maxHeight: 360, overflow: 'hidden', ...shadowFloat },

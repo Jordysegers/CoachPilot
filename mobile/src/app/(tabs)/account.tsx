@@ -1,5 +1,6 @@
 // Account: inloggen, of je profiel, geblokkeerde gebruikers en accountbeheer.
 import * as ImagePicker from 'expo-image-picker';
+import { Bell } from '../../components/Bell';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -60,12 +61,12 @@ function Profile() {
   }
 
   async function pickPhoto() {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 });
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
     if (r.canceled || !r.assets[0]) return;
     setUploading(true);
     try {
       const a = r.assets[0];
-      await saveProfile({ photo: await uploadImage(a.uri, a.mimeType || 'image/jpeg') });
+      await saveProfile({ photo: await uploadImage(a.uri, a.mimeType || 'image/jpeg', 480) });
     } catch {
       Alert.alert('Uploaden lukte niet', 'Probeer een kleinere foto of controleer je verbinding.');
     } finally {
@@ -131,7 +132,10 @@ function Profile() {
 
   return (
     <>
-      <Text style={T.title}>Account</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[T.title, { flex: 1 }]}>Account</Text>
+        <Bell />
+      </View>
       <Card style={{ gap: 16 }}>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Pressable onPress={pickPhoto} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
@@ -210,12 +214,12 @@ function MySubs() {
 function ModEntry() {
   const { count } = useModQueue();
   return (
-    <Pressable onPress={() => router.push('/mod')} style={({ pressed }) => [st.mod, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+    <Pressable onPress={() => router.navigate('/beheer')} style={({ pressed }) => [st.mod, pressed && { opacity: 0.8 }]} accessibilityRole="button">
       <View style={st.modIcon}>
         <Icon name="shield-checkmark-outline" size={20} color={C.accentText} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={T.bodyM}>Moderatie</Text>
+        <Text style={T.bodyM}>Beheer</Text>
         <Text style={T.small}>{count ? `${count} ${count === 1 ? 'actiepunt' : 'actiepunten'} om af te handelen` : 'Gebruikers, bedrijven en meldingen'}</Text>
       </View>
       {count > 0 && (

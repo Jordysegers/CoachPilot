@@ -1,3 +1,4 @@
+import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -38,8 +39,8 @@ export default function NewsTab() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 4, marginBottom: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={T.title}>Nieuws</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={[T.title, { flex: 1 }]}>Nieuws</Text>
             <Pressable
               onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))}
               style={({ pressed }) => [st.share, pressed && { opacity: 0.6 }]}
@@ -49,6 +50,7 @@ export default function NewsTab() {
               <Icon name="add" size={18} color={C.ink2} />
               <Text style={T.smallM}>Deel nieuws</Text>
             </Pressable>
+            <Bell />
           </View>
           <Text style={T.small}>Regels, parkeren, milieuzones en de branche</Text>
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />

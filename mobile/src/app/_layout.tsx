@@ -58,7 +58,7 @@ export default function RootLayout() {
             <Stack.Screen name="companies" options={{ title: 'Bedrijven' }} />
             <Stack.Screen name="company/[name]" options={{ title: '' }} />
             <Stack.Screen name="user/[id]" options={{ title: '' }} />
-            <Stack.Screen name="mod/index" options={{ title: 'Moderatie' }} />
+            <Stack.Screen name="mod/index" options={{ title: 'Beheer' }} />
             <Stack.Screen name="mod/company" options={{ title: 'Bedrijf', presentation: 'modal' }} />
           </Stack>
         </ParkingsProvider>

@@ -1,4 +1,5 @@
 // Hangout: open chat voor iedereen (zelfde collectie "hangout" als de web-app).
+import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -40,6 +41,7 @@ export default function Hangout() {
           <Text style={[T.title, { flex: 1 }]}>Hangout</Text>
           {!!uid && <HeadBtn icon="chatbubbles-outline" label="Berichten" n={unreadChats} onPress={() => router.push('/messages')} />}
           {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
+          <Bell />
         </View>
         <Text style={T.small}>Even bijpraten met collega’s onderweg</Text>
       </View>

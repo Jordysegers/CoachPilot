@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 // Zelfde opslagmodel als de web-app: één tabel `docs` met (path, coll, id, data).
 // Paden zoals "posts/abc" of "posts/abc/replies/xyz".
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -155,10 +156,30 @@ export function useDoc<D = any>(path: string | null) {
 }
 
 /** Foto uploaden naar Supabase Storage (bucket "uploads", map = eigen user-id). */
-export async function uploadImage(uri: string, mime = 'image/jpeg'): Promise<string> {
+/** Verkleint een foto voor upload: sneller versturen en sneller laden. */
+async function shrink(uri: string, max: number): Promise<string | null> {
+  try {
+    const ctx = ImageManipulator.manipulate(uri);
+    const probe = await ctx.renderAsync();
+    const { width, height } = probe;
+    if (Math.max(width, height) > max) ctx.resize(width >= height ? { width: max } : { height: max });
+    const img = await ctx.renderAsync();
+    const r = await img.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+    return r.uri;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadImage(uri: string, mime = 'image/jpeg', max = 1600): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const uid = data.session?.user.id;
   if (!uid) throw new DbError('Niet ingelogd', 'not_granted');
+  const small = await shrink(uri, max);
+  if (small) {
+    uri = small;
+    mime = 'image/jpeg';
+  }
   const ext = (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
   const path = `${uid}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const body = await (await fetch(uri)).arrayBuffer();

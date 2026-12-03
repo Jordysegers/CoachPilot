@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Bell } from '../../components/Bell';
 import { CompanyLogo } from '../../components/Company';
 import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush } from '../../components/ModTabs';
 import { Avatar, Button, Card, Chip, Empty, Field, Icon, Tag } from '../../components/ui';
@@ -28,7 +30,12 @@ import { C, R, T } from '../../lib/theme';
 
 type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads';
 
-export default function Moderation() {
+export default function ModerationRoute() {
+  return <Moderation />;
+}
+
+export function Moderation({ inTab }: { inTab?: boolean }) {
+  const insets = useSafeAreaInsets();
   const { isMod, ready } = useAuth();
   const [tab, setTab] = useState<Tab>('acts');
   const q = useModQueue();
@@ -37,8 +44,15 @@ export default function Moderation() {
   if (!isMod) return <Empty icon="lock-closed-outline" text="Alleen beheerders kunnen dit zien" />;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-      <Stack.Screen options={{ title: 'Moderatie' }} />
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? insets.top + 16 : 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      {inTab ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={[T.title, { flex: 1 }]}>Beheer</Text>
+          <Bell />
+        </View>
+      ) : (
+        <Stack.Screen options={{ title: 'Beheer' }} />
+      )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, flexGrow: 0 }}>
         {(
           [

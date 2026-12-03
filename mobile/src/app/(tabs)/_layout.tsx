@@ -35,7 +35,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="community" options={{ title: 'Community', tabBarIcon: icon('chatbubbles-outline', 'chatbubbles'), tabBarBadge: badge(unread) }} />
       <Tabs.Screen name="news" options={{ title: 'Nieuws', tabBarIcon: icon('newspaper-outline', 'newspaper') }} />
       <Tabs.Screen name="hangout" options={{ title: 'Hangout', tabBarIcon: icon('cafe-outline', 'cafe'), tabBarBadge: badge(unreadChats + requests.length) }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('person-circle-outline', 'person-circle'), tabBarBadge: isMod ? badge(modCount) : undefined }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="beheer" options={{ title: 'Beheer', href: isMod ? undefined : null, tabBarIcon: icon('shield-outline', 'shield'), tabBarBadge: isMod ? badge(modCount) : undefined }} />
     </Tabs>
   );
 }

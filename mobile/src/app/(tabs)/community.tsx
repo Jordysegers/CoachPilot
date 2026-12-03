@@ -1,3 +1,4 @@
+import { Bell } from '../../components/Bell';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +10,6 @@ import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
-import { useNotifs } from '../../lib/notifs';
 import { type Post } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { C, R, shadowSm, T } from '../../lib/theme';
@@ -17,7 +17,6 @@ import { C, R, shadowSm, T } from '../../lib/theme';
 export default function Community() {
   const insets = useSafeAreaInsets();
   const { cats } = useCats();
-  const { unread } = useNotifs();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const { uid } = useAuth();
@@ -52,20 +51,11 @@ export default function Community() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={T.title}>Community</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-            {!!uid && (
-              <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={unread ? `Meldingen, ${unread} ongelezen` : 'Meldingen'} hitSlop={6}>
-                <Icon name="notifications-outline" size={20} color={C.ink2} />
-                {unread > 0 && (
-                  <View style={st.badge}>
-                    <Text style={[T.label, { color: C.white, fontSize: 11 }]}>{unread > 9 ? '9+' : unread}</Text>
-                  </View>
-                )}
-              </Pressable>
-            )}
             <Pressable onPress={() => router.push('/companies')} style={({ pressed }) => [st.cos, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
               <Icon name="business-outline" size={16} color={C.ink2} />
               <Text style={T.smallM}>Bedrijven</Text>
             </Pressable>
+            <Bell />
             </View>
           </View>
           <Pressable style={({ pressed }) => [st.ask, pressed && { opacity: 0.9 }]} onPress={ask} accessibilityRole="button">
@@ -103,8 +93,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
-  bell: { width: 36, height: 36, borderRadius: R.control, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   cos: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, height: 56, ...shadowSm },
 });
