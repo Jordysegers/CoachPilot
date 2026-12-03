@@ -44,6 +44,9 @@ export default function RootLayout() {
             <Stack.Screen name="post/[id]" options={{ title: '' }} />
             <Stack.Screen name="post/edit" options={{ title: 'Bewerken', presentation: 'modal' }} />
             <Stack.Screen name="post/new" options={{ title: 'Nieuwe vraag', presentation: 'modal' }} />
+            <Stack.Screen name="wiki/index" options={{ title: 'Naslag' }} />
+            <Stack.Screen name="wiki/[id]" options={{ title: '' }} />
+            <Stack.Screen name="wiki/edit" options={{ title: 'Artikel', presentation: 'modal' }} />
             <Stack.Screen name="news/index" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/edit" options={{ title: 'Nieuws', presentation: 'modal' }} />

@@ -49,6 +49,7 @@ export default function Community() {
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
           <TabTitle title="Vragen">
+            <RoundBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
             <RoundBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
             <Bell />
           </TabTitle>

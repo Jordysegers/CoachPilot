@@ -93,9 +93,10 @@ export default function Home() {
           </Pressable>
 
           <View style={st.quick}>
-            <Quick icon="map-outline" label="Parking zoeken" onPress={() => router.navigate('/kaart')} />
-            <Quick icon="add-circle-outline" label="Plek doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <Quick icon="map-outline" label="Parkings" onPress={() => router.navigate('/kaart')} />
+            <Quick icon="add-circle-outline" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
             <Quick icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
+            <Quick icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
           </View>
 
           {live && (

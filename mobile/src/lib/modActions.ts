@@ -36,6 +36,7 @@ export const SUB_KIND: Record<string, string> = {
   photo: 'Foto’s',
   news: 'Nieuwstip',
   newspost: 'Nieuwsbericht',
+  wiki: 'Verbetering naslag',
 };
 export const subKind = (s: Submission) => SUB_KIND[s.kind] || 'Wijziging';
 

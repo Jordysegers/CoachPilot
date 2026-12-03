@@ -209,6 +209,24 @@ function Actions({ q }: { q: ReturnType<typeof useModQueue> }) {
           );
         }
         const d = s.data || {};
+        if (s.kind === 'wiki') {
+          return (
+            <Card key={key} style={{ gap: 8 }}>
+              <View style={st.head}>
+                <Tag text={subKind(s)} />
+                <Text style={T.meta}>{ago(s.createdAt)}</Text>
+              </View>
+              <Text style={T.h3}>{d.title || s.parkingName}</Text>
+              <Text style={T.small}>Van {nameOf(s.by)}</Text>
+              {!!s.note && <Text style={st.quote}>{s.note}</Text>}
+              <View style={st.btns}>
+                <Button small kind="soft" title="Open artikel" onPress={() => router.push(`/wiki/${d.article}`)} />
+                <Button small title="Verwerkt" icon="checkmark" busy={busy === key} onPress={() => run(key, () => reviewSub(uid!, s, 'approved'))} />
+                <Button small kind="danger" title="Afwijzen" onPress={reject} />
+              </View>
+            </Card>
+          );
+        }
         if (s.kind === 'news' || s.kind === 'newspost') {
           return (
             <Card key={key} style={{ gap: 8 }}>
