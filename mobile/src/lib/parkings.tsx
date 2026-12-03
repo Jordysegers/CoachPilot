@@ -11,6 +11,9 @@ type Ctx = {
   closureDoc: (id: string) => Closure | undefined;
   reviewsOf: (id: string) => (Review & { id: string })[];
   ratingOf: (id: string) => { avg: number; n: number };
+  /** Voor de Home-feed: actieve sluitingen en de nieuwste reviews. */
+  recentClosures: (Closure & { id: string; at: number })[];
+  recentReviews: (Review & { id: string })[];
 };
 
 const ParkCtx = createContext<Ctx | null>(null);
@@ -28,7 +31,13 @@ export function ParkingsProvider({ children }: { children: ReactNode }) {
     closureDocs.forEach(({ id, ...c }) => (closures[id] = c));
     const rv: Record<string, (Review & { id: string })[]> = {};
     reviews.forEach((r) => (rv[r.parking] = [...(rv[r.parking] || []), r]));
+    const byIdMap = new Map(parkings.map((p) => [p.id, p]));
+    const recentClosures = closureDocs
+      .filter((c) => c.at && byIdMap.has(c.id) && activeClosure(byIdMap.get(c.id)!, c))
+      .map((c) => ({ ...c, at: c.at! }));
     return {
+      recentClosures,
+      recentReviews: reviews.slice(0, 40),
       parkings,
       byId: (id) => parkings.find((p) => p.id === id),
       closureOf: (p) => activeClosure(p, closures[p.id]),

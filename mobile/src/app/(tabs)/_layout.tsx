@@ -31,11 +31,11 @@ export default function TabsLayout() {
         tabBarBadgeStyle: { backgroundColor: C.accent, fontFamily: FONT.sb, fontSize: 11 },
       }}
     >
-      <Tabs.Screen name="index" options={{ tabBarActiveTintColor: TONE.park, title: 'Parkeren', tabBarIcon: icon('map-outline', 'map') }} />
-      <Tabs.Screen name="community" options={{ tabBarActiveTintColor: TONE.comm, title: 'Community', tabBarIcon: icon('chatbubbles-outline', 'chatbubbles'), tabBarBadge: badge(unread) }} />
-      <Tabs.Screen name="news" options={{ tabBarActiveTintColor: TONE.news, title: 'Nieuws', tabBarIcon: icon('newspaper-outline', 'newspaper') }} />
-      <Tabs.Screen name="hangout" options={{ tabBarActiveTintColor: TONE.hang, title: 'Hangout', tabBarIcon: icon('cafe-outline', 'cafe'), tabBarBadge: badge(unreadChats + requests.length) }} />
-      <Tabs.Screen name="account" options={{ tabBarActiveTintColor: TONE.acc, title: 'Account', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="index" options={{ tabBarActiveTintColor: TONE.comm, title: 'Home', tabBarIcon: icon('home-outline', 'home'), tabBarBadge: badge(unread) }} />
+      <Tabs.Screen name="kaart" options={{ tabBarActiveTintColor: TONE.park, title: 'Kaart', tabBarIcon: icon('map-outline', 'map') }} />
+      <Tabs.Screen name="community" options={{ tabBarActiveTintColor: TONE.comm, title: 'Vragen', tabBarIcon: icon('chatbubbles-outline', 'chatbubbles') }} />
+      <Tabs.Screen name="hangout" options={{ tabBarActiveTintColor: TONE.hang, title: 'Chat', tabBarIcon: icon('cafe-outline', 'cafe'), tabBarBadge: badge(unreadChats + requests.length) }} />
+      <Tabs.Screen name="account" options={{ tabBarActiveTintColor: TONE.acc, title: 'Profiel', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
       <Tabs.Screen name="beheer" options={{ tabBarActiveTintColor: TONE.mod, title: 'Beheer', href: isMod ? undefined : null, tabBarIcon: icon('shield-outline', 'shield'), tabBarBadge: isMod ? badge(modCount) : undefined }} />
     </Tabs>
   );

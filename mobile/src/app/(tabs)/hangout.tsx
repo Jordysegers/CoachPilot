@@ -3,7 +3,8 @@ import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import { ChatList } from '../messages';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
@@ -24,6 +25,7 @@ export default function Hangout() {
     }, []),
   );
   const { uid, nameOf, isBanned, isMod } = useAuth();
+  const [seg, setSeg] = useState<'groep' | 'prive'>('groep');
   const { blocked } = useBlocks();
   const menu = useContentMenu();
   const { unreadChats, requests } = useSocial();
@@ -46,13 +48,34 @@ export default function Hangout() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[st.head, { paddingTop: insets.top + 16 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[T.title, ON.ink, { flex: 1 }]}>Hangout</Text>
-          {!!uid && <HeadBtn icon="chatbubbles-outline" label="Berichten" n={unreadChats} onPress={() => router.push('/messages')} />}
+          <Text style={[T.title, ON.ink, { flex: 1 }]}>Chat</Text>
           {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
           <Bell onTone />
         </View>
-        <Text style={[T.small, ON.ink2]}>Even bijpraten met collega’s onderweg</Text>
+        <View style={st.seg}>
+          {(
+            [
+              ['groep', 'Hangout'],
+              ['prive', 'Privé' + (unreadChats ? ` (${unreadChats})` : '')],
+            ] as const
+          ).map(([k, t]) => (
+            <Pressable key={k} onPress={() => setSeg(k)} style={[st.segItem, seg === k && st.segOn]} accessibilityRole="tab" accessibilityState={{ selected: seg === k }}>
+              <Text style={[T.smallM, { color: seg === k ? TONE.hang : C.white }]}>{t}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={[T.small, ON.ink2]}>{seg === 'groep' ? 'Eén gesprek met alle chauffeurs, even bijpraten onderweg' : 'Je gesprekken met vrienden'}</Text>
       </View>
+      {seg === 'prive' ? (
+        uid ? (
+          <ChatList />
+        ) : (
+          <View style={{ padding: 16 }}>
+            <Button title="Log in voor privéberichten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />
+          </View>
+        )
+      ) : (
+      <>
       <FlatList
         inverted
         data={msgs}
@@ -107,6 +130,8 @@ export default function Hangout() {
           <Button title="Log in om mee te praten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />
         </View>
       )}
+      </>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -125,6 +150,9 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 20, padding: 4, gap: 4, marginTop: 12, marginBottom: 4 },
+  segItem: { flex: 1, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  segOn: { backgroundColor: C.white },
   hb: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   head: { paddingHorizontal: 16, paddingBottom: 16, gap: 4, backgroundColor: TONE.hang },

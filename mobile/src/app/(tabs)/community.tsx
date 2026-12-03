@@ -48,7 +48,7 @@ export default function Community() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <TabTitle title="Community">
+          <TabTitle title="Vragen">
             <RoundBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
             <Bell />
           </TabTitle>

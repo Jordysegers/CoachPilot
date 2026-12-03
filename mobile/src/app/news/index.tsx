@@ -1,10 +1,8 @@
-import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Empty, ErrorText, Eyebrow, Icon, RoundBtn, TabTitle } from '../../components/ui';
+import { Empty, ErrorText, Eyebrow, Icon } from '../../components/ui';
 import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
@@ -13,7 +11,6 @@ import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
 import { C, FONT, R, T, TONE } from '../../lib/theme';
 
 export default function NewsTab() {
-  const insets = useSafeAreaInsets();
   const { uid } = useAuth();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
@@ -33,16 +30,22 @@ export default function NewsTab() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 0, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingTop: 12, gap: 0, paddingBottom: 32 }}
       data={list}
       keyExtractor={(n) => n.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 4, marginBottom: 8 }}>
-          <TabTitle title="Nieuws">
-            <RoundBtn icon="add" label="Deel nieuws" onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))} />
-            <Bell />
-          </TabTitle>
+          <Stack.Screen
+            options={{
+              title: 'Nieuws',
+              headerRight: () => (
+                <Pressable onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Deel nieuws">
+                  <Icon name="add" size={24} color={C.accentText} />
+                </Pressable>
+              ),
+            }}
+          />
           <Text style={T.small}>Regels, parkeren, milieuzones en de branche</Text>
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>

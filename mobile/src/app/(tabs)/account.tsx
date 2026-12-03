@@ -132,7 +132,7 @@ function Profile() {
 
   return (
     <>
-      <TabTitle title="Account">
+      <TabTitle title="Profiel">
         <Bell />
       </TabTitle>
       <View style={st.hero}>
