@@ -97,14 +97,14 @@ export default function NewPost() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         {place && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.control, padding: 12 }}>
             <PSign size={24} />
             <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>Over {place.name}</Text>
           </View>
         )}
-        <Field label="Titel" value={title} onChangeText={setTitle} maxLength={140} placeholder="Nachtparkeren in Praag met een 15 m-bus?" autoFocus={!place} />
+        <Field label="Titel" value={title} onChangeText={setTitle} maxLength={140} placeholder="Nachtparkeren in Praag met een 15 m-bus?" />
         <Field
           label="Bericht"
           value={body}

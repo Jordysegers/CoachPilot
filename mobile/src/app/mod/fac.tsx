@@ -42,7 +42,7 @@ export default function FacEditor() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+    <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
           title: key ? 'Voorziening bewerken' : 'Nieuwe voorziening',

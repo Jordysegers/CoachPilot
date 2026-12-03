@@ -13,6 +13,7 @@ import { useCollection, type WithId } from '../../lib/db';
 import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
+import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
 import { C, FONT, R, T, TONE } from '../../lib/theme';
 
@@ -39,7 +40,8 @@ export default function Home() {
   const { recentClosures, recentReviews } = useParkings();
   const posts = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 40 });
   const news = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
-  const { docs: hang } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 5 });
+  const { docs: hang } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
+  const seen = useHangoutSeen();
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -55,7 +57,10 @@ export default function Home() {
     return l.sort((a, b) => b.at - a.at).slice(0, 80);
   }, [filter, posts.docs, news.docs, recentClosures, recentReviews, blocked]);
 
-  const live = hang.find((m) => !m.deleted && !blocked.has(m.author));
+  // Alleen nieuwe berichten van anderen, sinds je de Hangout voor het laatst zag. Je eigen bericht telt als gezien.
+  const mineLast = hang.find((m) => m.author === uid)?.createdAt || 0;
+  const fresh = seen === null ? [] : hang.filter((m) => !m.deleted && m.author !== uid && !blocked.has(m.author) && m.createdAt > Math.max(seen, mineLast));
+  const live = fresh[0];
   const loading = posts.loading || news.loading;
 
   async function refresh() {
@@ -94,15 +99,29 @@ export default function Home() {
           </View>
 
           {live && (
-            <Pressable onPress={() => router.navigate('/hangout')} style={({ pressed }) => [st.live, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityHint="Open de Hangout">
-              <View style={st.liveDot} />
-              <Avatar id={live.author} size={28} />
-              <View style={{ flex: 1 }}>
-                <Text style={[T.label, { color: TONE.hang }]}>Nu in de Hangout · {ago(live.createdAt)}</Text>
-                <Text style={T.body} numberOfLines={1}>{live.text || 'Foto'}</Text>
-              </View>
-              <Icon name="chevron-forward" size={16} />
-            </Pressable>
+            <View style={st.live}>
+              <Pressable
+                onPress={() => {
+                  markHangoutSeen(live.createdAt);
+                  router.navigate('/hangout');
+                }}
+                style={({ pressed }) => [st.liveMain, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityHint="Open de Hangout"
+              >
+                <View style={st.liveDot} />
+                <Avatar id={live.author} size={28} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[T.label, { color: TONE.hang }]} numberOfLines={1}>
+                    {fresh.length > 1 ? `${fresh.length} nieuwe berichten in de Hangout` : `Nieuw in de Hangout · ${ago(live.createdAt)}`}
+                  </Text>
+                  <Text style={T.body} numberOfLines={1}>{live.text || 'Foto'}</Text>
+                </View>
+              </Pressable>
+              <Pressable onPress={() => markHangoutSeen(live.createdAt)} hitSlop={8} style={st.liveX} accessibilityRole="button" accessibilityLabel="Verbergen">
+                <Icon name="close" size={18} />
+              </Pressable>
+            </View>
           )}
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
@@ -207,7 +226,9 @@ const st = StyleSheet.create({
   askBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
   quick: { flexDirection: 'row', gap: 8 },
   qBtn: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#E8F0FB', borderRadius: R.card, padding: 12 },
+  live: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E8F0FB', borderRadius: R.card },
+  liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ok },
   card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 8, ...hair },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },

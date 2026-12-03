@@ -93,7 +93,7 @@ export default function CompanyEditor() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Field label="Naam" value={f.name} onChangeText={set('name')} maxLength={60} autoFocus={isNew} />
         <View style={{ gap: 8 }}>
           <Text style={T.label}>Logo</Text>

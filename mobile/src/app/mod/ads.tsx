@@ -24,7 +24,7 @@ export default function ModAds() {
   const list = [...ads].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || (+(b.prio || 0)) - (+(a.prio || 0)) || (b.createdAt || 0) - (a.createdAt || 0));
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
+    <ScrollView keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
       <Text style={T.small}>Pro-gebruikers zien geen advertenties. Als beheerder zie je ze wel, met een knop om ze te beheren.</Text>
       <Button small title="Nieuwe advertentie" icon="add" onPress={() => router.push('/mod/ad')} style={{ alignSelf: 'flex-start' }} />
       <Card style={{ gap: 12 }}>

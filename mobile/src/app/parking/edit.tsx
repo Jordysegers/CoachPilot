@@ -170,7 +170,7 @@ export default function ParkingEdit() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Text style={T.small}>
           {isMod
             ? 'Als beheerder staat wat je opslaat direct live.'

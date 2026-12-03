@@ -82,7 +82,7 @@ export default function AdEditor() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Field label="Naam (alleen voor jou zichtbaar)" value={d.title} onChangeText={(v) => setD({ ...d, title: v })} maxLength={60} placeholder="Zomeractie Hotel X" />
         <View style={{ gap: 8 }}>
           <Text style={T.label}>Soort</Text>

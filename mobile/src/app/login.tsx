@@ -13,7 +13,7 @@ export default function Login() {
   }, [uid]);
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <AuthForm intro="Log in om te reageren, te beoordelen en mee te praten" />
       </ScrollView>
     </KeyboardAvoidingView>

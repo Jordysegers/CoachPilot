@@ -3,7 +3,8 @@ import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { markHangoutSeen } from '../../lib/seen';
 import { ChatList } from '../messages';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +32,17 @@ export default function Hangout() {
   const { unreadChats, requests } = useSocial();
   const { docs, loading } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
   const msgs = docs.filter((m) => !m.deleted && !blocked.has(m.author));
+  const newest = msgs[0]?.createdAt || 0;
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  useEffect(() => {
+    if (focused && seg === 'groep' && newest) markHangoutSeen(newest);
+  }, [focused, seg, newest]);
 
   async function send(text: string, { photos }: { photos: string[] }) {
     if (!uid) return 'Log in om mee te praten';

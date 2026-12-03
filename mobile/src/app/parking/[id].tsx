@@ -39,7 +39,10 @@ export default function ParkingScreen() {
   const closure = closureOf(p);
   const rating = ratingOf(p.id);
   const reviews = reviewsOf(p.id).filter((r) => !blocked.has(r.author));
-  const addr = [p.address, [p.postcode, p.city].filter(Boolean).join(' '), COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', ');
+  const street = p.address && p.address.trim() !== p.name.trim() ? p.address.trim() : '';
+  const place = [p.postcode, p.city].filter(Boolean).join('  ');
+  const country = p.country && p.country !== 'NL' ? COUNTRIES_NL[p.country] || p.country : '';
+  const addr = [street || p.address, place, country].filter(Boolean).join(', ');
   const photos = (p.photos || []).filter((x) => /^https?:/.test(x));
   const svcKeys = SVC_KEYS_ORDER(p.svc);
   const have = new Set(p.svc || []);
@@ -67,7 +70,7 @@ export default function ParkingScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={st.grab} />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 40, gap: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 40, gap: 24 }} keyboardShouldPersistTaps="handled">
         {/* kop */}
         <View style={{ gap: 16 }}>
           <View style={st.head}>
@@ -93,7 +96,6 @@ export default function ParkingScreen() {
 
           <View style={st.acts}>
             <Act icon="navigate" label="Navigeer" primary onPress={navigate} />
-            <Act icon="call-outline" label="Bel" disabled={!p.phone} onPress={() => p.phone && Linking.openURL('tel:' + p.phone.replace(/[^+\d]/g, ''))} />
             <Act
               icon="share-outline"
               label="Deel"
@@ -116,28 +118,38 @@ export default function ParkingScreen() {
 
         {/* voorzieningen */}
         <Section title="Voorzieningen">
-          <View style={st.svcs}>
-            {svcKeys.map((k) => {
-              const on = have.has(k);
-              return (
-                <View key={k} style={st.svc} accessibilityLabel={`${SVC[k][0]}: ${on ? 'aanwezig' : 'niet aanwezig'}`}>
-                  <View style={[st.svcIc, on ? { backgroundColor: C.accent } : { backgroundColor: C.raised }]}>
-                    <Icon name={SVC[k][1]} size={16} color={on ? C.white : C.muted} />
+          {svcKeys.some((k) => have.has(k)) ? (
+            <View style={st.svcs}>
+              {svcKeys
+                .filter((k) => have.has(k))
+                .map((k) => (
+                  <View key={k} style={st.svc}>
+                    <Icon name={SVC[k][1]} size={16} color={C.accentText} />
+                    <Text style={T.smallM}>{SVC[k][0]}</Text>
                   </View>
-                  <Text style={[T.small, { flex: 1, color: on ? C.ink : C.muted }]} numberOfLines={2}>
-                    {SVC[k][0]}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+                ))}
+            </View>
+          ) : (
+            <Text style={T.small}>Nog geen voorzieningen bekend. Weet jij wat hier is? Geef het hieronder door.</Text>
+          )}
         </Section>
 
         {/* praktisch */}
         {(addr || p.price || p.hours || p.spots || p.maxh || p.note) && (
           <Section title="Praktisch">
+            {!!addr && (
+              <Pressable onPress={navigate} style={({ pressed }) => [st.addr, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint="Navigeer hierheen">
+                <View style={st.addrIc}>
+                  <Icon name="location" size={18} color={C.accentText} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={T.bodyM} selectable>{street || p.address || p.name}</Text>
+                  {!!(place || country) && <Text style={T.small} selectable>{[place, country].filter(Boolean).join(', ')}</Text>}
+                </View>
+                <Icon name="navigate-outline" size={18} color={C.accentText} />
+              </Pressable>
+            )}
             <View style={st.facts}>
-              {!!addr && <Fact icon="location-outline" label="Adres" value={addr} />}
               {!!p.price && <Fact icon="cash-outline" label="Tarief" value={p.price} />}
               {!!p.hours && <Fact icon="time-outline" label="Open" value={p.hours} />}
               {!!p.spots && <Fact icon="grid-outline" label="Plekken" value={String(p.spots)} />}
@@ -444,8 +456,10 @@ const st = StyleSheet.create({
   act: { flex: 1, height: 64, backgroundColor: C.raised, borderRadius: R.control, alignItems: 'center', justifyContent: 'center', gap: 4 },
   photo: { width: '100%', height: 184, borderRadius: R.card, backgroundColor: C.raised },
   photoSm: { width: 240, height: 160, borderRadius: R.card, backgroundColor: C.raised },
-  svcs: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 8 },
-  svc: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  svcs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  svc: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
+  addr: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: R.card, backgroundColor: C.bg },
+  addrIc: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' },
   svcIc: { width: 28, height: 28, borderRadius: R.tag, alignItems: 'center', justifyContent: 'center' },
   facts: { gap: 12 },
   review: { gap: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },

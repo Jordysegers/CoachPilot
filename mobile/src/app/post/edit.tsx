@@ -82,7 +82,7 @@ export default function EditPost() {
       {!ready ? (
         <ActivityIndicator style={{ marginTop: 48 }} color={C.muted} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {!reply && <Field label="Titel" value={title} onChangeText={setTitle} maxLength={140} />}
           <Field label={reply ? 'Reactie' : 'Bericht'} value={text} onChangeText={setText} multiline style={{ minHeight: 160 }} />
           <View style={st.wrap}>

@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { CompanyLink } from '../../components/Company';
 import { FriendButtons } from '../../components/FriendButtons';
 import { Badges } from '../../components/Badges';
+import { Banner } from '../../components/Banner';
 import { Avatar, Button, Card, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
@@ -52,7 +53,10 @@ export default function UserPage() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
       <Stack.Screen options={{ title: '' }} />
-      <Card style={{ gap: 12 }}>
+      <View style={{ marginTop: -16, marginHorizontal: -16 }}>
+        <Banner id={id} height={128} />
+      </View>
+      <Card style={{ gap: 12, marginTop: -56 }}>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Avatar id={id} size={64} />
           <View style={{ flex: 1, gap: 4 }}>

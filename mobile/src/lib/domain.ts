@@ -140,6 +140,8 @@ export type Profile = {
   since?: string;
   bio?: string;
   photo?: string;
+  /** Achtergrondfoto boven het profiel (alleen in de app). */
+  banner?: string;
   joinedAt?: number;
   accountId?: string;
 };

@@ -115,7 +115,7 @@ export default function NewsEdit() {
       {!ready ? (
         <ActivityIndicator style={{ marginTop: 48 }} color={C.muted} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+        <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {!pub && <Text style={T.small}>Een moderator bekijkt je bericht voordat het verschijnt.</Text>}
           <Field label="Titel" value={d.title} onChangeText={set('title')} maxLength={140} placeholder="Nieuwe parkeerregels voor touringcars in Antwerpen" />
           <Field label="Bericht" value={d.body} onChangeText={set('body')} multiline style={{ minHeight: 160 }} placeholder="Wat verandert er, voor wie, vanaf wanneer?" />
