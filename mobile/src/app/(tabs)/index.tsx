@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, TintIcon, type IconName } from '../../components/ui';
+import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, TintIcon, Wash, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection, type WithId } from '../../lib/db';
 import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
@@ -15,7 +15,7 @@ import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
-import { C, FONT, R, T, TINT, TONE } from '../../lib/theme';
+import { C, FONT, R, shadowCard, T, tabPad, TINT, TONE } from '../../lib/theme';
 
 type Item =
   | { k: 'post'; at: number; id: string; p: WithId<Post> }
@@ -72,15 +72,19 @@ export default function Home() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 12, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, gap: 14, paddingBottom: tabPad(insets.bottom) }}
       data={items}
       keyExtractor={(i) => i.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
+          <Wash top={-(insets.top + 12)} height={insets.top + 300} />
           <View style={st.brand} accessibilityRole="header">
-            <PSign size={32} />
-            <Text style={[T.title, { flex: 1 }]}>Coachpilot</Text>
+            <PSign size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={st.kicker}>{today()}</Text>
+              <Text style={T.title}>Coachpilot</Text>
+            </View>
             <Bell />
           </View>
 
@@ -146,7 +150,7 @@ export default function Home() {
 function Quick({ icon, label, onPress, tint }: { icon: IconName; label: string; onPress: () => void; tint: { bg: string; fg: string } }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.qBtn, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-      <TintIcon icon={icon} tint={tint} size={40} />
+      <TintIcon icon={icon} tint={tint} size={48} />
       <Text style={[T.smallM, { textAlign: 'center' }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
@@ -220,20 +224,28 @@ function FeedItem({ item }: { item: Item }) {
   );
 }
 
-const hair = { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' };
+const hair = { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', borderCurve: 'continuous' as const, ...shadowCard };
+const DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function today() {
+  const d = new Date();
+  const t = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return t[0].toUpperCase() + t.slice(1);
+}
 const st = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 12, paddingRight: 8, height: 56, ...hair },
-  askBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
-  quick: { flexDirection: 'row', gap: 8 },
-  qBtn: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
-  live: { flexDirection: 'row', alignItems: 'center', backgroundColor: TINT.sky.bg, borderRadius: R.card },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  kicker: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: C.ink2 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 30, paddingLeft: 12, paddingRight: 8, height: 60, ...hair },
+  askBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  quick: { flexDirection: 'row', gap: 10 },
+  qBtn: { flex: 1, alignItems: 'center', gap: 8, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
+  live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ok },
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 8, ...hair },
+  card: { backgroundColor: C.card, borderRadius: R.card, padding: 18, gap: 10, ...hair },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
-  thumb: { width: 72, height: 72, borderRadius: R.control + 2, backgroundColor: C.raised },
+  thumb: { width: 76, height: 76, borderRadius: R.control, borderCurve: 'continuous', backgroundColor: C.raised },
   parkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
 });

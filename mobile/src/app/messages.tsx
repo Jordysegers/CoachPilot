@@ -8,14 +8,14 @@ import { ago } from '../lib/domain';
 import { useSocial } from '../lib/social';
 import { C, T, TONE } from '../lib/theme';
 
-export function ChatList({ header }: { header?: React.ReactElement }) {
+export function ChatList({ header, bottom = 48 }: { header?: React.ReactElement; bottom?: number }) {
   const { uid, nameOf } = useAuth();
   const { chats, unreadOf, friends } = useSocial();
   return (
     <FlatList
       data={chats}
       keyExtractor={(c) => c.id}
-      contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: bottom }}
       ListHeaderComponent={header}
       renderItem={({ item: c, index }) => {
         const other = c.users.find((u) => u !== uid) || '';

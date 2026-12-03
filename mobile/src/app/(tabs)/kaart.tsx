@@ -6,11 +6,11 @@ import { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Chip, Icon, PSign, Stars } from '../../components/ui';
+import { Chip, Glass, Icon, PSign, Stars } from '../../components/ui';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
-import { C, R, shadowFloat, T } from '../../lib/theme';
+import { C, R, shadowFloat, T, tabPad } from '../../lib/theme';
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
@@ -95,7 +95,7 @@ export default function MapScreen() {
           setSel(null);
         }}
         onRegionChangeComplete={setRegion}
-        mapPadding={{ top: insets.top + 104, bottom: 140, left: 0, right: 0 }}
+        mapPadding={{ top: insets.top + 104, bottom: tabPad(insets.bottom) + 76, left: 0, right: 0 }}
       >
         {shown.map((p) => {
           const closed = !!closureOf(p);
@@ -122,19 +122,21 @@ export default function MapScreen() {
 
       {!focus && (
         <Pressable
-          style={[st.iconBtn, st.layer, { top: insets.top + 116 }]}
+          style={[st.layer, { top: insets.top + 120 }]}
           onPress={() => setSat((v) => !v)}
           accessibilityLabel={sat ? 'Normale kaart' : 'Satellietkaart'}
           accessibilityRole="button"
         >
-          <Icon name={sat ? 'map-outline' : 'earth-outline'} size={20} color={C.ink} />
+          <Glass style={st.iconBtn} interactive float>
+            <Icon name={sat ? 'map-outline' : 'earth-outline'} size={20} color={C.ink} />
+          </Glass>
         </Pressable>
       )}
 
       {/* zoeken + filters */}
       <View style={[st.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
         <View style={st.searchRow}>
-          <View style={st.search}>
+          <Glass style={st.search} float>
             <Icon name="search" />
             <TextInput
               value={q}
@@ -152,22 +154,25 @@ export default function MapScreen() {
                 <Text style={[T.smallM, { color: C.accentText }]}>Annuleer</Text>
               </Pressable>
             )}
-          </View>
+          </Glass>
           {!focus && (
             <Pressable
-              style={st.iconBtn}
               onPress={() =>
                 router.push({ pathname: '/parking/edit', params: region.latitudeDelta < 0.5 ? { lat: String(region.latitude), lon: String(region.longitude) } : {} })
               }
               accessibilityLabel="Parking doorgeven"
               accessibilityRole="button"
             >
-              <Icon name="add" size={22} color={C.ink} />
+              <Glass style={st.iconBtn} interactive float>
+                <Icon name="add" size={22} color={C.ink} />
+              </Glass>
             </Pressable>
           )}
           {!focus && (
-            <Pressable style={st.iconBtn} onPress={locate} accessibilityLabel="Toon mijn locatie" accessibilityRole="button">
-              <Icon name={me ? 'navigate' : 'navigate-outline'} size={20} color={me ? C.accentText : C.ink} />
+            <Pressable onPress={locate} accessibilityLabel="Toon mijn locatie" accessibilityRole="button">
+              <Glass style={st.iconBtn} interactive float>
+                <Icon name={me ? 'navigate' : 'navigate-outline'} size={20} color={me ? C.accentText : C.ink} />
+              </Glass>
             </Pressable>
           )}
         </View>
@@ -213,7 +218,7 @@ export default function MapScreen() {
         (selected ? (
           <SelectedCard p={selected} />
         ) : (
-          <View style={st.bottom} pointerEvents="box-none">
+          <View style={[st.bottom, { bottom: tabPad(insets.bottom) - 12 }]} pointerEvents="box-none">
             {inView.length ? (
               <FlatList
                 horizontal
@@ -226,7 +231,8 @@ export default function MapScreen() {
                 renderItem={({ item: { p, d } }) => {
                   const r = ratingOf(p.id);
                   return (
-                    <Pressable style={({ pressed }) => [st.mini, pressed && { opacity: 0.85 }]} onPress={() => goTo(p)}>
+                    <Pressable style={({ pressed }) => [pressed && { opacity: 0.85 }]} onPress={() => goTo(p)}>
+                      <Glass style={st.mini} interactive float>
                       <PSign size={32} stop={isStop(p)} closed={!!closureOf(p)} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={T.smallM} numberOfLines={1}>{p.name}</Text>
@@ -235,12 +241,13 @@ export default function MapScreen() {
                           {r.n ? ` · ★ ${r.avg.toFixed(1).replace('.', ',')}` : ''}
                         </Text>
                       </View>
+                      </Glass>
                     </Pressable>
                   );
                 }}
               />
             ) : (
-              <View style={st.hint}>
+              <Glass style={st.hint} float>
                 <Icon name={region.latitudeDelta > 3 ? 'search-outline' : 'information-circle-outline'} size={16} />
                 <Text style={T.small}>
                   {region.latitudeDelta > 3
@@ -249,7 +256,7 @@ export default function MapScreen() {
                       ? 'Geen parkings met deze voorzieningen in beeld'
                       : 'Geen parkings in beeld'}
                 </Text>
-              </View>
+              </Glass>
             )}
           </View>
         ))}
@@ -262,11 +269,12 @@ export default function MapScreen() {
     const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren').slice(0, 5);
     return (
       <Pressable
-        style={({ pressed }) => [st.card, pressed && { opacity: 0.95 }]}
+        style={({ pressed }) => [st.cardPos, { bottom: tabPad(insets.bottom) - 12 }, pressed && { opacity: 0.95 }]}
         onPress={() => router.push(`/parking/${p.id}`)}
         accessibilityRole="button"
         accessibilityHint="Opent de details"
       >
+        <Glass style={st.card} float>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <PSign size={44} stop={isStop(p)} closed={!!c} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -301,6 +309,7 @@ export default function MapScreen() {
             ))}
           </View>
         </View>
+        </Glass>
       </Pressable>
     );
   }
@@ -309,18 +318,19 @@ export default function MapScreen() {
 const st = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, gap: 8 },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 16, height: 48, ...shadowFloat },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingHorizontal: 16, height: 48 },
   searchInput: { flex: 1, height: 48, fontSize: 16, fontFamily: 'PlusJakartaSans_400Regular', color: C.ink },
-  layer: { position: 'absolute', right: 16, width: 44, height: 44, borderRadius: R.control + 2 },
-  iconBtn: { width: 48, height: 48, borderRadius: R.card, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', ...shadowFloat },
+  layer: { position: 'absolute', right: 16 },
+  iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, maxHeight: 360, overflow: 'hidden', ...shadowFloat },
+  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', maxHeight: 360, overflow: 'hidden', ...shadowFloat },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: 56 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 16 },
-  mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, ...shadowFloat },
-  hint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: R.control, paddingHorizontal: 12, height: 40, ...shadowFloat },
-  card: { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: C.card, borderRadius: R.sheet, padding: 16, gap: 12, ...shadowFloat },
+  bottom: { position: 'absolute', left: 0, right: 0 },
+  mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 12 },
+  hint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
+  cardPos: { position: 'absolute', left: 16, right: 16 },
+  card: { borderRadius: R.sheet, borderCurve: 'continuous', padding: 16, gap: 12 },
   cardRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   svcDot: { width: 28, height: 28, borderRadius: R.tag, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },

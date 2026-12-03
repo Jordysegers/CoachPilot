@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
 import { useSettings } from '../../lib/settings';
-import { Avatar, Chip, Empty, ErrorText, RoundBtn, TabTitle } from '../../components/ui';
+import { Avatar, Chip, Empty, ErrorText, RoundBtn, TabTitle, Wash } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
 import { type Post } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
-import { C, R, shadowSm, T, TONE } from '../../lib/theme';
+import { C, shadowCard, T, tabPad, TONE } from '../../lib/theme';
 
 export default function Community() {
   const insets = useSafeAreaInsets();
@@ -42,12 +42,13 @@ export default function Community() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 12, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, gap: 14, paddingBottom: tabPad(insets.bottom) }}
       data={list}
       keyExtractor={(p) => p.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
+          <Wash top={-(insets.top + 12)} height={insets.top + 260} color="#DDE3FA" />
           <TabTitle title="Vragen">
             <RoundBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
             <RoundBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
@@ -90,6 +91,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 12, paddingRight: 8, height: 56, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
-  askBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 30, paddingLeft: 12, paddingRight: 8, height: 60, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  askBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
 });

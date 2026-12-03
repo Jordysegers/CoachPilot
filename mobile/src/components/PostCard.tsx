@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import type { WithId } from '../lib/db';
 import { useCats } from '../lib/cats';
 import { ago, htmlToText, type Post } from '../lib/domain';
-import { C, FONT, hueTint, R, T, TINT, TONE } from '../lib/theme';
+import { C, FONT, hueTint, R, T, TINT, TONE, shadowCard } from '../lib/theme';
 import { Avatar, Icon, SoftTag } from './ui';
 
 export function PostCard({ p }: { p: WithId<Post> }) {
@@ -47,7 +47,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
+  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 18, gap: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },

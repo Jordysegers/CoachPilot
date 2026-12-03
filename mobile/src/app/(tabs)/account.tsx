@@ -17,14 +17,14 @@ import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
-import { C, R, T, TINT, TONE } from '../../lib/theme';
+import { C, R, T, tabPad, TINT, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
   const { ready, uid } = useAuth();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16, paddingBottom: tabPad(insets.bottom) }} keyboardShouldPersistTaps="handled">
         {!ready ? <ActivityIndicator style={{ marginTop: 48 }} color={C.muted} /> : uid ? <Profile /> : <AuthForm />}
       </ScrollView>
     </KeyboardAvoidingView>

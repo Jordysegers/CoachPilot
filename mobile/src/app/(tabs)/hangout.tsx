@@ -6,19 +6,30 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { markHangoutSeen } from '../../lib/seen';
 import { ChatList } from '../messages';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Avatar, Button, Empty, Icon, ON } from '../../components/ui';
+import { Avatar, Button, Empty, Glass, Icon, ON } from '../../components/ui';
 import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, useCollection } from '../../lib/db';
 import { ago, type HangoutMsg } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
-import { C, R, T, TONE } from '../../lib/theme';
+import { C, R, T, tabPad, TONE } from '../../lib/theme';
 
 export default function Hangout() {
   const insets = useSafeAreaInsets();
+  // Zonder toetsenbord staat de invoer boven de zwevende tabbalk; met toetsenbord direct erboven.
+  const [kb, setKb] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKb(true));
+    const b = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
+  const below = kb ? 0 : tabPad(insets.bottom) - 16;
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle('light');
@@ -80,7 +91,7 @@ export default function Hangout() {
       </View>
       {seg === 'prive' ? (
         uid ? (
-          <ChatList />
+          <ChatList bottom={tabPad(insets.bottom)} />
         ) : (
           <View style={{ padding: 16 }}>
             <Button title="Log in voor privéberichten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />
@@ -136,9 +147,9 @@ export default function Hangout() {
         }
       />
       {uid ? (
-        <Composer placeholder="Bericht" onSend={send} maxLength={500} photos />
+        <Composer placeholder="Bericht" onSend={send} maxLength={500} photos bottomInset={below} />
       ) : (
-        <View style={{ padding: 12, backgroundColor: C.card }}>
+        <View style={{ padding: 12, paddingBottom: 12 + below }}>
           <Button title="Log in om mee te praten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />
         </View>
       )}
@@ -150,8 +161,10 @@ export default function Hangout() {
 
 function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: number; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.hb, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} hitSlop={4}>
-      <Icon name={icon} size={20} color={C.white} />
+    <Pressable onPress={onPress} style={({ pressed }) => [pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} hitSlop={4}>
+      <Glass style={st.hb} interactive dark>
+        <Icon name={icon} size={20} color={C.white} />
+      </Glass>
       {n > 0 && (
         <View style={st.badge}>
           <Text style={[T.label, { color: C.white, fontSize: 11 }]}>{n > 9 ? '9+' : n}</Text>
@@ -162,14 +175,14 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 20, padding: 4, gap: 4, marginTop: 12, marginBottom: 4 },
-  segItem: { flex: 1, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: 4, gap: 4, marginTop: 12, marginBottom: 4 },
+  segItem: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: C.white },
-  hb: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  hb: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  head: { paddingHorizontal: 16, paddingBottom: 16, gap: 4, backgroundColor: TONE.hang },
+  head: { paddingHorizontal: 16, paddingBottom: 20, gap: 4, backgroundColor: TONE.hang, borderBottomLeftRadius: R.sheet, borderBottomRightRadius: R.sheet, borderCurve: 'continuous', experimental_backgroundImage: 'linear-gradient(160deg, #2A7BE0 0%, #1C68C8 55%, #1A57B0 100%)' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: R.card, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
-  mine: { backgroundColor: TONE.hang, borderBottomLeftRadius: R.card, borderBottomRightRadius: 4 },
+  bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: 20, borderBottomLeftRadius: 6, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  mine: { backgroundColor: TONE.hang, borderColor: TONE.hang, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 },
   photo: { width: 200, height: 152, borderRadius: R.control },
 });

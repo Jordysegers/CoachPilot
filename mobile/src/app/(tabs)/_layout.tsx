@@ -1,42 +1,50 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+// Tabbalk: de native iOS-tabbalk. Op iOS 26 is dat liquid glass die bij het scrollen kleiner wordt.
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useAuth } from '../../lib/auth';
 import { useModQueue } from '../../lib/modActions';
 import { useNotifs } from '../../lib/notifs';
 import { useSocial } from '../../lib/social';
-import { C, FONT, TONE } from '../../lib/theme';
+import { C } from '../../lib/theme';
 
-type N = ComponentProps<typeof Ionicons>['name'];
-const icon =
-  (name: N, active: N) =>
-  ({ focused, color }: { focused: boolean; color: any }) => <Ionicons name={focused ? active : name} color={color} size={24} />;
-
-const badge = (n: number) => (n > 0 ? (n > 9 ? '9+' : n) : undefined);
-
+const badge = (n: number) => (n > 0 ? (n > 9 ? '9+' : String(n)) : undefined);
 
 export default function TabsLayout() {
   const { unread } = useNotifs();
   const { unreadChats, requests } = useSocial();
   const { isMod } = useAuth();
   const { count: modCount } = useModQueue();
+  const chatN = badge(unreadChats + requests.length);
+  const homeN = badge(unread);
+  const modN = isMod ? badge(modCount) : undefined;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: C.accentText,
-        tabBarInactiveTintColor: C.muted,
-        tabBarLabelStyle: { fontFamily: FONT.m, fontSize: 11 },
-        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line },
-        tabBarBadgeStyle: { backgroundColor: C.accent, fontFamily: FONT.sb, fontSize: 11 },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ tabBarActiveTintColor: TONE.comm, title: 'Home', tabBarIcon: icon('home-outline', 'home'), tabBarBadge: badge(unread) }} />
-      <Tabs.Screen name="kaart" options={{ tabBarActiveTintColor: TONE.park, title: 'Kaart', tabBarIcon: icon('map-outline', 'map') }} />
-      <Tabs.Screen name="community" options={{ tabBarActiveTintColor: TONE.comm, title: 'Vragen', tabBarIcon: icon('chatbubbles-outline', 'chatbubbles') }} />
-      <Tabs.Screen name="hangout" options={{ tabBarActiveTintColor: TONE.hang, title: 'Chat', tabBarIcon: icon('cafe-outline', 'cafe'), tabBarBadge: badge(unreadChats + requests.length) }} />
-      <Tabs.Screen name="account" options={{ tabBarActiveTintColor: TONE.acc, title: 'Profiel', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
-      <Tabs.Screen name="beheer" options={{ tabBarActiveTintColor: TONE.mod, title: 'Beheer', href: isMod ? undefined : null, tabBarIcon: icon('shield-outline', 'shield'), tabBarBadge: isMod ? badge(modCount) : undefined }} />
-    </Tabs>
+    <NativeTabs tintColor={C.accent} badgeBackgroundColor={C.accent} minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} />
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        {homeN ? <NativeTabs.Trigger.Badge>{homeN}</NativeTabs.Trigger.Badge> : null}
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="kaart" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} />
+        <NativeTabs.Trigger.Label>Kaart</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="community" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' }} />
+        <NativeTabs.Trigger.Label>Vragen</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="hangout" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'cup.and.saucer', selected: 'cup.and.saucer.fill' }} />
+        <NativeTabs.Trigger.Label>Chat</NativeTabs.Trigger.Label>
+        {chatN ? <NativeTabs.Trigger.Badge>{chatN}</NativeTabs.Trigger.Badge> : null}
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="account" disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} />
+        <NativeTabs.Trigger.Label>Profiel</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="beheer" hidden={!isMod} disableAutomaticContentInsets>
+        <NativeTabs.Trigger.Icon sf={{ default: 'checkmark.shield', selected: 'checkmark.shield.fill' }} />
+        <NativeTabs.Trigger.Label>Beheer</NativeTabs.Trigger.Label>
+        {modN ? <NativeTabs.Trigger.Badge>{modN}</NativeTabs.Trigger.Badge> : null}
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

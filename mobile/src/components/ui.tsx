@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -14,13 +15,74 @@ import {
 } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { hash } from '../lib/domain';
-import { C, FONT, R, shadowSm, T, TINT, TONE, type Tone } from '../lib/theme';
+import { C, FONT, R, shadowCard, shadowFloat, T, TINT, TONE, type Tone } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Eén iconenset (Ionicons outline), standaard 18 pt in de kleur van de tekstrol. */
 export function Icon({ name, size = 18, color = C.muted }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
+}
+
+let glassOk = false;
+try {
+  glassOk = isLiquidGlassAvailable();
+} catch {}
+export const GLASS = glassOk;
+
+/**
+ * Liquid glass van iOS 26 voor zwevende knoppen en balken.
+ * Op oudere systemen een bijna wit vlak met haarlijn, zodat het overal leesbaar blijft.
+ */
+export function Glass({
+  children,
+  style,
+  interactive,
+  tint,
+  dark,
+  float,
+}: {
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  interactive?: boolean;
+  tint?: string;
+  dark?: boolean;
+  float?: boolean;
+}) {
+  if (GLASS)
+    return (
+      <GlassView glassEffectStyle="regular" isInteractive={interactive} tintColor={tint} colorScheme={dark ? 'dark' : 'light'} style={style}>
+        {children}
+      </GlassView>
+    );
+  return (
+    <View
+      style={[
+        dark ? { backgroundColor: 'rgba(255,255,255,0.16)' } : { backgroundColor: 'rgba(255,255,255,0.96)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
+        float && !dark && shadowFloat,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Zachte blauwe gloed achter de bovenkant van een tab. Leg hem als eerste in de lijstkop. */
+export function Wash({ top, height = 320, color = '#DCE4FF' }: { top: number; height?: number; color?: string }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top,
+        left: -16,
+        right: -16,
+        height,
+        experimental_backgroundImage: `linear-gradient(180deg, ${color} 0%, rgba(233,237,253,0.7) 45%, rgba(247,246,243,0) 100%)`,
+      }}
+    />
+  );
 }
 
 /** Bordje naast de tabtitel: een vlak in de sectietoon met witte binnenrand, zoals een verkeersbord. */
@@ -46,8 +108,10 @@ export function TabTitle({ title, children }: { tone?: Tone; icon?: IconName; ti
 /** Ronde knop rechts in de titelregel. */
 export function RoundBtn({ icon, label, onPress, n }: { icon: IconName; label: string; onPress: () => void; n?: number }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} style={({ pressed }) => [s.round, pressed && { opacity: 0.6 }]}>
-      <Icon name={icon} size={20} color={C.ink} />
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} style={({ pressed }) => [pressed && { opacity: 0.7, transform: [{ scale: 0.96 }] }]}>
+      <Glass style={s.round} interactive>
+        <Icon name={icon} size={20} color={C.ink} />
+      </Glass>
       {!!n && n > 0 && (
         <View style={s.roundBadge}>
           <Text style={{ fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white }}>{n > 9 ? '9+' : n}</Text>
@@ -67,10 +131,10 @@ export function SoftTag({ text, tint, icon }: { text: string; tint: { bg: string
   );
 }
 
-/** Icoon in een zacht gekleurd rondje. */
-export function TintIcon({ icon, tint, size = 40 }: { icon: IconName; tint: { bg: string; fg: string }; size?: number }) {
+/** Icoon in een zacht gekleurd, afgerond vierkant (zoals een app-icoon). round = cirkel. */
+export function TintIcon({ icon, tint, size = 40, round }: { icon: IconName; tint: { bg: string; fg: string }; size?: number; round?: boolean }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: round ? size / 2 : Math.round(size * 0.32), borderCurve: 'continuous', backgroundColor: tint.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={icon} size={size * 0.48} color={tint.fg} />
     </View>
   );
@@ -167,7 +231,7 @@ export function Button({
       disabled={busy || disabled}
       style={({ pressed }) => [
         s.btn,
-        { backgroundColor: bg, minHeight: small ? 36 : 48, paddingHorizontal: small ? 12 : 20 },
+        { backgroundColor: bg, minHeight: small ? 36 : 50, paddingHorizontal: small ? 14 : 22 },
         pressed && { opacity: 0.8, transform: [{ scale: 0.98 }] },
         disabled && { opacity: 0.4 },
         style,
@@ -203,7 +267,7 @@ export function Chip({
       hitSlop={4}
       style={({ pressed }) => [
         s.chip,
-        floating ? [{ backgroundColor: C.card }, shadowSm] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.14)' },
+        floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowCard] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
         on && { backgroundColor: onBg, borderColor: onBg },
         pressed && { opacity: 0.8 },
       ]}
@@ -300,13 +364,13 @@ export function Tag({ text, tone = 'neutral' }: { text: string; tone?: 'neutral'
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.control },
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
+  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.pill },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   roundBadge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, height: 36, paddingHorizontal: 16 },
-  input: { backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, minHeight: 48, fontSize: 16, fontFamily: FONT.r, color: C.ink },
+  input: { backgroundColor: C.raised, borderRadius: R.control, borderCurve: 'continuous', paddingHorizontal: 12, minHeight: 48, fontSize: 16, fontFamily: FONT.r, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.control, height: 32, paddingHorizontal: 12, backgroundColor: C.raised },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.pill, height: 32, paddingHorizontal: 12, backgroundColor: C.raised },
 });

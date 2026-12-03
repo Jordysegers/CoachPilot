@@ -53,7 +53,20 @@ export type TintName = keyof typeof TINT;
 /** Tint op basis van een kleurtoon (categorieën hebben een hue). */
 export const hueTint = (h: number) => ({ bg: `hsl(${h}, 70%, 94%)`, fg: `hsl(${h}, 55%, 32%)` });
 
-export const R = { tag: 6, control: 10, card: 16, sheet: 20 };
+// Ronder, zoals iOS 26: concentrische hoeken, knoppen als capsule.
+export const R = { tag: 8, control: 14, card: 22, sheet: 28, pill: 999 };
+
+/** Ruimte onder de inhoud van een tab, zodat niets achter de zwevende tabbalk verdwijnt. */
+export const tabPad = (bottomInset: number) => Math.max(bottomInset, 16) + 72;
+
+/** Zachte, zwevende schaduw voor kaarten (geen kleur, alleen diepte). */
+export const shadowCard = {
+  shadowColor: '#1B2340',
+  shadowOpacity: 0.06,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 2,
+};
 
 export const SP = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };
 
@@ -65,10 +78,10 @@ export const shadowSm = {
   elevation: 1,
 };
 export const shadowFloat = {
-  shadowColor: '#000',
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 4 },
+  shadowColor: '#1B2340',
+  shadowOpacity: 0.12,
+  shadowRadius: 20,
+  shadowOffset: { width: 0, height: 8 },
   elevation: 4,
 };
 
@@ -87,8 +100,8 @@ const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.i
 
 /** Typeschaal: grootte en kleur geven hiërarchie, gewicht blijft 400–600. */
 export const T = {
-  title: { ...t(FONT.sb, 30, 36), letterSpacing: -0.5 },
-  h2: t(FONT.sb, 20, 26),
+  title: { ...t(FONT.sb, 34, 40), letterSpacing: -0.9 },
+  h2: { ...t(FONT.sb, 22, 28), letterSpacing: -0.3 },
   h3: t(FONT.sb, 16, 22),
   body: t(FONT.r, 15, 22),
   bodyM: t(FONT.m, 15, 22),

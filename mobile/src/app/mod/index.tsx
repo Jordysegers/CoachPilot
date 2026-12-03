@@ -26,7 +26,7 @@ import {
   useModQueue,
 } from '../../lib/modActions';
 import { useParkings } from '../../lib/parkings';
-import { C, FONT, R, T } from '../../lib/theme';
+import { C, FONT, R, T, tabPad } from '../../lib/theme';
 
 type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads';
 
@@ -44,7 +44,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
   if (!isMod) return <Empty icon="lock-closed-outline" text="Alleen beheerders kunnen dit zien" />;
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? insets.top + 16 : 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? insets.top + 16 : 16, gap: 16, paddingBottom: inTab ? tabPad(insets.bottom) : 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {inTab ? (
         <TabTitle tone="mod" icon="shield" title="Beheer">
           <Bell />
