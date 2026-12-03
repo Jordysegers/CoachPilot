@@ -2,13 +2,13 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Empty, ErrorText, Eyebrow, Icon } from '../../components/ui';
+import { Empty, ErrorText, Icon, SoftTag } from '../../components/ui';
 import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
 import { useCollection } from '../../lib/db';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
-import { C, FONT, R, T, TONE } from '../../lib/theme';
+import { C, FONT, R, T, TINT, TONE } from '../../lib/theme';
 
 export default function NewsTab() {
   const { uid } = useAuth();
@@ -59,7 +59,8 @@ export default function NewsTab() {
             <Pressable style={({ pressed }) => [st.lead, pressed && { opacity: 0.92 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
               {photo ? <Image source={{ uri: photo }} style={st.leadPhoto} contentFit="cover" /> : <View style={[st.leadPhoto, st.noPhoto]}><Icon name="newspaper-outline" size={32} color="rgba(255,255,255,0.6)" /></View>}
               <View style={{ padding: 20, gap: 8 }}>
-                <Eyebrow text={[n.pinned ? 'Vastgezet' : 'Laatste nieuws', ago(n.createdAt), src].filter(Boolean).join(' · ')} color={TONE.news} dot={TONE.news} />
+                <SoftTag text={[n.pinned ? 'Vastgezet' : 'Laatste nieuws', ago(n.createdAt)].join(' · ')} tint={TINT.sky} />
+                {!!src && <Text style={T.meta}>{src}</Text>}
                 <Text style={st.leadTitle}>{n.title}</Text>
                 <Text style={T.small} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
                 {!!n.commentCount && <Text style={T.meta}>{n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`}</Text>}

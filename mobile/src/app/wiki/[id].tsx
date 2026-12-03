@@ -3,11 +3,12 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WikiText } from '../../components/WikiText';
-import { Button, Empty, ErrorText, Eyebrow, Field, Icon } from '../../components/ui';
+import { Button, Empty, ErrorText, Field, Icon, SoftTag } from '../../components/ui';
+import { WIKI_TINT } from './index';
 import { useAuth } from '../../lib/auth';
 import { addDoc } from '../../lib/db';
 import { useWiki } from '../../lib/wiki';
-import { C, FONT, R, T, TONE } from '../../lib/theme';
+import { C, FONT, R, T, TINT } from '../../lib/theme';
 
 const ASK_CAT: Record<string, string> = { regels: 'rijtijden', tacho: 'rijtijden', buitenland: 'routes' };
 
@@ -56,7 +57,7 @@ export default function WikiArticleScreen() {
         }}
       />
       <View style={{ gap: 8 }}>
-        {cat && <Eyebrow text={cat.t} color={TONE.news} dot={TONE.news} />}
+        {cat && <SoftTag text={cat.t} tint={WIKI_TINT[cat.id] || TINT.blue} />}
         <Text style={st.h1} accessibilityRole="header">{a.title}</Text>
         <Text style={[T.body, { color: C.ink2 }]}>{a.summary}</Text>
         {!!a.updatedAt && (

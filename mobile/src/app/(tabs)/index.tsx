@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, Eyebrow, Icon, PSign, Stars, type IconName } from '../../components/ui';
+import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, TintIcon, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection, type WithId } from '../../lib/db';
 import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
@@ -15,7 +15,7 @@ import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
-import { C, FONT, R, T, TONE } from '../../lib/theme';
+import { C, FONT, R, T, TINT, TONE } from '../../lib/theme';
 
 type Item =
   | { k: 'post'; at: number; id: string; p: WithId<Post> }
@@ -93,10 +93,10 @@ export default function Home() {
           </Pressable>
 
           <View style={st.quick}>
-            <Quick icon="map-outline" label="Parkings" onPress={() => router.navigate('/kaart')} />
-            <Quick icon="add-circle-outline" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <Quick icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
-            <Quick icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
+            <Quick tint={TINT.blue} icon="map-outline" label="Parkings" onPress={() => router.navigate('/kaart')} />
+            <Quick tint={TINT.green} icon="add" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <Quick tint={TINT.amber} icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
+            <Quick tint={TINT.violet} icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
           </View>
 
           {live && (
@@ -143,10 +143,10 @@ export default function Home() {
   );
 }
 
-function Quick({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function Quick({ icon, label, onPress, tint }: { icon: IconName; label: string; onPress: () => void; tint: { bg: string; fg: string } }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.qBtn, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-      <Icon name={icon} size={20} color={TONE.comm} />
+      <TintIcon icon={icon} tint={tint} size={40} />
       <Text style={[T.smallM, { textAlign: 'center' }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
@@ -165,7 +165,7 @@ function FeedItem({ item }: { item: Item }) {
       <Pressable onPress={() => router.push(`/news/${n.id}`)} style={({ pressed }) => [st.card, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <View style={{ flex: 1, gap: 8 }}>
-            <Eyebrow text={['Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} color={TONE.news} dot={TONE.news} />
+            <SoftTag icon="newspaper-outline" text={['Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} tint={TINT.sky} />
             <Text style={st.title} numberOfLines={3}>{n.title}</Text>
           </View>
           {photo && <Image source={{ uri: photo }} style={st.thumb} contentFit="cover" />}
@@ -182,7 +182,7 @@ function FeedItem({ item }: { item: Item }) {
     const perm = c.type === 'perm';
     return (
       <Pressable onPress={() => router.push(`/parking/${c.id}`)} style={({ pressed }) => [st.card, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-        <Eyebrow text={perm ? 'Parking gesloten' : 'Tijdelijk dicht'} color={C.danger} dot={C.danger} />
+        <SoftTag icon="alert-circle-outline" text={perm ? 'Parking gesloten' : 'Tijdelijk dicht'} tint={TINT.rose} />
         <View style={st.parkRow}>
           <PSign size={36} closed stop={p ? isStop(p) : false} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -202,7 +202,7 @@ function FeedItem({ item }: { item: Item }) {
   const p = byId(r.parking);
   return (
     <Pressable onPress={() => router.push(`/parking/${r.parking}`)} style={({ pressed }) => [st.card, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-      <Eyebrow text="Ervaring met een parking" color={TONE.park} dot={TONE.park} />
+      <SoftTag icon="star-outline" text="Ervaring met een parking" tint={TINT.green} />
       <View style={st.parkRow}>
         <PSign size={36} stop={p ? isStop(p) : false} />
         <View style={{ flex: 1, gap: 4 }}>
@@ -226,8 +226,8 @@ const st = StyleSheet.create({
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 12, paddingRight: 8, height: 56, ...hair },
   askBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
   quick: { flexDirection: 'row', gap: 8 },
-  qBtn: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
-  live: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#E8F0FB', borderRadius: R.card },
+  qBtn: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
+  live: { flexDirection: 'row', alignItems: 'center', backgroundColor: TINT.sky.bg, borderRadius: R.card },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ok },

@@ -2,11 +2,13 @@
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Field, Icon, type IconName } from '../../components/ui';
+import { Field, Icon, TintIcon, type IconName } from '../../components/ui';
 import type { WikiArticle } from '../../data/wiki';
 import { useAuth } from '../../lib/auth';
 import { searchWiki, useWiki } from '../../lib/wiki';
-import { C, FONT, R, T, TONE } from '../../lib/theme';
+import { C, FONT, R, T, TINT } from '../../lib/theme';
+
+export const WIKI_TINT: Record<string, { bg: string; fg: string }> = { regels: TINT.violet, tacho: TINT.blue, buitenland: TINT.green, praktisch: TINT.amber };
 
 export default function WikiIndex() {
   const { uid, isMod, isEditorId } = useAuth();
@@ -56,9 +58,7 @@ export default function WikiIndex() {
           return (
             <View key={c.id} style={{ gap: 8 }}>
               <View style={st.catHead}>
-                <View style={st.catIc}>
-                  <Icon name={c.ic as IconName} size={18} color={TONE.news} />
-                </View>
+                <TintIcon icon={c.ic as IconName} tint={WIKI_TINT[c.id] || TINT.blue} size={36} />
                 <View style={{ flex: 1 }}>
                   <Text style={T.h3}>{c.t}</Text>
                   <Text style={T.meta}>{c.d}</Text>

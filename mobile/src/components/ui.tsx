@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { hash } from '../lib/domain';
-import { C, FONT, R, shadowSm, T, TONE, type Tone } from '../lib/theme';
+import { C, FONT, R, shadowSm, T, TINT, TONE, type Tone } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -54,6 +54,25 @@ export function RoundBtn({ icon, label, onPress, n }: { icon: IconName; label: s
         </View>
       )}
     </Pressable>
+  );
+}
+
+/** Zacht gekleurd labeltje, bijvoorbeeld een categorie of status. */
+export function SoftTag({ text, tint, icon }: { text: string; tint: { bg: string; fg: string }; icon?: IconName }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: tint.bg, borderRadius: 12, height: 24, paddingHorizontal: 8 }}>
+      {icon ? <Ionicons name={icon} size={13} color={tint.fg} /> : null}
+      <Text style={[T.label, { color: tint.fg }]} numberOfLines={1}>{text}</Text>
+    </View>
+  );
+}
+
+/** Icoon in een zacht gekleurd rondje. */
+export function TintIcon({ icon, tint, size = 40 }: { icon: IconName; tint: { bg: string; fg: string }; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={size * 0.48} color={tint.fg} />
+    </View>
   );
 }
 
@@ -237,7 +256,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 export function Empty({ text, loading, icon = 'file-tray-outline' }: { text: string; loading?: boolean; icon?: IconName }) {
   return (
     <View style={s.empty}>
-      {loading ? <ActivityIndicator color={C.muted} /> : <Icon name={icon} size={24} />}
+      {loading ? <ActivityIndicator color={C.muted} /> : <TintIcon icon={icon} tint={TINT.blue} size={56} />}
       <Text style={[T.small, { textAlign: 'center' }]}>{loading ? 'Laden…' : text}</Text>
     </View>
   );

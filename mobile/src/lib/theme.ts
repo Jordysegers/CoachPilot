@@ -4,9 +4,9 @@
 import type { TextStyle } from 'react-native';
 
 export const C = {
-  bg: '#F4F5F8', // pagina
+  bg: '#F7F6F3', // pagina: warm gebroken wit
   card: '#FFFFFF', // kaart / sheet
-  raised: '#EEF0F4', // invoerveld, actieve rij, zachte knop
+  raised: '#EFEEEA', // invoerveld, actieve rij, zachte knop
   ink: '#14161F', // primaire tekst
   ink2: '#4B5262', // secundaire tekst
   muted: '#6B7183', // meta, iconen
@@ -36,6 +36,22 @@ export const TONE = {
   mod: '#38446B', // beheer: staalblauw
 };
 export type Tone = keyof typeof TONE;
+
+/**
+ * Zachte pasteltinten voor kleine accenten: labels, icoonrondjes, statussen.
+ * bg is het vlakje, fg de tekst of het icoon erop (contrast ≥ 4.5).
+ */
+export const TINT = {
+  blue: { bg: '#E8EDFF', fg: '#2E47D6' },
+  green: { bg: '#E2F3EA', fg: '#1D7247' },
+  amber: { bg: '#FDF1D8', fg: '#8F5A06' },
+  rose: { bg: '#FCE8E6', fg: '#B0352A' },
+  violet: { bg: '#EFE9FB', fg: '#6141B8' },
+  sky: { bg: '#E2F0FB', fg: '#1B62B8' },
+};
+export type TintName = keyof typeof TINT;
+/** Tint op basis van een kleurtoon (categorieën hebben een hue). */
+export const hueTint = (h: number) => ({ bg: `hsl(${h}, 70%, 94%)`, fg: `hsl(${h}, 55%, 32%)` });
 
 export const R = { tag: 6, control: 10, card: 16, sheet: 20 };
 

@@ -17,7 +17,7 @@ import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
-import { C, R, T, TONE } from '../../lib/theme';
+import { C, R, T, TINT, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
@@ -153,8 +153,8 @@ function Profile() {
           <Button title="Bewaar" onPress={save} busy={busy} />
         </Card>
         <Card style={{ gap: 4, paddingVertical: 8 }}>
-          <Row icon="camera-outline" label="Profielfoto wijzigen" onPress={pickPhoto} />
-          <Row icon="image-outline" label="Banner wijzigen" onPress={pickBanner} />
+          <Row icon="camera-outline" tint={TINT.sky} label="Profielfoto wijzigen" onPress={pickPhoto} />
+          <Row icon="image-outline" tint={TINT.sky} label="Banner wijzigen" onPress={pickBanner} />
           {!!me?.banner && <Row icon="close-circle-outline" label="Banner weghalen" onPress={() => saveProfile({ banner: '' }).catch(() => {})} />}
         </Card>
         <Card style={{ gap: 4, paddingVertical: 8 }}>
@@ -210,10 +210,10 @@ function Profile() {
       <Badges id={uid!} all />
 
       <Card style={{ gap: 4, paddingVertical: 8 }}>
-        <Row icon="person-outline" label="Bekijk mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />
-        <Row icon="people-outline" label="Vrienden" onPress={() => router.push('/friends')} chevron />
-        <Row icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} chevron />
-        <Row icon="star-outline" label={isMod ? 'Coachpilot Pro' : 'Word Pro, zonder advertenties'} onPress={() => router.push('/pro')} chevron />
+        <Row icon="person-outline" tint={TINT.blue} label="Bekijk mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />
+        <Row icon="people-outline" tint={TINT.green} label="Vrienden" onPress={() => router.push('/friends')} chevron />
+        <Row icon="business-outline" tint={TINT.amber} label="Bedrijven" onPress={() => router.push('/companies')} chevron />
+        <Row icon="star-outline" tint={TINT.violet} label={isMod ? 'Coachpilot Pro' : 'Word Pro, zonder advertenties'} onPress={() => router.push('/pro')} chevron />
       </Card>
 
       <MySubs />
@@ -262,11 +262,12 @@ function MySubs() {
   );
 }
 
-function Row({ icon, label, onPress, danger, chevron }: { icon: any; label: string; onPress: () => void; danger?: boolean; chevron?: boolean }) {
+function Row({ icon, label, onPress, danger, chevron, tint }: { icon: any; label: string; onPress: () => void; danger?: boolean; chevron?: boolean; tint?: { bg: string; fg: string } }) {
+  const t = danger ? TINT.rose : tint || { bg: C.raised, fg: C.ink2 };
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-      <View style={[st.rowIc, { backgroundColor: danger ? C.dangerSoft : '#E8ECF6' }]}>
-        <Icon name={icon} size={16} color={danger ? C.danger : TONE.acc} />
+      <View style={[st.rowIc, { backgroundColor: t.bg }]}>
+        <Icon name={icon} size={16} color={t.fg} />
       </View>
       <Text style={[T.body, { flex: 1, color: danger ? C.danger : C.ink }]}>{label}</Text>
       {chevron && <Icon name="chevron-forward" size={16} />}

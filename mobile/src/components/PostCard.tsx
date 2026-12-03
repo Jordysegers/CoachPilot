@@ -4,8 +4,8 @@ import { useAuth } from '../lib/auth';
 import type { WithId } from '../lib/db';
 import { useCats } from '../lib/cats';
 import { ago, htmlToText, type Post } from '../lib/domain';
-import { C, FONT, R, T, TONE } from '../lib/theme';
-import { Avatar, Eyebrow, Icon } from './ui';
+import { C, FONT, hueTint, R, T, TINT, TONE } from '../lib/theme';
+import { Avatar, Icon, SoftTag } from './ui';
 
 export function PostCard({ p }: { p: WithId<Post> }) {
   const { nameOf } = useAuth();
@@ -21,7 +21,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
       accessibilityRole="button"
     >
       <View style={st.top}>
-        <Eyebrow text={cat.t} dot={`hsl(${hue}, 55%, 52%)`} />
+        <SoftTag text={cat.t} tint={hueTint(hue)} />
         {p.pinned && <Icon name="pin" size={14} color={TONE.comm} />}
       </View>
       <Text style={st.title}>{p.title}</Text>
@@ -33,7 +33,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
         </Text>
         <View style={[st.count, n === 0 && st.open]}>
           {n === 0 ? (
-            <Text style={[T.label, { color: TONE.comm }]}>Nog geen antwoord</Text>
+            <Text style={[T.label, { color: TINT.amber.fg }]}>Nog geen antwoord</Text>
           ) : (
             <>
               <Icon name="chatbubble-outline" size={14} color={C.ink2} />
@@ -52,5 +52,5 @@ const st = StyleSheet.create({
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: C.raised },
-  open: { backgroundColor: '#E9EDFB' },
+  open: { backgroundColor: TINT.amber.bg },
 });
