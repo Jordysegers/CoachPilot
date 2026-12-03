@@ -34,12 +34,35 @@ export function SectionSign({ tone, icon, size = 32 }: { tone: Tone; icon: IconN
 }
 
 /** Titelregel van een tab: bordje, titel en rechts eventuele knoppen. */
-export function TabTitle({ tone, icon, title, children }: { tone: Tone; icon: IconName; title: string; children?: ReactNode }) {
+export function TabTitle({ title, children }: { tone?: Tone; icon?: IconName; title: string; children?: ReactNode }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <SectionSign tone={tone} icon={icon} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }} accessibilityRole="header">
       <Text style={[T.title, { flex: 1 }]} numberOfLines={1}>{title}</Text>
       {children ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** Ronde knop rechts in de titelregel. */
+export function RoundBtn({ icon, label, onPress, n }: { icon: IconName; label: string; onPress: () => void; n?: number }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} style={({ pressed }) => [s.round, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={20} color={C.ink} />
+      {!!n && n > 0 && (
+        <View style={s.roundBadge}>
+          <Text style={{ fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white }}>{n > 9 ? '9+' : n}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Kleine categorie-aanduiding: stip in de sectietoon plus label. */
+export function Eyebrow({ text, color = C.muted, dot }: { text: string; color?: string; dot?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
+      <Text style={[T.label, { color }]} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
@@ -48,7 +71,6 @@ export function TabTitle({ tone, icon, title, children }: { tone: Tone; icon: Ic
 export function Plate({ tone, children, style }: { tone: Tone; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ backgroundColor: TONE[tone], borderRadius: R.card, padding: 16, overflow: 'hidden' }, style]}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { margin: 4, borderRadius: R.card - 4, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)' }]} />
       {children}
     </View>
   );
@@ -144,13 +166,16 @@ export function Chip({
   onPress,
   icon,
   floating,
+  tone,
 }: {
   label: string;
   on?: boolean;
   onPress?: () => void;
   icon?: IconName;
   floating?: boolean;
+  tone?: Tone;
 }) {
+  const onBg = tone ? TONE[tone] : C.accentText;
   return (
     <Pressable
       onPress={onPress}
@@ -159,8 +184,8 @@ export function Chip({
       hitSlop={4}
       style={({ pressed }) => [
         s.chip,
-        floating ? [{ backgroundColor: C.card }, shadowSm] : { backgroundColor: C.raised },
-        on && { backgroundColor: C.ink },
+        floating ? [{ backgroundColor: C.card }, shadowSm] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.14)' },
+        on && { backgroundColor: onBg, borderColor: onBg },
         pressed && { opacity: 0.8 },
       ]}
     >
@@ -256,9 +281,11 @@ export function Tag({ text, tone = 'neutral' }: { text: string; tone?: 'neutral'
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, ...shadowSm },
+  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.control },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: R.control, height: 36, paddingHorizontal: 12 },
+  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
+  roundBadge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, height: 36, paddingHorizontal: 16 },
   input: { backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, minHeight: 48, fontSize: 16, fontFamily: FONT.r, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },

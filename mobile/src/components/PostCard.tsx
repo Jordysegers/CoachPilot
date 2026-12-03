@@ -4,8 +4,8 @@ import { useAuth } from '../lib/auth';
 import type { WithId } from '../lib/db';
 import { useCats } from '../lib/cats';
 import { ago, htmlToText, type Post } from '../lib/domain';
-import { C, R, shadowSm, T } from '../lib/theme';
-import { Avatar, Icon } from './ui';
+import { C, FONT, R, T, TONE } from '../lib/theme';
+import { Avatar, Eyebrow, Icon } from './ui';
 
 export function PostCard({ p }: { p: WithId<Post> }) {
   const { nameOf } = useAuth();
@@ -13,30 +13,31 @@ export function PostCard({ p }: { p: WithId<Post> }) {
   const cat = catOf(p.cat);
   const body = p.body || htmlToText(p.bodyHtml);
   const n = p.replyCount || 0;
+  const hue = (cat as any).hue ?? 220;
   return (
     <Pressable
       onPress={() => router.push(`/post/${p.id}`)}
-      style={({ pressed }) => [st.card, pressed && { opacity: 0.9 }]}
+      style={({ pressed }) => [st.card, pressed && { backgroundColor: C.raised }]}
       accessibilityRole="button"
     >
       <View style={st.top}>
-        {p.pinned && <Icon name="pin" size={14} color={C.accentText} />}
-        <Text style={T.label} numberOfLines={1}>{cat.t}</Text>
+        <Eyebrow text={cat.t} dot={`hsl(${hue}, 55%, 52%)`} />
+        {p.pinned && <Icon name="pin" size={14} color={TONE.comm} />}
       </View>
-      <Text style={T.h3}>{p.title}</Text>
+      <Text style={st.title}>{p.title}</Text>
       {!!body && <Text style={T.small} numberOfLines={2}>{body}</Text>}
       <View style={st.foot}>
-        <Avatar id={p.author} size={20} />
+        <Avatar id={p.author} size={24} />
         <Text style={[T.meta, { flexShrink: 1 }]} numberOfLines={1}>
           {nameOf(p.author)} · {ago(p.createdAt)}
         </Text>
-        <View style={st.right}>
+        <View style={[st.count, n === 0 && st.open]}>
           {n === 0 ? (
-            <Text style={[T.label, { color: C.accentText }]}>Nog geen antwoord</Text>
+            <Text style={[T.label, { color: TONE.comm }]}>Nog geen antwoord</Text>
           ) : (
             <>
-              <Icon name="chatbubble-outline" size={14} />
-              <Text style={T.meta}>{n}</Text>
+              <Icon name="chatbubble-outline" size={14} color={C.ink2} />
+              <Text style={[T.label, { color: C.ink2, fontVariant: ['tabular-nums'] }]}>{n === 1 ? '1 antwoord' : `${n} antwoorden`}</Text>
             </>
           )}
         </View>
@@ -46,8 +47,10 @@ export function PostCard({ p }: { p: WithId<Post> }) {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 8, ...shadowSm },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  card: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: C.raised },
+  open: { backgroundColor: '#E9EDFB' },
 });

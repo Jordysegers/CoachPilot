@@ -71,7 +71,7 @@ const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.i
 
 /** Typeschaal: grootte en kleur geven hiërarchie, gewicht blijft 400–600. */
 export const T = {
-  title: { ...t(FONT.sb, 28, 34), letterSpacing: -0.3 },
+  title: { ...t(FONT.sb, 30, 36), letterSpacing: -0.5 },
   h2: t(FONT.sb, 20, 26),
   h3: t(FONT.sb, 16, 22),
   body: t(FONT.r, 15, 22),

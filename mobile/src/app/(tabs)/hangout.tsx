@@ -7,7 +7,7 @@ import { useCallback } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Avatar, Button, Empty, Icon, ON, SectionSign } from '../../components/ui';
+import { Avatar, Button, Empty, Icon, ON } from '../../components/ui';
 import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, useCollection } from '../../lib/db';
@@ -46,8 +46,7 @@ export default function Hangout() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[st.head, { paddingTop: insets.top + 16 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <SectionSign tone="hang" icon="cafe" />
-          <Text style={[T.title, ON.ink, { flex: 1, marginLeft: 4 }]}>Hangout</Text>
+          <Text style={[T.title, ON.ink, { flex: 1 }]}>Hangout</Text>
           {!!uid && <HeadBtn icon="chatbubbles-outline" label="Berichten" n={unreadChats} onPress={() => router.push('/messages')} />}
           {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
           <Bell onTone />
@@ -105,7 +104,7 @@ export default function Hangout() {
         <Composer placeholder="Bericht" onSend={send} maxLength={500} photos />
       ) : (
         <View style={{ padding: 12, backgroundColor: C.card }}>
-          <Button title="Log in om mee te praten" onPress={() => router.push('/login')} />
+          <Button title="Log in om mee te praten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />
         </View>
       )}
     </KeyboardAvoidingView>
@@ -126,9 +125,9 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
-  hb: { width: 36, height: 36, borderRadius: R.control, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  hb: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  head: { paddingHorizontal: 16, paddingBottom: 16, gap: 4, backgroundColor: TONE.hang, borderBottomLeftRadius: R.sheet, borderBottomRightRadius: R.sheet, overflow: 'hidden' },
+  head: { paddingHorizontal: 16, paddingBottom: 16, gap: 4, backgroundColor: TONE.hang },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: R.card, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
   mine: { backgroundColor: TONE.hang, borderBottomLeftRadius: R.card, borderBottomRightRadius: 4 },

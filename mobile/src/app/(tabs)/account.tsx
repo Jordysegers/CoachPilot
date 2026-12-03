@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
 import { Badges } from '../../components/Badges';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
-import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, ON, Plate, TabTitle, Tag } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, TabTitle, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCompanies } from '../../lib/companies';
 import { uploadImage, useCollection } from '../../lib/db';
@@ -132,31 +132,29 @@ function Profile() {
 
   return (
     <>
-      <TabTitle tone="acc" icon="person" title="Account">
+      <TabTitle title="Account">
         <Bell />
       </TabTitle>
-      <Plate tone="acc" style={{ gap: 16, padding: 20 }}>
-        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-          <Pressable onPress={pickPhoto} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
-            <Avatar id={uid} size={64} />
-            <View style={st.cam}>
-              {uploading ? <ActivityIndicator size="small" color={C.muted} /> : <Icon name="camera-outline" size={14} color={C.ink} />}
-            </View>
-          </Pressable>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[T.h2, ON.ink]} numberOfLines={1}>{me?.name || ' '}</Text>
-            {!!me?.username && <Text style={[T.small, ON.ink2]}>@{me.username}</Text>}
-            {!!me?.role && <Text style={[T.small, ON.ink2]} numberOfLines={1}>{me.role}</Text>}
-            <CompanyLink name={me?.company} light />
-            {isMod && <Tag text="Beheerder" tone="accent" />}
+      <View style={st.hero}>
+        <Pressable onPress={pickPhoto} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
+          <View style={st.ring}>
+            <Avatar id={uid} size={88} />
           </View>
-        </View>
-        {!!me?.bio && <Text style={[T.body, ON.ink]}>{me.bio}</Text>}
-        <Pressable onPress={() => setEdit(true)} style={({ pressed }) => [st.plateBtn, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-          <Icon name="create-outline" size={18} color={TONE.acc} />
-          <Text style={[T.bodyM, { color: TONE.acc }]}>Profiel bewerken</Text>
+          <View style={st.cam}>
+            {uploading ? <ActivityIndicator size="small" color={C.white} /> : <Icon name="camera" size={14} color={C.white} />}
+          </View>
         </Pressable>
-      </Plate>
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <Text style={[T.h2, { textAlign: 'center' }]} numberOfLines={1}>{me?.name || ' '}</Text>
+          <Text style={[T.small, { textAlign: 'center' }]} numberOfLines={2}>
+            {[me?.username && '@' + me.username, me?.role].filter(Boolean).join(' · ')}
+          </Text>
+          <CompanyLink name={me?.company} />
+          {isMod && <Tag text="Beheerder" tone="accent" />}
+        </View>
+        {!!me?.bio && <Text style={[T.body, { textAlign: 'center', color: C.ink2 }]}>{me.bio}</Text>}
+        <Button small kind="soft" title="Profiel bewerken" icon="create-outline" onPress={() => setEdit(true)} />
+      </View>
 
       {isMod && <ModEntry />}
 
@@ -237,7 +235,9 @@ function ModEntry() {
 function Row({ icon, label, onPress, danger, chevron }: { icon: any; label: string; onPress: () => void; danger?: boolean; chevron?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-      <Icon name={icon} color={danger ? C.danger : C.ink2} />
+      <View style={[st.rowIc, { backgroundColor: danger ? C.dangerSoft : '#E8ECF6' }]}>
+        <Icon name={icon} size={16} color={danger ? C.danger : TONE.acc} />
+      </View>
       <Text style={[T.body, { flex: 1, color: danger ? C.danger : C.ink }]}>{label}</Text>
       {chevron && <Icon name="chevron-forward" size={16} />}
     </Pressable>
@@ -246,8 +246,10 @@ function Row({ icon, label, onPress, danger, chevron }: { icon: any; label: stri
 
 const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  plateBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: R.control, backgroundColor: C.white },
-  cam: { position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  hero: { alignItems: 'center', gap: 12, paddingVertical: 8 },
+  ring: { padding: 3, borderRadius: 50, borderWidth: 2, borderColor: TONE.acc },
+  cam: { position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: TONE.acc, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
+  rowIc: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mod: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, padding: 16, ...shadowSm },

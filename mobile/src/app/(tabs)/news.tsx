@@ -4,13 +4,13 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Empty, ErrorText, Icon, ON, Plate, TabTitle } from '../../components/ui';
+import { Empty, ErrorText, Eyebrow, Icon, RoundBtn, TabTitle } from '../../components/ui';
 import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
 import { useCollection } from '../../lib/db';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
-import { C, R, shadowSm, T } from '../../lib/theme';
+import { C, FONT, R, T, TONE } from '../../lib/theme';
 
 export default function NewsTab() {
   const insets = useSafeAreaInsets();
@@ -33,22 +33,14 @@ export default function NewsTab() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 12, paddingBottom: 32 }}
+      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 0, paddingBottom: 32 }}
       data={list}
       keyExtractor={(n) => n.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 4, marginBottom: 8 }}>
-          <TabTitle tone="news" icon="newspaper" title="Nieuws">
-            <Pressable
-              onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))}
-              style={({ pressed }) => [st.share, pressed && { opacity: 0.6 }]}
-              accessibilityRole="button"
-              hitSlop={6}
-            >
-              <Icon name="add" size={18} color={C.ink2} />
-              <Text style={T.smallM}>Deel nieuws</Text>
-            </Pressable>
+          <TabTitle title="Nieuws">
+            <RoundBtn icon="add" label="Deel nieuws" onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))} />
             <Bell />
           </TabTitle>
           <Text style={T.small}>Regels, parkeren, milieuzones en de branche</Text>
@@ -61,40 +53,24 @@ export default function NewsTab() {
         return (
           <>
           {index === 0 ? (
-          <Pressable style={({ pressed }) => pressed && { opacity: 0.92 }} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
-            <Plate tone="news" style={{ padding: 0 }}>
-              {photo && <Image source={{ uri: photo }} style={st.lead} contentFit="cover" />}
+            <Pressable style={({ pressed }) => [st.lead, pressed && { opacity: 0.92 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
+              {photo ? <Image source={{ uri: photo }} style={st.leadPhoto} contentFit="cover" /> : <View style={[st.leadPhoto, st.noPhoto]}><Icon name="newspaper-outline" size={32} color="rgba(255,255,255,0.6)" /></View>}
               <View style={{ padding: 20, gap: 8 }}>
-                <Text style={[T.label, ON.ink2]} numberOfLines={1}>{['Laatste nieuws', ago(n.createdAt), src].filter(Boolean).join(' · ')}</Text>
-                <Text style={[T.h2, ON.ink]}>{n.title}</Text>
-                <Text style={[T.small, ON.ink2]} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
-                {!!n.commentCount && (
-                  <View style={st.row}>
-                    <Icon name="chatbubble-outline" size={14} color="rgba(255,255,255,0.78)" />
-                    <Text style={[T.meta, ON.ink2]}>{n.commentCount}</Text>
-                  </View>
-                )}
+                <Eyebrow text={[n.pinned ? 'Vastgezet' : 'Laatste nieuws', ago(n.createdAt), src].filter(Boolean).join(' · ')} color={TONE.news} dot={TONE.news} />
+                <Text style={st.leadTitle}>{n.title}</Text>
+                <Text style={T.small} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
+                {!!n.commentCount && <Text style={T.meta}>{n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`}</Text>}
               </View>
-            </Plate>
-          </Pressable>
+            </Pressable>
           ) : (
-          <Pressable style={({ pressed }) => [st.card, pressed && { opacity: 0.9 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
-            {photo && <Image source={{ uri: photo }} style={st.photo} contentFit="cover" />}
-            <View style={{ padding: 16, gap: 8 }}>
-              <View style={st.row}>
-                {n.pinned && <Icon name="pin" size={14} color={C.accentText} />}
+            <Pressable style={({ pressed }) => [st.row2, index === 1 && st.first, pressed && { backgroundColor: C.raised }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
+              <View style={{ flex: 1, gap: 4 }}>
                 <Text style={T.meta} numberOfLines={1}>{[ago(n.createdAt), src].filter(Boolean).join(' · ')}</Text>
+                <Text style={st.title} numberOfLines={3}>{n.title}</Text>
+                {!!n.commentCount && <Text style={T.meta}>{n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`}</Text>}
               </View>
-              <Text style={T.h3}>{n.title}</Text>
-              <Text style={T.small} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
-              {!!n.commentCount && (
-                <View style={st.row}>
-                  <Icon name="chatbubble-outline" size={14} />
-                  <Text style={T.meta}>{n.commentCount}</Text>
-                </View>
-              )}
-            </View>
-          </Pressable>
+              {photo ? <Image source={{ uri: photo }} style={st.thumb} contentFit="cover" /> : n.pinned ? <Icon name="pin" size={16} color={TONE.news} /> : null}
+            </Pressable>
           )}
           {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot="nieuws" idx={(index + 1) / every} />}
           </>
@@ -106,9 +82,12 @@ export default function NewsTab() {
 }
 
 const st = StyleSheet.create({
-  share: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
-  card: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', ...shadowSm },
-  photo: { width: '100%', height: 168, backgroundColor: C.raised },
-  lead: { width: '100%', height: 196, backgroundColor: 'rgba(255,255,255,0.08)' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lead: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)', marginBottom: 8 },
+  leadPhoto: { width: '100%', aspectRatio: 16 / 9, backgroundColor: TONE.news },
+  noPhoto: { alignItems: 'center', justifyContent: 'center' },
+  leadTitle: { fontFamily: FONT.sb, fontSize: 22, lineHeight: 28, color: C.ink, letterSpacing: -0.2 },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(20,22,31,0.12)' },
+  first: { borderTopWidth: 0 },
+  title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
+  thumb: { width: 84, height: 84, borderRadius: R.control + 2, backgroundColor: C.raised },
 });

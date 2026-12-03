@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
 import { useSettings } from '../../lib/settings';
-import { Avatar, Chip, Empty, ErrorText, Icon, ON, Plate, TabTitle } from '../../components/ui';
+import { Avatar, Chip, Empty, ErrorText, RoundBtn, TabTitle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
@@ -48,30 +48,23 @@ export default function Community() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <TabTitle tone="comm" icon="chatbubbles" title="Community">
-            <Pressable onPress={() => router.push('/companies')} style={({ pressed }) => [st.cos, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
-              <Icon name="business-outline" size={16} color={C.ink2} />
-              <Text style={T.smallM}>Bedrijven</Text>
-            </Pressable>
+          <TabTitle title="Community">
+            <RoundBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
             <Bell />
           </TabTitle>
-          <Pressable onPress={ask} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.92 }}>
-            <Plate tone="comm" style={{ gap: 12, padding: 20 }}>
-              <Text style={[T.h2, ON.ink]}>Vraag het een collega</Text>
-              <Text style={[T.small, ON.ink2]}>Over parkeren, rijtijden, routes of werk. Chauffeurs onderweg denken mee.</Text>
-              <View style={st.ask}>
-                <Avatar id={uid} size={28} />
-                <Text style={[T.body, { flex: 1, color: C.muted }]} numberOfLines={1}>{uid ? 'Stel je vraag' : 'Log in om een vraag te stellen'}</Text>
-                <Icon name="create-outline" size={18} color={TONE.comm} />
-              </View>
-            </Plate>
+          <Pressable onPress={ask} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
+            <Avatar id={uid} size={32} />
+            <Text style={[T.body, { flex: 1, color: C.muted }]} numberOfLines={1}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
+            <View style={st.askBtn}>
+              <Text style={[T.smallM, { color: C.white }]}>Vraag</Text>
+            </View>
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -16 }}>
             <View style={{ width: 8 }} />
-            <Chip label="Alles" on={!cat && !onlyOpen} onPress={() => { setCat(null); setOnlyOpen(false); }} />
-            <Chip label="Zonder antwoord" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
+            <Chip tone="comm" label="Alles" on={!cat && !onlyOpen} onPress={() => { setCat(null); setOnlyOpen(false); }} />
+            <Chip tone="comm" label="Zonder antwoord" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
             {cats.map((c) => (
-              <Chip key={c.id} label={c.t} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
+              <Chip tone="comm" key={c.id} label={c.t} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
             ))}
             <View style={{ width: 8 }} />
           </ScrollView>
@@ -96,6 +89,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
-  cos: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.control, paddingHorizontal: 12, height: 48 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 12, paddingRight: 8, height: 56, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
+  askBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
 });
