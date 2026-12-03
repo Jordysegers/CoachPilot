@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
 import { useSettings } from '../../lib/settings';
-import { Avatar, Chip, Empty, ErrorText, RoundBtn, TabTitle, Wash } from '../../components/ui';
+import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
+import { Hero, HERO, HeroBtn, HeroSearch } from '../../components/Hero';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
@@ -42,23 +43,32 @@ export default function Community() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, gap: 14, paddingBottom: tabPad(insets.bottom) }}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tabPad(insets.bottom) }}
       data={list}
       keyExtractor={(p) => p.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Wash top={-(insets.top + 12)} height={insets.top + 260} color="#DDE3FA" />
-          <TabTitle title="Vragen">
-            <RoundBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
-            <RoundBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
-            <Bell />
-          </TabTitle>
+          <Hero
+            title="Vragen"
+            sub="Collega’s helpen elkaar onderweg"
+            mark="chatbubbles"
+            colors={HERO.comm}
+            right={
+              <>
+                <HeroBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
+                <HeroBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
+                <Bell onTone />
+              </>
+            }
+          >
+            <HeroSearch label="Zoek in alle vragen en antwoorden" onPress={() => router.push('/search')} />
+          </Hero>
           <Pressable onPress={ask} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
             <Avatar id={uid} size={32} />
-            <Text style={[T.body, { flex: 1, color: C.muted }]} numberOfLines={1}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
+            <Text style={[T.bodyM, { flex: 1 }]} numberOfLines={1}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
             <View style={st.askBtn}>
-              <Text style={[T.smallM, { color: C.white }]}>Vraag</Text>
+              <Icon name="add" size={22} color={C.white} />
             </View>
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -16 }}>
@@ -91,6 +101,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 30, paddingLeft: 12, paddingRight: 8, height: 60, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
-  askBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: TONE.comm, alignItems: 'center', justifyContent: 'center' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 22, borderCurve: 'continuous', paddingLeft: 14, paddingRight: 10, height: 64, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
 });

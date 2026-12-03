@@ -13,7 +13,7 @@ import { useParkings } from '../../lib/parkings';
 import { C, R, T } from '../../lib/theme';
 
 export default function NewPost() {
-  const params = useLocalSearchParams<{ place?: string; cat?: string }>();
+  const params = useLocalSearchParams<{ place?: string; cat?: string; title?: string }>();
   const { uid, isBanned } = useAuth();
   const { byId } = useParkings();
   const { cats } = useCats();
@@ -21,7 +21,7 @@ export default function NewPost() {
   const [uploading, setUploading] = useState(false);
   const place = params.place ? byId(params.place) : undefined;
   const [cat, setCat] = useState<string | null>(params.cat || null);
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(typeof params.title === 'string' ? params.title : '');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

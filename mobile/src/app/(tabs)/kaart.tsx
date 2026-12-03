@@ -218,7 +218,7 @@ export default function MapScreen() {
         (selected ? (
           <SelectedCard p={selected} />
         ) : (
-          <View style={[st.bottom, { bottom: tabPad(insets.bottom) - 12 }]} pointerEvents="box-none">
+          <View style={[st.bottom, { bottom: Math.max(insets.bottom, 16) + 54 }]} pointerEvents="box-none">
             {inView.length ? (
               <FlatList
                 horizontal
@@ -269,7 +269,7 @@ export default function MapScreen() {
     const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren').slice(0, 5);
     return (
       <Pressable
-        style={({ pressed }) => [st.cardPos, { bottom: tabPad(insets.bottom) - 12 }, pressed && { opacity: 0.95 }]}
+        style={({ pressed }) => [st.cardPos, { bottom: Math.max(insets.bottom, 16) + 54 }, pressed && { opacity: 0.95 }]}
         onPress={() => router.push(`/parking/${p.id}`)}
         accessibilityRole="button"
         accessibilityHint="Opent de details"

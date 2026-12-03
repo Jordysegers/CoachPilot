@@ -187,3 +187,28 @@ export async function uploadImage(uri: string, mime = 'image/jpeg', max = 1600):
   if (error) throw new DbError(error.message, 'upload_failed');
   return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
 }
+
+/**
+ * Zoeken in de database: titels en teksten van vragen, antwoorden en nieuws.
+ * Elk woord moet voorkomen (in titel of tekst). Geeft ruwe documenten met hun pad terug.
+ */
+export async function searchDocs(q: string): Promise<{ path: string; coll: string; id: string; data: any }[]> {
+  const words = q
+    .toLowerCase()
+    .replace(/[%_,().*"\\]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 1)
+    .slice(0, 5);
+  if (!words.length) return [];
+  const fields = ['title', 'body', 'text'];
+  const build = (r: any) => {
+    for (const w of words) r = r.or(fields.map((f) => `data->>${f}.ilike.*${w}*`).join(','));
+    return r;
+  };
+  const [a, b] = await Promise.all([
+    build(supabase.from(T).select('path,coll,id,data').in('coll', ['posts', 'news'])).limit(60),
+    build(supabase.from(T).select('path,coll,id,data').like('coll', 'posts/%/replies')).limit(60),
+  ]);
+  if (a.error) throw err(a.error);
+  return [...(a.data || []), ...(b.data || [])];
+}

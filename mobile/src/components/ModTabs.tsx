@@ -392,3 +392,35 @@ const st = StyleSheet.create({
   ib: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   input: { ...T.body, height: 44, borderRadius: R.control, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingHorizontal: 12, color: C.ink },
 });
+
+/* ---------- welkomstwizard ---------- */
+export function ModWelcome() {
+  const { welcome } = useSettings();
+  const [slides, setSlides] = useState(welcome);
+  const [busy, setBusy] = useState(false);
+  const set = (i: number, k: 'title' | 'text', v: string) => setSlides(slides.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
+  async function save() {
+    setBusy(true);
+    try {
+      await setDoc('settings/welcome', { slides: slides.map((s) => ({ title: s.title.trim(), text: s.text.trim() })) });
+      Alert.alert('Opgeslagen', 'Nieuwe gebruikers zien deze tekst bij hun eerste keer inloggen.');
+    } catch {
+      Alert.alert('Opslaan lukte niet');
+    }
+    setBusy(false);
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <Text style={T.small}>Wie voor het eerst inlogt, ziet drie schermen met uitleg. Laat een veld leeg om de standaardtekst te gebruiken.</Text>
+      {slides.map((s, i) => (
+        <Card key={i} style={{ gap: 12 }}>
+          <Text style={T.h3}>{`Scherm ${i + 1}`}</Text>
+          <Field label="Titel" value={s.title} onChangeText={(v) => set(i, 'title', v)} maxLength={60} />
+          <Field label="Tekst" value={s.text} onChangeText={(v) => set(i, 'text', v)} multiline maxLength={400} />
+        </Card>
+      ))}
+      <Button title="Opslaan" icon="checkmark" busy={busy} onPress={save} />
+      <Button title="Bekijk de wizard" kind="soft" icon="eye-outline" onPress={() => router.push('/welcome')} />
+    </View>
+  );
+}

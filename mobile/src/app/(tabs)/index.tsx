@@ -1,4 +1,5 @@
 // Home: één tijdlijn met wat er speelt onder chauffeurs. Vragen, nieuws en wat collega's over parkings melden.
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -6,8 +7,9 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
+import { Hero, HERO, HeroSearch } from '../../components/Hero';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, TintIcon, Wash, type IconName } from '../../components/ui';
+import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection, type WithId } from '../../lib/db';
 import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
@@ -15,6 +17,8 @@ import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
+import { FEED_KINDS, toggleKind, useFeedPrefs, type FeedKind } from '../../lib/feed';
+import { useWiki } from '../../lib/wiki';
 import { C, FONT, R, shadowCard, T, tabPad, TINT, TONE } from '../../lib/theme';
 
 type Item =
@@ -23,45 +27,40 @@ type Item =
   | { k: 'closure'; at: number; id: string; c: Closure & { id: string; at: number } }
   | { k: 'review'; at: number; id: string; r: Review & { id: string } };
 
-type Filter = 'all' | 'post' | 'news' | 'park';
-const FILTERS: [Filter, string][] = [
-  ['all', 'Alles'],
-  ['post', 'Vragen'],
-  ['news', 'Nieuws'],
-  ['park', 'Parkings'],
-];
-
 export default function Home() {
   const insets = useSafeAreaInsets();
   const { uid } = useAuth();
   const { blocked } = useBlocks();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
-  const { recentClosures, recentReviews } = useParkings();
-  const posts = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 40 });
+  const { parkings, recentClosures, recentReviews } = useParkings();
+  const { articles } = useWiki();
+  const prefs = useFeedPrefs();
+  const posts = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 60 });
   const news = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
   const { docs: hang } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
   const seen = useHangoutSeen();
-  const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
 
   const items = useMemo(() => {
+    const on = (k: FeedKind) => prefs.kinds.includes(k);
     const l: Item[] = [];
-    if (filter === 'all' || filter === 'post')
-      posts.docs.filter((p) => !p.deleted && !blocked.has(p.author)).forEach((p) => l.push({ k: 'post', at: p.lastAt || p.createdAt, id: 'p' + p.id, p }));
-    if (filter === 'all' || filter === 'news') news.docs.filter((n) => !n.deleted).forEach((n) => l.push({ k: 'news', at: n.createdAt, id: 'n' + n.id, n }));
-    if (filter === 'all' || filter === 'park') {
-      recentClosures.forEach((c) => l.push({ k: 'closure', at: c.at, id: 'c' + c.id, c }));
-      recentReviews.filter((r) => !blocked.has(r.author)).forEach((r) => l.push({ k: 'review', at: r.createdAt, id: 'r' + r.id, r }));
-    }
+    if (on('post'))
+      posts.docs
+        .filter((p) => !p.deleted && !blocked.has(p.author) && !prefs.hiddenCats.includes(p.cat || ''))
+        .forEach((p) => l.push({ k: 'post', at: p.lastAt || p.createdAt, id: 'p' + p.id, p }));
+    if (on('news')) news.docs.filter((n) => !n.deleted).forEach((n) => l.push({ k: 'news', at: n.createdAt, id: 'n' + n.id, n }));
+    if (on('closure')) recentClosures.forEach((c) => l.push({ k: 'closure', at: c.at, id: 'c' + c.id, c }));
+    if (on('review')) recentReviews.filter((r) => !blocked.has(r.author)).forEach((r) => l.push({ k: 'review', at: r.createdAt, id: 'r' + r.id, r }));
     return l.sort((a, b) => b.at - a.at).slice(0, 80);
-  }, [filter, posts.docs, news.docs, recentClosures, recentReviews, blocked]);
+  }, [prefs, posts.docs, news.docs, recentClosures, recentReviews, blocked]);
 
   // Alleen nieuwe berichten van anderen, sinds je de Hangout voor het laatst zag. Je eigen bericht telt als gezien.
   const mineLast = hang.find((m) => m.author === uid)?.createdAt || 0;
   const fresh = seen === null ? [] : hang.filter((m) => !m.deleted && m.author !== uid && !blocked.has(m.author) && m.createdAt > Math.max(seen, mineLast));
   const live = fresh[0];
   const loading = posts.loading || news.loading;
+  const lastNews = news.docs.find((n) => !n.deleted);
 
   async function refresh() {
     setRefreshing(true);
@@ -72,35 +71,32 @@ export default function Home() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, gap: 14, paddingBottom: tabPad(insets.bottom) }}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tabPad(insets.bottom) }}
       data={items}
       keyExtractor={(i) => i.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Wash top={-(insets.top + 12)} height={insets.top + 300} />
-          <View style={st.brand} accessibilityRole="header">
-            <PSign size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={st.kicker}>{today()}</Text>
-              <Text style={T.title}>Coachpilot</Text>
-            </View>
-            <Bell />
-          </View>
+          <Hero kicker={today()} title="Coachpilot" mark="bus" colors={HERO.home} right={<Bell onTone />}>
+            <HeroSearch label="Zoek in vragen, naslag en parkings" onPress={() => router.push('/search')} />
+          </Hero>
 
           <Pressable onPress={() => (uid ? router.push('/post/new') : router.push('/login'))} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
-            <Avatar id={uid} size={32} />
-            <Text style={[T.body, { flex: 1, color: C.muted }]} numberOfLines={1}>{uid ? 'Vraag het je collega’s' : 'Log in om mee te doen'}</Text>
+            <Avatar id={uid} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text style={T.bodyM} numberOfLines={1}>{uid ? 'Vraag het je collega’s' : 'Log in om mee te doen'}</Text>
+              <Text style={T.meta} numberOfLines={1}>Samen weten we meer dan alleen</Text>
+            </View>
             <View style={st.askBtn}>
-              <Text style={[T.smallM, { color: C.white }]}>Vraag</Text>
+              <Icon name="add" size={22} color={C.white} />
             </View>
           </Pressable>
 
-          <View style={st.quick}>
-            <Quick tint={TINT.blue} icon="map-outline" label="Parkings" onPress={() => router.navigate('/kaart')} />
-            <Quick tint={TINT.green} icon="add" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <Quick tint={TINT.amber} icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
-            <Quick tint={TINT.violet} icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
+          <View style={st.grid}>
+            <Tile tint={TINT.blue} icon="map" label="Parkings" sub={`${parkings.length.toLocaleString('nl-NL')} plekken`} onPress={() => router.navigate('/kaart')} />
+            <Tile tint={TINT.green} icon="add-circle" label="Doorgeven" sub="Nieuwe plek of wijziging" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <Tile tint={TINT.amber} icon="newspaper" label="Nieuws" sub={lastNews ? 'Laatste ' + ago(lastNews.createdAt) : 'Uit de branche'} onPress={() => router.push('/news')} />
+            <Tile tint={TINT.violet} icon="book" label="Naslag" sub={`${articles.length} artikelen`} onPress={() => router.push('/wiki')} />
           </View>
 
           {live && (
@@ -129,10 +125,18 @@ export default function Home() {
             </View>
           )}
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
-            {FILTERS.map(([k, t]) => (
-              <Chip key={k} tone="comm" label={t} on={filter === k} onPress={() => setFilter(k)} />
-            ))}
+          <View style={st.feedHead}>
+            <Text style={[T.h2, { flex: 1 }]}>Jouw feed</Text>
+            <Pressable onPress={() => router.push('/feed')} hitSlop={8} style={({ pressed }) => [st.tune, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Feed aanpassen">
+              <Icon name="options-outline" size={18} color={C.accentText} />
+              <Text style={[T.smallM, { color: C.accentText }]}>Aanpassen</Text>
+            </Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, marginTop: -8 }}>
+            {FEED_KINDS.map((f) => {
+              const on = prefs.kinds.includes(f.k);
+              return <Chip key={f.k} soft label={f.t} icon={on ? 'checkmark' : f.ic} on={on} onPress={() => toggleKind(f.k)} />;
+            })}
           </ScrollView>
         </View>
       }
@@ -142,16 +146,30 @@ export default function Home() {
           {(index + 1) % every === 0 && index < items.length - 1 && <AdSlot slot="community" idx={(index + 1) / every} />}
         </>
       )}
-      ListEmptyComponent={<Empty loading={loading} icon="people-outline" text="Nog niets te zien. Stel als eerste een vraag aan collega’s." />}
+      ListEmptyComponent={<Empty loading={loading} icon="people-outline" text="Nog niets te zien met deze keuze. Zet meer onderdelen aan, of stel als eerste een vraag." />}
     />
   );
 }
 
-function Quick({ icon, label, onPress, tint }: { icon: IconName; label: string; onPress: () => void; tint: { bg: string; fg: string } }) {
+/** Snelkoppeling: zacht verloop in een pasteltint met een groot vaag icoon. */
+function Tile({ icon, label, sub, onPress, tint }: { icon: IconName; label: string; sub: string; onPress: () => void; tint: { bg: string; fg: string } }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.qBtn, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-      <TintIcon icon={icon} tint={tint} size={48} />
-      <Text style={[T.smallM, { textAlign: 'center' }]} numberOfLines={1}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [st.tile, { backgroundColor: tint.bg, experimental_backgroundImage: `linear-gradient(145deg, #FFFFFF 0%, ${tint.bg} 70%)` }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${sub}`}
+    >
+      <View pointerEvents="none" style={st.tileMark}>
+        <Ionicons name={icon} size={96} color={tint.fg} style={{ opacity: 0.1 }} />
+      </View>
+      <View style={[st.tileIc, { backgroundColor: tint.fg }]}>
+        <Ionicons name={icon} size={20} color={C.white} />
+      </View>
+      <View>
+        <Text style={T.h3} numberOfLines={1}>{label}</Text>
+        <Text style={[T.meta, { color: C.ink2 }]} numberOfLines={1}>{sub}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -165,17 +183,16 @@ function FeedItem({ item }: { item: Item }) {
   if (item.k === 'news') {
     const n = item.n;
     const photo = n.photo && /^https?:/.test(n.photo) ? n.photo : null;
+    const text = n.body || (n.bodyHtml ? htmlToText(n.bodyHtml) : '');
     return (
-      <Pressable onPress={() => router.push(`/news/${n.id}`)} style={({ pressed }) => [st.card, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <SoftTag icon="newspaper-outline" text={['Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} tint={TINT.sky} />
-            <Text style={st.title} numberOfLines={3}>{n.title}</Text>
-          </View>
-          {photo && <Image source={{ uri: photo }} style={st.thumb} contentFit="cover" />}
+      <Pressable onPress={() => router.push(`/news/${n.id}`)} style={({ pressed }) => [st.card, photo && { padding: 0, overflow: 'hidden' }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
+        {photo && <Image source={{ uri: photo }} style={st.cover} contentFit="cover" transition={150} />}
+        <View style={{ gap: 10, padding: photo ? 18 : 0, paddingTop: photo ? 14 : 0 }}>
+          <SoftTag icon="newspaper-outline" text={['Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} tint={TINT.sky} />
+          <Text style={st.title} numberOfLines={3}>{n.title}</Text>
+          {!!text && <Text style={T.small} numberOfLines={2}>{text}</Text>}
+          <Text style={T.meta}>{[ago(n.createdAt), n.commentCount ? (n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`) : ''].filter(Boolean).join(' · ')}</Text>
         </View>
-        {!photo && !!(n.body || n.bodyHtml) && <Text style={T.small} numberOfLines={2}>{n.body || htmlToText(n.bodyHtml)}</Text>}
-        <Text style={T.meta}>{[ago(n.createdAt), n.commentCount ? (n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`) : ''].filter(Boolean).join(' · ')}</Text>
       </Pressable>
     );
   }
@@ -233,19 +250,21 @@ function today() {
   return t[0].toUpperCase() + t.slice(1);
 }
 const st = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
-  kicker: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: C.ink2 },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 30, paddingLeft: 12, paddingRight: 8, height: 60, ...hair },
-  askBtn: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  quick: { flexDirection: 'row', gap: 10 },
-  qBtn: { flex: 1, alignItems: 'center', gap: 8, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 4, borderRadius: R.card, backgroundColor: C.card, ...hair },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 14, paddingRight: 10, height: 68, ...hair },
+  askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { width: '48.5%', flexGrow: 1, height: 112, borderRadius: R.card, borderCurve: 'continuous', padding: 14, justifyContent: 'space-between', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)' },
+  tileIc: { width: 36, height: 36, borderRadius: 11, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  tileMark: { position: 'absolute', right: -14, bottom: -18 },
+  feedHead: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  tune: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ok },
   card: { backgroundColor: C.card, borderRadius: R.card, padding: 18, gap: 10, ...hair },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
-  thumb: { width: 76, height: 76, borderRadius: R.control, borderCurve: 'continuous', backgroundColor: C.raised },
+  cover: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.raised },
   parkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
 });

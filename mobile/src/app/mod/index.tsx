@@ -6,7 +6,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell } from '../../components/Bell';
 import { CompanyLogo } from '../../components/Company';
-import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush } from '../../components/ModTabs';
+import { Hero, HERO } from '../../components/Hero';
+import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush, ModWelcome } from '../../components/ModTabs';
 import { Avatar, Button, Card, Chip, Empty, Field, Icon, ON, Plate, TabTitle, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ckey, matches, useCompanies } from '../../lib/companies';
@@ -28,7 +29,7 @@ import {
 import { useParkings } from '../../lib/parkings';
 import { C, FONT, R, T, tabPad } from '../../lib/theme';
 
-type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads';
+type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads' | 'welkom';
 
 export default function ModerationRoute() {
   return <Moderation />;
@@ -44,11 +45,9 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
   if (!isMod) return <Empty icon="lock-closed-outline" text="Alleen beheerders kunnen dit zien" />;
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? insets.top + 16 : 16, gap: 16, paddingBottom: inTab ? tabPad(insets.bottom) : 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? 0 : 16, gap: 16, paddingBottom: inTab ? tabPad(insets.bottom) : 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {inTab ? (
-        <TabTitle tone="mod" icon="shield" title="Beheer">
-          <Bell />
-        </TabTitle>
+        <Hero title="Beheer" sub="Meldingen, inzendingen en instellingen" mark="shield-checkmark" colors={HERO.acc} right={<Bell onTone />} />
       ) : (
         <Stack.Screen options={{ title: 'Beheer' }} />
       )}
@@ -77,6 +76,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
             ['pro', 'Pro'],
             ['push', 'Push'],
             ['ads', 'Advertenties'],
+            ['welkom', 'Welkom'],
             ['bans', 'Geblokkeerd'],
           ] as [Tab, string][]
         ).map(([k, t]) => (
@@ -93,6 +93,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
       {tab === 'pro' && <ModPro />}
       {tab === 'push' && <ModPush />}
       {tab === 'ads' && <ModAdsLink />}
+      {tab === 'welkom' && <ModWelcome />}
     </ScrollView>
   );
 }

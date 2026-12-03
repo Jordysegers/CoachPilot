@@ -50,6 +50,9 @@ export default function RootLayout() {
             <Stack.Screen name="news/index" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/edit" options={{ title: 'Nieuws', presentation: 'modal' }} />
+            <Stack.Screen name="search" options={{ title: 'Zoeken' }} />
+            <Stack.Screen name="feed" options={{ title: 'Feed aanpassen', presentation: 'modal' }} />
+            <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
             <Stack.Screen name="pro" options={{ title: 'Pro' }} />
             <Stack.Screen name="mod/ads" options={{ title: 'Advertenties' }} />

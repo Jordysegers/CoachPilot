@@ -31,6 +31,8 @@ const ionOf = (ic?: string): IconName => (ic && FAC_ICONS[ic]) || (ic as IconNam
 
 export const SVC_BASE: Record<string, [string, IconName]> = JSON.parse(JSON.stringify(SVC));
 
+import { WELCOME_DEFAULT, type Slide } from './welcome';
+
 export type Ad = { id: string; title: string; kind: 'image' | 'code'; image?: string; link?: string; code?: string; slots?: string[]; active?: boolean; prio?: number; createdAt?: number; updatedAt?: number };
 export type ProSettings = { monthly: number; yearly: number; sale: { active: boolean; monthly: number; yearly: number; label: string; until: string } };
 export type AdSettings = { mode: 'rotate' | 'prio'; placeholder: boolean; every?: number };
@@ -44,6 +46,8 @@ type Ctx = {
   adSettings: AdSettings;
   ads: Ad[];
   facDocs: Record<string, Fac>;
+  /** Teksten van de welkomstwizard. */
+  welcome: Slide[];
   /** Telt mee als versie, zodat schermen die SVC gebruiken opnieuw tekenen. */
   svcVersion: string;
 };
@@ -80,6 +84,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       adSettings: { mode: 'rotate', placeholder: true, ...(s.ads || {}) },
       ads,
       facDocs,
+      welcome: WELCOME_DEFAULT.map((d, i) => ({ title: s.welcome?.slides?.[i]?.title || d.title, text: s.welcome?.slides?.[i]?.text || d.text })),
       svcVersion: Object.keys(SVC).join() + JSON.stringify(facDocs),
     };
   }, [settings, ads, facs]);

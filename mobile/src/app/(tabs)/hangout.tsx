@@ -9,6 +9,7 @@ import { ChatList } from '../messages';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
+import { Hero, HERO, HeroBtn } from '../../components/Hero';
 import { Avatar, Button, Empty, Glass, Icon, ON } from '../../components/ui';
 import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
@@ -69,12 +70,19 @@ export default function Hangout() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[st.head, { paddingTop: insets.top + 16 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[T.title, ON.ink, { flex: 1 }]}>Chat</Text>
-          {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
-          <Bell onTone />
-        </View>
+      <Hero
+        title="Chat"
+        sub={seg === 'groep' ? 'Eén gesprek met alle chauffeurs, even bijpraten onderweg' : 'Je gesprekken met vrienden'}
+        mark="cafe"
+        colors={HERO.hang}
+        bleed={0}
+        right={
+          <>
+            {!!uid && <HeroBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
+            <Bell onTone />
+          </>
+        }
+      >
         <View style={st.seg}>
           {(
             [
@@ -87,8 +95,7 @@ export default function Hangout() {
             </Pressable>
           ))}
         </View>
-        <Text style={[T.small, ON.ink2]}>{seg === 'groep' ? 'Eén gesprek met alle chauffeurs, even bijpraten onderweg' : 'Je gesprekken met vrienden'}</Text>
-      </View>
+      </Hero>
       {seg === 'prive' ? (
         uid ? (
           <ChatList bottom={tabPad(insets.bottom)} />
@@ -175,7 +182,7 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: 4, gap: 4, marginTop: 12, marginBottom: 4 },
+  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: 4, gap: 4, marginTop: 2 },
   segItem: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: C.white },
   hb: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

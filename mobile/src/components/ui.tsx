@@ -250,6 +250,7 @@ export function Chip({
   icon,
   floating,
   tone,
+  soft,
 }: {
   label: string;
   on?: boolean;
@@ -257,8 +258,11 @@ export function Chip({
   icon?: IconName;
   floating?: boolean;
   tone?: Tone;
+  /** Zachte aan-stand: lichtblauw vlak met blauwe tekst, voor meerkeuze. */
+  soft?: boolean;
 }) {
-  const onBg = tone ? TONE[tone] : C.accentText;
+  const onBg = soft ? C.accentSoft : tone ? TONE[tone] : C.accentText;
+  const onFg = soft ? C.accentText : C.white;
   return (
     <Pressable
       onPress={onPress}
@@ -272,8 +276,8 @@ export function Chip({
         pressed && { opacity: 0.8 },
       ]}
     >
-      {icon && <Icon name={icon} size={16} color={on ? C.white : C.ink2} />}
-      <Text style={[T.smallM, { color: on ? C.white : C.ink }]}>{label}</Text>
+      {icon && <Icon name={icon} size={16} color={on ? onFg : C.ink2} />}
+      <Text style={[T.smallM, { color: on ? onFg : C.ink }]}>{label}</Text>
     </Pressable>
   );
 }
