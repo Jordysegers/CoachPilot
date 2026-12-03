@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { SocialProvider } from '../lib/social';
 import { NotifsProvider } from '../lib/notifs';
 import { CatsProvider } from '../lib/cats';
 import { CompaniesProvider } from '../lib/companies';
@@ -22,6 +23,7 @@ export default function RootLayout() {
         <CompaniesProvider>
         <CatsProvider>
         <NotifsProvider>
+        <SocialProvider>
         <ParkingsProvider>
           <StatusBar style="dark" />
           <Stack
@@ -43,6 +45,9 @@ export default function RootLayout() {
             <Stack.Screen name="news/[id]" options={{ title: 'Nieuws' }} />
             <Stack.Screen name="news/edit" options={{ title: 'Nieuws', presentation: 'modal' }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
+            <Stack.Screen name="friends" options={{ title: 'Vrienden' }} />
+            <Stack.Screen name="messages" options={{ title: 'Berichten' }} />
+            <Stack.Screen name="chat/[id]" options={{ title: '' }} />
             <Stack.Screen name="notifications" options={{ title: 'Meldingen' }} />
             <Stack.Screen name="companies" options={{ title: 'Bedrijven' }} />
             <Stack.Screen name="company/[name]" options={{ title: '' }} />
@@ -51,6 +56,7 @@ export default function RootLayout() {
             <Stack.Screen name="mod/company" options={{ title: 'Bedrijf', presentation: 'modal' }} />
           </Stack>
         </ParkingsProvider>
+        </SocialProvider>
         </NotifsProvider>
         </CatsProvider>
         </CompaniesProvider>

@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Avatar, Button, Empty } from '../../components/ui';
+import { Avatar, Button, Empty, Icon } from '../../components/ui';
+import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, useCollection } from '../../lib/db';
 import { ago, type HangoutMsg } from '../../lib/domain';
@@ -16,14 +17,15 @@ export default function Hangout() {
   const { uid, nameOf, isBanned, isMod } = useAuth();
   const { blocked } = useBlocks();
   const menu = useContentMenu();
+  const { unreadChats, requests } = useSocial();
   const { docs, loading } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
   const msgs = docs.filter((m) => !m.deleted && !blocked.has(m.author));
 
-  async function send(text: string) {
+  async function send(text: string, { photos }: { photos: string[] }) {
     if (!uid) return 'Log in om mee te praten';
     if (isBanned) return 'Je account is geblokkeerd';
     try {
-      await addDoc('hangout', { text, photos: [], author: uid, createdAt: Date.now() });
+      await addDoc('hangout', { text, photos, author: uid, createdAt: Date.now() });
       return null;
     } catch (e: any) {
       // De database geeft zelf Nederlandse meldingen (te snel achter elkaar, te lang).
@@ -34,7 +36,11 @@ export default function Hangout() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[st.head, { paddingTop: insets.top + 16 }]}>
-        <Text style={T.title}>Hangout</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[T.title, { flex: 1 }]}>Hangout</Text>
+          {!!uid && <HeadBtn icon="chatbubbles-outline" label="Berichten" n={unreadChats} onPress={() => router.push('/messages')} />}
+          {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
+        </View>
         <Text style={T.small}>Even bijpraten met collega’s onderweg</Text>
       </View>
       <FlatList
@@ -85,7 +91,7 @@ export default function Hangout() {
         }
       />
       {uid ? (
-        <Composer placeholder="Bericht" onSend={send} maxLength={500} />
+        <Composer placeholder="Bericht" onSend={send} maxLength={500} photos />
       ) : (
         <View style={{ padding: 12, backgroundColor: C.card }}>
           <Button title="Log in om mee te praten" onPress={() => router.push('/login')} />
@@ -95,7 +101,22 @@ export default function Hangout() {
   );
 }
 
+function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: number; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [st.hb, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} hitSlop={4}>
+      <Icon name={icon} size={20} color={C.ink2} />
+      {n > 0 && (
+        <View style={st.badge}>
+          <Text style={[T.label, { color: C.white, fontSize: 11 }]}>{n > 9 ? '9+' : n}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 const st = StyleSheet.create({
+  hb: { width: 40, height: 40, borderRadius: R.control, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   head: { paddingHorizontal: 16, paddingBottom: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: R.card, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
