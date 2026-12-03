@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Empty, ErrorText, Icon } from '../../components/ui';
+import { Empty, ErrorText, Icon, ON, Plate, TabTitle } from '../../components/ui';
 import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
@@ -39,8 +39,7 @@ export default function NewsTab() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 4, marginBottom: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[T.title, { flex: 1 }]}>Nieuws</Text>
+          <TabTitle tone="news" icon="newspaper" title="Nieuws">
             <Pressable
               onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))}
               style={({ pressed }) => [st.share, pressed && { opacity: 0.6 }]}
@@ -51,7 +50,7 @@ export default function NewsTab() {
               <Text style={T.smallM}>Deel nieuws</Text>
             </Pressable>
             <Bell />
-          </View>
+          </TabTitle>
           <Text style={T.small}>Regels, parkeren, milieuzones en de branche</Text>
           <ErrorText text={error && 'Laden lukte niet. Trek omlaag om het opnieuw te proberen.'} />
         </View>
@@ -61,6 +60,24 @@ export default function NewsTab() {
         const src = n.sourceName || hostOf(n.source);
         return (
           <>
+          {index === 0 ? (
+          <Pressable style={({ pressed }) => pressed && { opacity: 0.92 }} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
+            <Plate tone="news" style={{ padding: 0 }}>
+              {photo && <Image source={{ uri: photo }} style={st.lead} contentFit="cover" />}
+              <View style={{ padding: 20, gap: 8 }}>
+                <Text style={[T.label, ON.ink2]} numberOfLines={1}>{['Laatste nieuws', ago(n.createdAt), src].filter(Boolean).join(' · ')}</Text>
+                <Text style={[T.h2, ON.ink]}>{n.title}</Text>
+                <Text style={[T.small, ON.ink2]} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
+                {!!n.commentCount && (
+                  <View style={st.row}>
+                    <Icon name="chatbubble-outline" size={14} color="rgba(255,255,255,0.78)" />
+                    <Text style={[T.meta, ON.ink2]}>{n.commentCount}</Text>
+                  </View>
+                )}
+              </View>
+            </Plate>
+          </Pressable>
+          ) : (
           <Pressable style={({ pressed }) => [st.card, pressed && { opacity: 0.9 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
             {photo && <Image source={{ uri: photo }} style={st.photo} contentFit="cover" />}
             <View style={{ padding: 16, gap: 8 }}>
@@ -78,6 +95,7 @@ export default function NewsTab() {
               )}
             </View>
           </Pressable>
+          )}
           {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot="nieuws" idx={(index + 1) / every} />}
           </>
         );
@@ -91,5 +109,6 @@ const st = StyleSheet.create({
   share: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
   card: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', ...shadowSm },
   photo: { width: '100%', height: 168, backgroundColor: C.raised },
+  lead: { width: '100%', height: 196, backgroundColor: 'rgba(255,255,255,0.08)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { hash } from '../lib/domain';
-import { C, FONT, R, shadowSm, T } from '../lib/theme';
+import { C, FONT, R, shadowSm, T, TONE, type Tone } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -22,6 +22,43 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 18, color = C.muted }: { name: IconName; size?: number; color?: string }) {
   return <Ionicons name={name} size={size} color={color} />;
 }
+
+/** Bordje naast de tabtitel: een vlak in de sectietoon met witte binnenrand, zoals een verkeersbord. */
+export function SectionSign({ tone, icon, size = 32 }: { tone: Tone; icon: IconName; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: R.control - 2, backgroundColor: TONE[tone], alignItems: 'center', justifyContent: 'center' }}>
+      <View style={[StyleSheet.absoluteFill, { margin: 2.5, borderRadius: R.control - 4.5, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' }]} />
+      <Ionicons name={icon} size={size * 0.5} color={C.white} />
+    </View>
+  );
+}
+
+/** Titelregel van een tab: bordje, titel en rechts eventuele knoppen. */
+export function TabTitle({ tone, icon, title, children }: { tone: Tone; icon: IconName; title: string; children?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <SectionSign tone={tone} icon={icon} />
+      <Text style={[T.title, { flex: 1 }]} numberOfLines={1}>{title}</Text>
+      {children ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** De ene rijke kaart per tab: sectietoon met een witte binnenrand, als een bord langs de weg. */
+export function Plate({ tone, children, style }: { tone: Tone; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ backgroundColor: TONE[tone], borderRadius: R.card, padding: 16, overflow: 'hidden' }, style]}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { margin: 4, borderRadius: R.card - 4, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)' }]} />
+      {children}
+    </View>
+  );
+}
+
+/** Tekststijlen op een Plate. */
+export const ON = {
+  ink: { color: C.white },
+  ink2: { color: 'rgba(255,255,255,0.78)' },
+};
 
 /**
  * Het kenmerk van Coachpilot: het blauwe P-bord (RVV E4) uit de wegbewijzering.

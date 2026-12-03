@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
 import { useSettings } from '../../lib/settings';
-import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
+import { Avatar, Chip, Empty, ErrorText, Icon, ON, Plate, TabTitle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
 import { type Post } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
-import { C, R, shadowSm, T } from '../../lib/theme';
+import { C, R, shadowSm, T, TONE } from '../../lib/theme';
 
 export default function Community() {
   const insets = useSafeAreaInsets();
@@ -48,20 +48,23 @@ export default function Community() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={T.title}>Community</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TabTitle tone="comm" icon="chatbubbles" title="Community">
             <Pressable onPress={() => router.push('/companies')} style={({ pressed }) => [st.cos, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
               <Icon name="business-outline" size={16} color={C.ink2} />
               <Text style={T.smallM}>Bedrijven</Text>
             </Pressable>
             <Bell />
-            </View>
-          </View>
-          <Pressable style={({ pressed }) => [st.ask, pressed && { opacity: 0.9 }]} onPress={ask} accessibilityRole="button">
-            <Avatar id={uid} size={32} />
-            <Text style={[T.body, { flex: 1, color: C.muted }]}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
-            <Icon name="create-outline" size={20} color={C.accentText} />
+          </TabTitle>
+          <Pressable onPress={ask} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.92 }}>
+            <Plate tone="comm" style={{ gap: 12, padding: 20 }}>
+              <Text style={[T.h2, ON.ink]}>Vraag het een collega</Text>
+              <Text style={[T.small, ON.ink2]}>Over parkeren, rijtijden, routes of werk. Chauffeurs onderweg denken mee.</Text>
+              <View style={st.ask}>
+                <Avatar id={uid} size={28} />
+                <Text style={[T.body, { flex: 1, color: C.muted }]} numberOfLines={1}>{uid ? 'Stel je vraag' : 'Log in om een vraag te stellen'}</Text>
+                <Icon name="create-outline" size={18} color={TONE.comm} />
+              </View>
+            </Plate>
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -16 }}>
             <View style={{ width: 8 }} />
@@ -94,5 +97,5 @@ export default function Community() {
 
 const st = StyleSheet.create({
   cos: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingHorizontal: 12, height: 56, ...shadowSm },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.control, paddingHorizontal: 12, height: 48 },
 });

@@ -7,7 +7,7 @@ import { useNotifs } from '../lib/notifs';
 import { C, FONT, R } from '../lib/theme';
 import { Icon } from './ui';
 
-export function Bell() {
+export function Bell({ onTone }: { onTone?: boolean }) {
   const { uid, isMod } = useAuth();
   const { unread } = useNotifs();
   const { count } = useModQueue();
@@ -15,8 +15,8 @@ export function Bell() {
   const n = unread + (isMod ? count : 0);
   const label = ['Meldingen', unread ? `${unread} ongelezen` : '', isMod && count ? `${count} actiepunten` : ''].filter(Boolean).join(', ');
   return (
-    <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => [st.bell, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
-      <Icon name={n ? 'notifications' : 'notifications-outline'} size={20} color={C.ink2} />
+    <Pressable onPress={() => router.push('/notifications')} style={({ pressed }) => [st.bell, onTone && st.onTone, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
+      <Icon name={n ? 'notifications' : 'notifications-outline'} size={20} color={onTone ? C.white : C.ink2} />
       {n > 0 && (
         <View style={st.badge}>
           <Text style={st.n}>{n > 9 ? '9+' : n}</Text>
@@ -28,6 +28,7 @@ export function Bell() {
 
 const st = StyleSheet.create({
   bell: { width: 36, height: 36, borderRadius: R.control, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  onTone: { backgroundColor: 'rgba(255,255,255,0.14)' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   n: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white, fontVariant: ['tabular-nums'] },
 });

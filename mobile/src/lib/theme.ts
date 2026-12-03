@@ -22,6 +22,21 @@ export const C = {
   white: '#FFFFFF',
 };
 
+/**
+ * Sectietonen: elke tab een eigen blauw, van lichtblauw tot nachtblauw.
+ * Alleen voor het bord naast de titel en de ene bord-kaart per tab; de rest blijft neutraal.
+ * Alle tonen halen ≥ 4.5 contrast met witte tekst.
+ */
+export const TONE = {
+  park: '#3D5AFE', // kaart: het P-bord
+  comm: '#2547C9', // community: koningsblauw
+  news: '#13265C', // nieuws: nachtblauw
+  hang: '#1C68C8', // hangout: helder wegwijzerblauw
+  acc: '#2C3B66', // account: leiblauw
+  mod: '#38446B', // beheer: staalblauw
+};
+export type Tone = keyof typeof TONE;
+
 export const R = { tag: 6, control: 10, card: 16, sheet: 20 };
 
 export const SP = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell } from '../../components/Bell';
 import { CompanyLogo } from '../../components/Company';
 import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush } from '../../components/ModTabs';
-import { Avatar, Button, Card, Chip, Empty, Field, Icon, Tag } from '../../components/ui';
+import { Avatar, Button, Card, Chip, Empty, Field, Icon, ON, Plate, TabTitle, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ckey, matches, useCompanies } from '../../lib/companies';
 import { ago, COUNTRIES_NL, plural, SVC } from '../../lib/domain';
@@ -26,7 +26,7 @@ import {
   useModQueue,
 } from '../../lib/modActions';
 import { useParkings } from '../../lib/parkings';
-import { C, R, T } from '../../lib/theme';
+import { C, FONT, R, T } from '../../lib/theme';
 
 type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads';
 
@@ -46,13 +46,25 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? insets.top + 16 : 16, gap: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {inTab ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[T.title, { flex: 1 }]}>Beheer</Text>
+        <TabTitle tone="mod" icon="shield" title="Beheer">
           <Bell />
-        </View>
+        </TabTitle>
       ) : (
         <Stack.Screen options={{ title: 'Beheer' }} />
       )}
+      <Pressable onPress={() => setTab('acts')} accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.92 }}>
+        <Plate tone="mod" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 }}>
+          <Text style={[st.big, ON.ink]}>{q.count}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[T.bodyM, ON.ink]}>{q.count === 1 ? 'actiepunt open' : 'actiepunten open'}</Text>
+            <Text style={[T.small, ON.ink2]} numberOfLines={2}>
+              {q.count
+                ? [q.reports.length && plural(q.reports.length, 'melding', 'meldingen'), q.pending.length && plural(q.pending.length, 'inzending', 'inzendingen'), q.perm.length && plural(q.perm.length, 'sluiting', 'sluitingen')].filter(Boolean).join(' · ')
+                : 'Alles is afgehandeld'}
+            </Text>
+          </View>
+        </Plate>
+      </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, flexGrow: 0 }}>
         {(
           [
@@ -467,6 +479,7 @@ function Bans() {
 }
 
 const st = StyleSheet.create({
+  big: { fontFamily: FONT.sb, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },

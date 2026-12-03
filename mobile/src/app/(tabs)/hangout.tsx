@@ -1,20 +1,28 @@
 // Hangout: open chat voor iedereen (zelfde collectie "hangout" als de web-app).
 import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useCallback } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Avatar, Button, Empty, Icon } from '../../components/ui';
+import { Avatar, Button, Empty, Icon, ON, SectionSign } from '../../components/ui';
 import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, useCollection } from '../../lib/db';
 import { ago, type HangoutMsg } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
-import { C, R, T } from '../../lib/theme';
+import { C, R, T, TONE } from '../../lib/theme';
 
 export default function Hangout() {
   const insets = useSafeAreaInsets();
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
   const { uid, nameOf, isBanned, isMod } = useAuth();
   const { blocked } = useBlocks();
   const menu = useContentMenu();
@@ -38,12 +46,13 @@ export default function Hangout() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[st.head, { paddingTop: insets.top + 16 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={[T.title, { flex: 1 }]}>Hangout</Text>
+          <SectionSign tone="hang" icon="cafe" />
+          <Text style={[T.title, ON.ink, { flex: 1, marginLeft: 4 }]}>Hangout</Text>
           {!!uid && <HeadBtn icon="chatbubbles-outline" label="Berichten" n={unreadChats} onPress={() => router.push('/messages')} />}
           {!!uid && <HeadBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
-          <Bell />
+          <Bell onTone />
         </View>
-        <Text style={T.small}>Even bijpraten met collega’s onderweg</Text>
+        <Text style={[T.small, ON.ink2]}>Even bijpraten met collega’s onderweg</Text>
       </View>
       <FlatList
         inverted
@@ -106,7 +115,7 @@ export default function Hangout() {
 function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: number; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.hb, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} nieuw` : label} hitSlop={4}>
-      <Icon name={icon} size={20} color={C.ink2} />
+      <Icon name={icon} size={20} color={C.white} />
       {n > 0 && (
         <View style={st.badge}>
           <Text style={[T.label, { color: C.white, fontSize: 11 }]}>{n > 9 ? '9+' : n}</Text>
@@ -117,11 +126,11 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
-  hb: { width: 40, height: 40, borderRadius: R.control, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  hb: { width: 36, height: 36, borderRadius: R.control, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  head: { paddingHorizontal: 16, paddingBottom: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  head: { paddingHorizontal: 16, paddingBottom: 16, gap: 4, backgroundColor: TONE.hang, borderBottomLeftRadius: R.sheet, borderBottomRightRadius: R.sheet, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: R.card, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
-  mine: { backgroundColor: C.accent, borderBottomLeftRadius: R.card, borderBottomRightRadius: 4 },
+  mine: { backgroundColor: TONE.hang, borderBottomLeftRadius: R.card, borderBottomRightRadius: 4 },
   photo: { width: 200, height: 152, borderRadius: R.control },
 });

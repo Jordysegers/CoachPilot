@@ -8,14 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
 import { Badges } from '../../components/Badges';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
-import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
+import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, ON, Plate, TabTitle, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useCompanies } from '../../lib/companies';
 import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, useModQueue, type Submission } from '../../lib/modActions';
-import { C, R, shadowSm, T } from '../../lib/theme';
+import { C, R, shadowSm, T, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
@@ -132,11 +132,10 @@ function Profile() {
 
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={[T.title, { flex: 1 }]}>Account</Text>
+      <TabTitle tone="acc" icon="person" title="Account">
         <Bell />
-      </View>
-      <Card style={{ gap: 16 }}>
+      </TabTitle>
+      <Plate tone="acc" style={{ gap: 16, padding: 20 }}>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Pressable onPress={pickPhoto} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
             <Avatar id={uid} size={64} />
@@ -145,16 +144,19 @@ function Profile() {
             </View>
           </Pressable>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={T.h2} numberOfLines={1}>{me?.name || ' '}</Text>
-            {!!me?.username && <Text style={T.small}>@{me.username}</Text>}
-            {!!me?.role && <Text style={T.small} numberOfLines={1}>{me.role}</Text>}
-            <CompanyLink name={me?.company} />
+            <Text style={[T.h2, ON.ink]} numberOfLines={1}>{me?.name || ' '}</Text>
+            {!!me?.username && <Text style={[T.small, ON.ink2]}>@{me.username}</Text>}
+            {!!me?.role && <Text style={[T.small, ON.ink2]} numberOfLines={1}>{me.role}</Text>}
+            <CompanyLink name={me?.company} light />
             {isMod && <Tag text="Beheerder" tone="accent" />}
           </View>
         </View>
-        {!!me?.bio && <Text style={T.body}>{me.bio}</Text>}
-        <Button title="Profiel bewerken" kind="soft" icon="create-outline" onPress={() => setEdit(true)} />
-      </Card>
+        {!!me?.bio && <Text style={[T.body, ON.ink]}>{me.bio}</Text>}
+        <Pressable onPress={() => setEdit(true)} style={({ pressed }) => [st.plateBtn, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+          <Icon name="create-outline" size={18} color={TONE.acc} />
+          <Text style={[T.bodyM, { color: TONE.acc }]}>Profiel bewerken</Text>
+        </Pressable>
+      </Plate>
 
       {isMod && <ModEntry />}
 
@@ -244,6 +246,7 @@ function Row({ icon, label, onPress, danger, chevron }: { icon: any; label: stri
 
 const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  plateBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: R.control, backgroundColor: C.white },
   cam: { position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
