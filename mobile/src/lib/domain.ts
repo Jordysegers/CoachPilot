@@ -162,6 +162,8 @@ export type Post = {
   closed?: boolean;
   place?: { id: string; name: string } | null;
   mentions?: unknown[];
+  /** Door de vraagsteller gekozen goed antwoord (id van de reactie). */
+  bestReply?: string | null;
 };
 
 export type Reply = {

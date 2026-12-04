@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell } from '../../components/Bell';
+import { useTabOverlap } from '../../lib/tabbar';
 import { CompanyLogo } from '../../components/Company';
 import { Hero } from '../../components/Hero';
 import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush, ModRoles, ModWelcome } from '../../components/ModTabs';
@@ -27,7 +28,7 @@ import {
   useModQueue,
 } from '../../lib/modActions';
 import { useParkings } from '../../lib/parkings';
-import { C, FONT, R, T, tabPad } from '../../lib/theme';
+import { C, FONT, R, T } from '../../lib/theme';
 
 type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads' | 'welkom' | 'roles';
 
@@ -37,6 +38,7 @@ export default function ModerationRoute() {
 
 export function Moderation({ inTab }: { inTab?: boolean }) {
   const insets = useSafeAreaInsets();
+  const bar = useTabOverlap();
   const { isMod, ready } = useAuth();
   const [tab, setTab] = useState<Tab>('acts');
   const q = useModQueue();
@@ -45,7 +47,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
   if (!isMod) return <Empty icon="lock-closed-outline" text="Alleen beheerders kunnen dit zien" />;
 
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? 0 : 16, gap: 16, paddingBottom: inTab ? tabPad(insets.bottom) : 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView onLayout={bar.onLayout} style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: inTab ? 0 : 16, gap: 16, paddingBottom: inTab ? bar.overlap + 24 : 48 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {inTab ? (
         <Hero title="Beheer" sub="Meldingen, inzendingen en instellingen" right={<Bell />} />
       ) : (

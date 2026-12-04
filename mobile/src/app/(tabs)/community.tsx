@@ -13,10 +13,12 @@ import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
 import { type Post } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
-import { C, shadowCard, T, tabPad, TONE } from '../../lib/theme';
+import { useTabOverlap } from '../../lib/tabbar';
+import { C, shadowCard, T, TONE } from '../../lib/theme';
 
 export default function Community() {
   const insets = useSafeAreaInsets();
+  const tab = useTabOverlap();
   const { cats } = useCats();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
@@ -44,7 +46,8 @@ export default function Community() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tabPad(insets.bottom) }}
+      onLayout={tab.onLayout}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tab.overlap + 24 }}
       data={list}
       keyExtractor={(p) => p.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}

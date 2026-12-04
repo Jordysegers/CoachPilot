@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { markHangoutSeen } from '../../lib/seen';
+import { useTabOverlap } from '../../lib/tabbar';
 import { ChatList } from '../messages';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, useCollection } from '../../lib/db';
 import { ago, type HangoutMsg } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
-import { C, R, T, tabPad, TONE } from '../../lib/theme';
+import { C, R, T, TONE } from '../../lib/theme';
 
 export default function Hangout() {
   const insets = useSafeAreaInsets();
@@ -30,7 +31,8 @@ export default function Hangout() {
       b.remove();
     };
   }, []);
-  const below = kb ? 0 : tabPad(insets.bottom) - 16;
+  const tab = useTabOverlap();
+  const below = kb ? 0 : tab.overlap;
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle('dark');
@@ -69,7 +71,7 @@ export default function Hangout() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView onLayout={tab.onLayout} style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Hero
         title="Chat"
         sub={seg === 'groep' ? 'Eén gesprek met alle chauffeurs, even bijpraten onderweg' : 'Je gesprekken met vrienden'}
@@ -96,7 +98,7 @@ export default function Hangout() {
       </Hero>
       {seg === 'prive' ? (
         uid ? (
-          <ChatList bottom={tabPad(insets.bottom)} />
+          <ChatList bottom={tab.overlap + 24} />
         ) : (
           <View style={{ padding: 16 }}>
             <Button title="Log in voor privéberichten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />

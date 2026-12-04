@@ -32,8 +32,13 @@ export function PostCard({ p }: { p: WithId<Post> }) {
         <Text style={[T.meta, { flexShrink: 1 }]} numberOfLines={1}>
           {nameOf(p.author)} · {ago(p.createdAt)}
         </Text>
-        <View style={[st.count, n === 0 && st.open]}>
-          {n === 0 ? (
+        <View style={[st.count, n === 0 && st.open, !!p.bestReply && st.solved]}>
+          {p.bestReply ? (
+            <>
+              <Icon name="checkmark-circle" size={14} color={C.gold} />
+              <Text style={[T.label, { color: C.gold }]}>Opgelost</Text>
+            </>
+          ) : n === 0 ? (
             <Text style={[T.label, { color: TINT.amber.fg }]}>Nog geen antwoord</Text>
           ) : (
             <>
@@ -54,4 +59,5 @@ const st = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: C.raised },
   open: { backgroundColor: TINT.amber.bg },
+  solved: { backgroundColor: C.goldSoft },
 });

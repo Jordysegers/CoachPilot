@@ -35,12 +35,15 @@ export default function Thread() {
     const ids = new Set(vis.map((r) => r.id));
     const tops = vis.filter((r) => !r.parent || !ids.has(r.parent));
     const out: { r: Rp; child: boolean }[] = [];
+    // Het gekozen goede antwoord (met zijn reacties) staat bovenaan.
+    const good = tops.findIndex((t) => t.id === p?.bestReply);
+    if (good > 0) tops.unshift(...tops.splice(good, 1));
     tops.forEach((t) => {
       out.push({ r: t, child: false });
       vis.filter((r) => r.parent === t.id).forEach((c) => out.push({ r: c, child: true }));
     });
     return out;
-  }, [vis]);
+  }, [vis, p?.bestReply]);
 
   if (!p) return <Empty loading={loading} text="Deze vraag bestaat niet meer" icon="chatbubble-outline" />;
   const post = p;
@@ -50,6 +53,7 @@ export default function Thread() {
     (post.bestReply && vis.find((r) => r.id === post.bestReply)) ||
     vis.reduce<Rp | null>((m, r) => ((r.likes || []).length > (m?.likes || []).length ? r : m), null);
   const bestId = best && (post.bestReply === best.id || (best.likes || []).length >= 2) ? best.id : null;
+  const goodId = post.bestReply && vis.some((r) => r.id === post.bestReply) ? post.bestReply : null;
   const canEdit = (author: string) => !!uid && (uid === author || isMod);
   const canBest = !post.locked && !!uid && (isMod || post.author === uid);
 
@@ -162,7 +166,7 @@ export default function Thread() {
 
   function replyMenu(r: Rp) {
     const opts: { label: string; run: () => void; destructive?: boolean }[] = [];
-    if (canBest) opts.push({ label: post.bestReply === r.id ? 'Niet meer meest nuttig' : 'Markeer als meest nuttig', run: () => setPost({ bestReply: post.bestReply === r.id ? null : r.id }) });
+    if (canBest) opts.push({ label: post.bestReply === r.id ? 'Geen goed antwoord meer' : 'Markeer als goed antwoord', run: () => setPost({ bestReply: post.bestReply === r.id ? null : r.id }) });
     if (canEdit(r.author)) opts.push({ label: 'Bewerken', run: () => router.push({ pathname: '/post/edit', params: { id: post.id, reply: r.id } }) });
     if (r.author !== uid || !opts.length) {
       if (!opts.length) return menu({ author: r.author, excerpt: r.text || '', postId: post.id, postTitle: post.title, replyId: r.id }, canEdit(r.author) ? () => removeReply(r) : undefined);
@@ -219,13 +223,20 @@ export default function Thread() {
         }
         renderItem={({ item: { r, child } }) => {
           const on = !!uid && (r.likes || []).includes(uid);
-          const isBest = r.id === bestId;
+          const isGood = r.id === goodId;
+          const isBest = !isGood && !goodId && r.id === bestId;
           return (
-            <View style={[st.reply, child && { marginLeft: 24 }, isBest && st.best]}>
+            <View style={[st.reply, child && { marginLeft: 24 }, isGood && st.good]}>
+              {isGood && (
+                <View style={st.row}>
+                  <Icon name="checkmark-circle" size={16} color={C.gold} />
+                  <Text style={[T.label, { color: C.gold }]}>Goed antwoord · gekozen door {post.author === uid ? 'jou' : nameOf(post.author)}</Text>
+                </View>
+              )}
               {isBest && (
                 <View style={st.row}>
-                  <Icon name="star" size={14} color={C.accentText} />
-                  <Text style={[T.label, { color: C.accentText }]}>Meest nuttig</Text>
+                  <Icon name="thumbs-up" size={14} color={C.ink2} />
+                  <Text style={T.label}>Meest nuttig</Text>
                 </View>
               )}
               <Author id={r.author} at={r.createdAt} size={24} mod={isModId(r.author)} to={child && r.replyTo ? nameOf(r.replyTo) : undefined} />
@@ -240,6 +251,19 @@ export default function Thread() {
                   onPress={() => toggleLike(`posts/${post.id}/replies/${r.id}`, r, r.id)}
                   a11y="Markeer als nuttig"
                 />
+                {canBest && !child && r.author !== post.author && (
+                  <Pressable
+                    onPress={() => setPost({ bestReply: isGood ? null : r.id })}
+                    hitSlop={8}
+                    style={[st.goodBtn, isGood && { backgroundColor: C.goldSoft }]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isGood }}
+                    accessibilityLabel={isGood ? 'Goed antwoord, tik om terug te draaien' : 'Markeer als goed antwoord'}
+                  >
+                    <Icon name={isGood ? 'checkmark-circle' : 'checkmark-circle-outline'} size={16} color={isGood ? C.gold : C.ink2} />
+                    <Text style={[T.smallM, { color: isGood ? C.gold : C.ink2 }]}>{isGood ? 'Goed antwoord' : 'Goed antwoord?'}</Text>
+                  </Pressable>
+                )}
                 {!post.locked && !!uid && (
                   <Pressable onPress={() => setReplyTo(r)} hitSlop={8} style={st.textBtn} accessibilityRole="button">
                     <Text style={[T.smallM, { color: C.ink2 }]}>Antwoorden</Text>
@@ -319,6 +343,8 @@ const st = StyleSheet.create({
   place: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, height: 44 },
   reply: { backgroundColor: C.card, borderRadius: R.card, padding: 12, gap: 8 },
   best: { borderWidth: 1, borderColor: C.accent },
+  good: { borderWidth: 1.5, borderColor: '#E8B53A', backgroundColor: C.goldSoft },
+  goodBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 10, borderRadius: 16 },
   textBtn: { height: 32, justifyContent: 'center', paddingHorizontal: 8 },
   locked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, backgroundColor: C.card },
 });

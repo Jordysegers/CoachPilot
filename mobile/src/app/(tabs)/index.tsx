@@ -19,7 +19,8 @@ import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
 import { FEED_KINDS, toggleKind, useFeedPrefs, type FeedKind } from '../../lib/feed';
-import { C, FONT, R, shadowCard, T, tabPad, TINT, TONE } from '../../lib/theme';
+import { useTabOverlap } from '../../lib/tabbar';
+import { C, FONT, R, shadowCard, T, TINT, TONE } from '../../lib/theme';
 
 type Item =
   | { k: 'post'; at: number; id: string; p: WithId<Post> }
@@ -29,6 +30,7 @@ type Item =
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const tab = useTabOverlap();
   const { uid } = useAuth();
   const { blocked } = useBlocks();
   const { adSettings } = useSettings();
@@ -69,7 +71,8 @@ export default function Home() {
   return (
     <FlatList
       style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tabPad(insets.bottom) }}
+      onLayout={tab.onLayout}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tab.overlap + 24 }}
       data={items}
       keyExtractor={(i) => i.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}

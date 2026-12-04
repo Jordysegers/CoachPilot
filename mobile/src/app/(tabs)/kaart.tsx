@@ -6,11 +6,12 @@ import { useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Chip, Glass, Icon, PSign, Stars } from '../../components/ui';
+import { useTabOverlap } from '../../lib/tabbar';
+import { Chip, Glass, Icon, PSign } from '../../components/ui';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
-import { C, R, shadowFloat, T, tabPad } from '../../lib/theme';
+import { C, R, shadowFloat, T } from '../../lib/theme';
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
@@ -22,6 +23,7 @@ const norm = (s?: string) =>
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const tab = useTabOverlap();
   const map = useRef<MapView>(null);
   const [sat, setSat] = useState(false);
   const { parkings, closureOf, ratingOf } = useParkings();
@@ -82,7 +84,7 @@ export default function MapScreen() {
   const showResults = focus && q.trim().length > 0;
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} onLayout={tab.onLayout}>
       <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
@@ -95,7 +97,7 @@ export default function MapScreen() {
           setSel(null);
         }}
         onRegionChangeComplete={setRegion}
-        mapPadding={{ top: insets.top + 104, bottom: tabPad(insets.bottom) + 76, left: 0, right: 0 }}
+        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + 96, left: 0, right: 0 }}
       >
         {shown.map((p) => {
           const closed = !!closureOf(p);
@@ -218,7 +220,7 @@ export default function MapScreen() {
         (selected ? (
           <SelectedCard p={selected} />
         ) : (
-          <View style={[st.bottom, { bottom: Math.max(insets.bottom, 16) + 54 }]} pointerEvents="box-none">
+          <View style={[st.bottom, { bottom: tab.overlap + 10 }]} pointerEvents="box-none">
             {inView.length ? (
               <FlatList
                 horizontal
@@ -266,49 +268,39 @@ export default function MapScreen() {
   function SelectedCard({ p }: { p: Parking }) {
     const c = closureOf(p);
     const r = ratingOf(p.id);
-    const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren').slice(0, 5);
+    const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren').slice(0, 6);
     return (
       <Pressable
-        style={({ pressed }) => [st.cardPos, { bottom: Math.max(insets.bottom, 16) + 54 }, pressed && { opacity: 0.95 }]}
+        style={({ pressed }) => [st.cardPos, { bottom: tab.overlap + 10 }, pressed && { opacity: 0.95 }]}
         onPress={() => router.push(`/parking/${p.id}`)}
         accessibilityRole="button"
         accessibilityHint="Opent de details"
       >
         <Glass style={st.card} float>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <PSign size={44} stop={isStop(p)} closed={!!c} />
+          <PSign size={40} stop={isStop(p)} closed={!!c} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={T.h3} numberOfLines={1}>{p.name}</Text>
-            <Text style={T.small} numberOfLines={1}>
-              {kindOf(p)}
+            <Text style={T.bodyM} numberOfLines={1}>{p.name}</Text>
+            <Text style={T.meta} numberOfLines={1}>
+              {c ? (c.type === 'perm' ? 'Gesloten' : 'Tijdelijk gesloten') : kindOf(p)}
               {p.city ? ' · ' + p.city : ''}
               {me ? ' · ' + fmtKm(km(me, p)) : ''}
             </Text>
-          </View>
-          <Icon name="chevron-forward" />
-        </View>
-        <View style={st.cardRow}>
-          {c ? (
-            <View style={st.rowGap}>
-              <Icon name="close-circle" size={16} color={C.danger} />
-              <Text style={[T.smallM, { color: C.danger }]}>{c.type === 'perm' ? 'Gesloten' : 'Tijdelijk gesloten'}</Text>
-            </View>
-          ) : r.n ? (
-            <View style={st.rowGap}>
-              <Stars value={r.avg} size={14} />
-              <Text style={T.meta}>{r.avg.toFixed(1).replace('.', ',')} · {r.n}</Text>
-            </View>
-          ) : (
-            <Text style={T.meta}>Nog geen beoordelingen</Text>
-          )}
-          <View style={[st.rowGap, { marginLeft: 'auto' }]}>
-            {svc.map((k) => (
-              <View key={k} style={st.svcDot} accessibilityLabel={SVC[k][0]}>
-                <Icon name={SVC[k][1]} size={16} color={C.ink2} />
+            {(r.n > 0 || svc.length > 0) && (
+              <View style={st.rowGap}>
+                {r.n > 0 && (
+                  <View style={[st.rowGap, { gap: 4 }]} accessibilityLabel={`${r.avg.toFixed(1)} sterren uit ${r.n} beoordelingen`}>
+                    <Icon name="star" size={13} color={C.star} />
+                    <Text style={[T.meta, { color: C.ink }]}>{r.avg.toFixed(1).replace('.', ',')}</Text>
+                    <Text style={T.meta}>({r.n})</Text>
+                  </View>
+                )}
+                {svc.map((k) => (
+                  <Icon key={k} name={SVC[k][1]} size={14} color={C.ink2} />
+                ))}
               </View>
-            ))}
+            )}
           </View>
-        </View>
+          <Icon name="chevron-forward" size={18} />
         </Glass>
       </Pressable>
     );
@@ -330,7 +322,7 @@ const st = StyleSheet.create({
   mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 12 },
   hint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
   cardPos: { position: 'absolute', left: 16, right: 16 },
-  card: { borderRadius: R.sheet, borderCurve: 'continuous', padding: 16, gap: 12 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: R.card, borderCurve: 'continuous', paddingVertical: 12, paddingLeft: 12, paddingRight: 14 },
   cardRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   svcDot: { width: 28, height: 28, borderRadius: R.tag, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },

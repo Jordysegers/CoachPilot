@@ -15,6 +15,9 @@ export const C = {
   sign: '#3D5AFE', // blauw van het P-bord (verkeersbord), alleen voor parkings
   accentText: '#A84A18', // oranje als tekst op licht (contrast ≥ 4.5)
   accentSoft: '#FBEDE4',
+  /** Goud: het gekozen goede antwoord. */
+  gold: '#C98A0B',
+  goldSoft: '#FFF6DF',
   select: '#FFC83D', // geel: alleen de geselecteerde parking op de kaart
   danger: '#DC2626',
   dangerSoft: '#FDECEC',

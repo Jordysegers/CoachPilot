@@ -78,7 +78,7 @@ export default function Search() {
           if (p && !p.deleted && !blocked.has(p.author)) byPost.set(x.id, { id: x.id, p, reply: x.reply, score: 3 + (p.replyCount || 0) });
         }
         if (!live) return;
-        setPosts([...byPost.values()].sort((a, b) => b.score - a.score || (b.p.lastAt || 0) - (a.p.lastAt || 0)));
+        setPosts([...byPost.values()].sort((a, b) => Number(!!b.p.bestReply) - Number(!!a.p.bestReply) || b.score - a.score || (b.p.lastAt || 0) - (a.p.lastAt || 0)));
         setNews(nws.sort((a, b) => b.createdAt - a.createdAt).slice(0, 5));
         setFailed(false);
       } catch {
@@ -149,7 +149,7 @@ export default function Search() {
                   tint={hueTint((cat as any).hue ?? 220)}
                   title={p.title}
                   text={reply ? 'Antwoord: ' + snippet(reply, words) : snippet(p.body || htmlToText(p.bodyHtml), words)}
-                  meta={[nameOf(p.author), ago(p.lastAt || p.createdAt), p.replyCount ? `${p.replyCount} antwoorden` : 'Nog geen antwoord'].join(' · ')}
+                  meta={[p.bestReply ? 'Opgelost' : '', nameOf(p.author), ago(p.lastAt || p.createdAt), p.replyCount ? `${p.replyCount} antwoorden` : 'Nog geen antwoord'].filter(Boolean).join(' · ')}
                   onPress={() => router.push(`/post/${id}`)}
                 />
               );

@@ -9,6 +9,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pres
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
 import { Badges } from '../../components/Badges';
+import { useTabOverlap } from '../../lib/tabbar';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -19,14 +20,15 @@ import { useSettings } from '../../lib/settings';
 import { ProCard } from '../../components/ProCard';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
-import { C, R, T, tabPad, TINT, TONE } from '../../lib/theme';
+import { C, R, T, TINT, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
+  const tab = useTabOverlap();
   const { ready, uid } = useAuth();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16, paddingBottom: tabPad(insets.bottom) }} keyboardShouldPersistTaps="handled">
+      <ScrollView onLayout={tab.onLayout} keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16, paddingBottom: tab.overlap + 24 }} keyboardShouldPersistTaps="handled">
         {!ready ? <ActivityIndicator style={{ marginTop: 48 }} color={C.muted} /> : uid ? <Profile /> : <AuthForm />}
       </ScrollView>
     </KeyboardAvoidingView>
