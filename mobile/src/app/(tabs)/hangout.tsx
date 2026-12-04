@@ -154,7 +154,7 @@ export default function Hangout() {
         }
       />
       {uid ? (
-        <Composer placeholder="Bericht" onSend={send} maxLength={500} photos bottomInset={below} />
+        <Composer placeholder="Bericht" onSend={send} maxLength={500} photos bottomInset={below} keepKeyboard />
       ) : (
         <View style={{ padding: 12, paddingBottom: 12 + below }}>
           <Button title="Log in om mee te praten" onPress={() => router.push('/login')} style={{ backgroundColor: TONE.hang }} />

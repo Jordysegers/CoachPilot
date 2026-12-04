@@ -1,7 +1,7 @@
 // Zoeken door alles wat collega's ooit deelden: vragen, antwoorden, naslag, parkings en nieuws.
 import { router, Stack } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Empty, Icon, PSign, TintIcon, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { useCats } from '../lib/cats';
@@ -118,7 +118,6 @@ export default function Search() {
             clearButtonMode="while-editing"
             accessibilityLabel="Zoeken"
           />
-          {busy && <ActivityIndicator size="small" color={C.muted} />}
         </View>
       </View>
       <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 20, paddingBottom: 48 }}>
@@ -136,9 +135,11 @@ export default function Search() {
           </View>
         )}
 
+        {busy && words.length > 0 && <Searching />}
+
         {failed && <Text style={[T.small, { color: C.danger }]}>Zoeken lukte niet. Controleer je verbinding.</Text>}
 
-        {posts.length > 0 && (
+        {!busy && posts.length > 0 && (
           <Section title="Vragen" n={posts.length}>
             {posts.slice(0, 20).map(({ id, p, reply }) => {
               const cat = catOf(p.cat);
@@ -157,7 +158,7 @@ export default function Search() {
           </Section>
         )}
 
-        {wiki.length > 0 && (
+        {!busy && wiki.length > 0 && (
           <Section title="Naslag" n={wiki.length}>
             {wiki.map((a) => (
               <Row key={a.id} icon="book" tint={TINT.violet} title={a.title} text={a.summary} onPress={() => router.push(`/wiki/${a.id}`)} />
@@ -165,7 +166,7 @@ export default function Search() {
           </Section>
         )}
 
-        {parks.length > 0 && (
+        {!busy && parks.length > 0 && (
           <Section title="Parkings" n={parks.length}>
             {parks.map((p) => (
               <Pressable key={p.id} onPress={() => router.push(`/parking/${p.id}`)} style={({ pressed }) => [st.row, pressed && { opacity: 0.8 }]} accessibilityRole="button">
@@ -180,7 +181,7 @@ export default function Search() {
           </Section>
         )}
 
-        {news.length > 0 && (
+        {!busy && news.length > 0 && (
           <Section title="Nieuws" n={news.length}>
             {news.map((n) => (
               <Row key={n.id} icon="newspaper" tint={TINT.sky} title={n.title} meta={ago(n.createdAt)} onPress={() => router.push(`/news/${n.id}`)} />
@@ -198,6 +199,29 @@ export default function Search() {
           </View>
         )}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Wachten op resultaten: een busje dat heen en weer rijdt over een weg. */
+function Searching() {
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }));
+    a.start();
+    return () => a.stop();
+  }, [x]);
+  const translateX = x.interpolate({ inputRange: [0, 1], outputRange: [-90, 90] });
+  return (
+    <View style={st.wait} accessibilityLiveRegion="polite" accessibilityLabel="Aan het zoeken">
+      <View style={st.road}>
+        <Animated.View style={{ transform: [{ translateX }] }}>
+          <Icon name="bus" size={30} color={C.accent} />
+        </Animated.View>
+        <View style={st.lane} />
+      </View>
+      <Text style={[T.bodyM, { color: C.ink2 }]}>Aan het zoeken…</Text>
+      <Text style={T.meta}>We kijken in vragen, naslag, parkings en nieuws</Text>
     </View>
   );
 }
@@ -235,5 +259,8 @@ const st = StyleSheet.create({
   suggChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.accentSoft },
   group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 14, ...shadowCard },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  wait: { alignItems: 'center', gap: 6, paddingVertical: 36 },
+  road: { width: 240, height: 44, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden', marginBottom: 8 },
+  lane: { width: 240, height: 3, borderRadius: 2, backgroundColor: C.line, marginTop: 2 },
   askBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: C.accent },
 });

@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Chip, ErrorText, Field, Icon, PSign } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { addDoc } from '../../lib/db';
@@ -29,6 +29,7 @@ export default function NewPost() {
   const dirty = !!(title.trim() || body.trim());
 
   async function submit() {
+    Keyboard.dismiss();
     if (!uid) return router.push('/login');
     if (isBanned) return setMsg('Je account is geblokkeerd');
     if (!cat) return setMsg(tip ? 'Kies een categorie, zodat collega’s je melding vinden' : 'Kies een categorie, zodat collega’s je vraag vinden');

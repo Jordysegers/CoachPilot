@@ -73,7 +73,11 @@ export async function addDoc(coll: string, data: object): Promise<string> {
   const id = newId();
   injectors.get(coll)?.forEach((f) => f({ id, ...data }));
   try {
-    await setDoc(coll + '/' + id, data);
+    // Gewone insert (geen upsert): bij een upsert moet je de rij ook mogen lezen, en een melding
+    // voor een ander of een rapport mag je niet lezen. Dan weigerde de database hem stil.
+    const { error } = await supabase.from(T).insert({ path: coll + '/' + id, coll, id, data, updated_at: new Date().toISOString() });
+    if (error) throw err(error);
+    fire(coll);
   } catch (e) {
     fire(coll); // haalt de lijst opnieuw op, zodat het mislukte bericht weer verdwijnt
     throw e;

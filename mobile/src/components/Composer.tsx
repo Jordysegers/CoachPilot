@@ -2,10 +2,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { uploadImage } from '../lib/db';
 import { keptMentions, type Mention } from '../lib/notify';
+import { applyEdit, segments, toBB, toggleRange, type Mark, type Tag } from '../lib/richinput';
 import { C, FONT, R, T } from '../lib/theme';
 import { Avatar, Icon } from './ui';
 
@@ -21,6 +22,7 @@ export function Composer({
   replyTo,
   onCancelReply,
   bbcode,
+  keepKeyboard,
 }: {
   placeholder: string;
   onSend: (text: string, extra: { photos: string[]; mentions: Mention[] }) => Promise<string | null>;
@@ -30,9 +32,13 @@ export function Composer({
   mentions?: boolean;
   replyTo?: string | null;
   onCancelReply?: () => void;
-  /** Opmaakbalk voor BBCode tonen. */
+  /** Opmaakbalk tonen (vet, schuin, onderstreept, doorgehaald), zonder codes in beeld. */
   bbcode?: boolean;
+  /** Toetsenbord open laten na versturen, zoals in een chat. */
+  keepKeyboard?: boolean;
 }) {
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const [active, setActive] = useState<Tag[]>([]);
   const [sel, setSel] = useState({ start: 0, end: 0 });
   const [focus, setFocus] = useState(false);
   const { profiles, uid } = useAuth();
@@ -52,8 +58,13 @@ export function Composer({
           .filter(([id, p]) => id !== uid && p?.name && (!q || norm(p.name).includes(norm(q)) || norm(p.username || '').startsWith(norm(q))))
           .slice(0, 5);
 
+  function change(v: string) {
+    if (bbcode) setMarks((m) => applyEdit(text, v, m, active));
+    setText(v);
+  }
+
   function pickMention(id: string, name: string) {
-    setText((t) => t.replace(/@([^\s@]{0,20})$/, '@' + name + ' '));
+    change(text.replace(/@([^\s@]{0,20})$/, '@' + name + ' '));
     setMs((m) => [...m, { id, name }]);
   }
 
@@ -72,22 +83,26 @@ export function Composer({
     }
   }
 
-  // Zet BBCode-tags om de selectie, of op de cursor.
-  function wrap(open: string, close: string) {
-    const a = Math.min(sel.start, text.length), b = Math.min(sel.end, text.length);
-    setText(text.slice(0, a) + open + text.slice(a, b) + close + text.slice(b));
+  // Met een selectie: die tekst opmaken. Zonder: de stijl aanzetten voor wat je hierna typt.
+  function style(t: Tag) {
+    const a = Math.min(sel.start, sel.end, text.length), b = Math.min(Math.max(sel.start, sel.end), text.length);
+    if (b > a) setMarks((m) => toggleRange(m, t, a, b));
+    else setActive((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
   }
 
   async function send() {
-    const t = text.trim();
     if (!can) return;
+    const t = (bbcode ? toBB(text, marks) : text).trim();
+    if (!keepKeyboard) Keyboard.dismiss();
     // Direct leegmaken zodat het snel voelt; lukt het niet, dan komt je tekst terug.
-    const keep = { text, photos, ms };
+    const keep = { text, photos, ms, marks };
     setBusy(true);
     setErr(null);
     setText('');
     setPhotos([]);
     setMs([]);
+    setMarks([]);
+    setActive([]);
     const e = await onSend(t, { photos: keep.photos, mentions: keptMentions(t, keep.ms) });
     setBusy(false);
     if (e) {
@@ -95,6 +110,7 @@ export function Composer({
       setText(keep.text);
       setPhotos(keep.photos);
       setMs(keep.ms);
+      setMarks(keep.marks);
     }
   }
 
@@ -133,22 +149,26 @@ export function Composer({
         </ScrollView>
       )}
       {bbcode && (focus || !!text) && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={st.bb}>
+        <View style={st.bb}>
           {(
             [
-              ['B', '[b]', '[/b]', { fontFamily: FONT.sb }, 'Vet'],
-              ['I', '[i]', '[/i]', { fontStyle: 'italic' }, 'Schuin'],
-              ['U', '[u]', '[/u]', { textDecorationLine: 'underline' }, 'Onderstreept'],
-              ['S', '[s]', '[/s]', { textDecorationLine: 'line-through' }, 'Doorgehaald'],
-              ['Link', '[url]', '[/url]', {}, 'Link'],
-              ['Citaat', '[quote]', '[/quote]', {}, 'Citaat'],
+              ['b', 'B', { fontFamily: FONT.sb }, 'Vet'],
+              ['i', 'I', { fontStyle: 'italic' }, 'Schuin'],
+              ['u', 'U', { textDecorationLine: 'underline' }, 'Onderstreept'],
+              ['s', 'S', { textDecorationLine: 'line-through' }, 'Doorgehaald'],
             ] as const
-          ).map(([l, o, c, style, a11y]) => (
-            <Pressable key={l} onPress={() => wrap(o, c)} style={({ pressed }) => [st.bbBtn, pressed && { backgroundColor: C.line }]} accessibilityRole="button" accessibilityLabel={a11y}>
-              <Text style={[T.smallM, style]}>{l}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+          ).map(([t, l, style2, a11y]) => {
+            const on = active.includes(t) || (sel.end > sel.start && marks.some((m) => m.t === t && m.s <= sel.start && m.e >= sel.end));
+            return (
+              <Pressable key={t} onPress={() => style(t)} style={({ pressed }) => [st.bbBtn, on && st.bbOn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: on }}>
+                <Text style={[T.bodyM, style2, { color: on ? C.white : C.ink }]}>{l}</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={[T.meta, { flex: 1, marginLeft: 4 }]} numberOfLines={1}>
+            {sel.end > sel.start ? 'Tik om je selectie op te maken' : active.length ? 'Typ verder in deze stijl' : 'Selecteer tekst om op te maken'}
+          </Text>
+        </View>
       )}
       {err && <Text style={[T.small, { color: C.danger }]} accessibilityLiveRegion="polite">{err}</Text>}
       <View style={st.row}>
@@ -158,9 +178,9 @@ export function Composer({
           </Pressable>
         )}
         <TextInput
-          value={text}
+          {...(bbcode ? {} : { value: text })}
           onChangeText={(v) => {
-            setText(v);
+            change(v);
             if (err) setErr(null);
           }}
           placeholder={placeholder}
@@ -172,7 +192,24 @@ export function Composer({
           onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
-        />
+        >
+          {bbcode
+            ? segments(text, marks).map((g, i) => (
+                <Text
+                  key={i}
+                  style={[
+                    g.tags.includes('b') && { fontFamily: FONT.sb },
+                    g.tags.includes('i') && { fontStyle: 'italic' },
+                    (g.tags.includes('u') || g.tags.includes('s')) && {
+                      textDecorationLine: g.tags.includes('u') && g.tags.includes('s') ? 'underline line-through' : g.tags.includes('u') ? 'underline' : 'line-through',
+                    },
+                  ]}
+                >
+                  {g.text}
+                </Text>
+              ))
+            : null}
+        </TextInput>
         <Pressable onPress={send} disabled={!can} style={[st.send, !can && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel="Versturen">
           <Icon name="arrow-up" color={can ? C.white : C.muted} size={20} />
         </Pressable>
@@ -183,8 +220,9 @@ export function Composer({
 }
 
 const st = StyleSheet.create({
-  bb: { gap: 6 },
-  bbBtn: { minWidth: 36, height: 32, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  bb: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bbBtn: { width: 36, height: 32, borderRadius: 8, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  bbOn: { backgroundColor: C.ink },
   wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, fontFamily: FONT.r, maxHeight: 140, color: C.ink },

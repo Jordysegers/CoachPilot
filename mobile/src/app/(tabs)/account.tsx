@@ -6,7 +6,7 @@ import { Bell } from '../../components/Bell';
 import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthForm } from '../../components/AuthForm';
 import { Badges } from '../../components/Badges';
@@ -105,6 +105,22 @@ function Profile() {
     }
   }
 
+  function choose(title: string, has: boolean, pick: () => void, remove: () => void) {
+    if (!has) return pick();
+    const opts = ['Nieuwe kiezen', 'Verwijderen', 'Annuleer'];
+    if (Platform.OS === 'ios')
+      ActionSheetIOS.showActionSheetWithOptions({ title, options: opts, destructiveButtonIndex: 1, cancelButtonIndex: 2 }, (i) => (i === 0 ? pick() : i === 1 ? remove() : null));
+    else
+      Alert.alert(title, undefined, [
+        { text: 'Nieuwe kiezen', onPress: pick },
+        { text: 'Verwijderen', style: 'destructive', onPress: remove },
+        { text: 'Annuleer', style: 'cancel' },
+      ]);
+  }
+  const drop = (patch: object) => saveProfile(patch).catch(() => Alert.alert('Verwijderen lukte niet', 'Controleer je verbinding.'));
+  const photoMenu = () => choose('Profielfoto', !!me?.photo, pickPhoto, () => drop({ photo: '' }));
+  const bannerMenu = () => choose('Banner', !!me?.banner, pickBanner, () => drop({ banner: '' }));
+
   function confirmSignOut() {
     Alert.alert('Uitloggen?', undefined, [
       { text: 'Annuleer', style: 'cancel' },
@@ -169,7 +185,7 @@ function Profile() {
         <Banner id={uid} height={insets.top + 148}>
           <View style={[st.bannerTop, { paddingTop: insets.top + 8 }]}>
             <Text style={[T.title, { color: C.white, flex: 1 }]}>Profiel</Text>
-            <Pressable onPress={pickBanner} style={({ pressed }) => [st.glass, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
+            <Pressable onPress={bannerMenu} style={({ pressed }) => [st.glass, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
               {bannerBusy ? <ActivityIndicator size="small" color={C.white} /> : <Icon name="image-outline" size={20} color={C.white} />}
             </Pressable>
             <Bell onTone />
@@ -178,7 +194,7 @@ function Profile() {
       </View>
 
       <View style={st.idRow}>
-        <Pressable onPress={pickPhoto} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
+        <Pressable onPress={photoMenu} accessibilityLabel="Profielfoto wijzigen" accessibilityRole="button">
           <View style={st.ring}>
             <Avatar id={uid} size={92} />
           </View>
@@ -212,9 +228,8 @@ function Profile() {
       <Group title="Jouw profiel">
         <Row icon="create" color={C.accent} label="Profiel bewerken" sub="Naam, functie, bedrijf en standplaats" onPress={() => setEdit(true)} />
         <Row icon="person" color={C.sign} label="Bekijk je openbare profiel" sub="Zo zien collega’s je" onPress={() => router.push(`/user/${uid}`)} />
-        <Row icon="camera" color={GREY} label="Profielfoto wijzigen" onPress={pickPhoto} />
-        <Row icon="image" color={GREY} label="Banner wijzigen" onPress={pickBanner} last={!me?.banner} />
-        {!!me?.banner && <Row icon="close" color={GREY} label="Banner weghalen" onPress={() => saveProfile({ banner: '' }).catch(() => {})} last />}
+        <Row icon="camera" color={GREY} label="Profielfoto" sub={me?.photo ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={photoMenu} />
+        <Row icon="image" color={GREY} label="Banner" sub={me?.banner ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={bannerMenu} last />
       </Group>
 
       <Group title="Collega’s">

@@ -83,7 +83,7 @@ export default function ChatScreen() {
         }
       />
       {friends ? (
-        <Composer placeholder={`Bericht aan ${first}`} onSend={onSend} bottomInset={insets.bottom} photos maxLength={1000} />
+        <Composer placeholder={`Bericht aan ${first}`} onSend={onSend} bottomInset={insets.bottom} photos maxLength={1000} keepKeyboard />
       ) : (
         <Card style={{ margin: 12, marginBottom: insets.bottom + 12, gap: 12 }}>
           <Text style={T.bodyM}>Jullie zijn (nog) geen vrienden</Text>
