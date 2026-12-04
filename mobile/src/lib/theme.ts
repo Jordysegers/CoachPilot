@@ -93,6 +93,8 @@ export const FONT = {
   r: 'PlusJakartaSans_400Regular',
   m: 'PlusJakartaSans_500Medium',
   sb: 'PlusJakartaSans_600SemiBold',
+  ri: 'PlusJakartaSans_400Regular_Italic',
+  sbi: 'PlusJakartaSans_600SemiBold_Italic',
 };
 
 const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.ink): TextStyle => ({

@@ -1,12 +1,12 @@
 // Invoerbalk onderaan voor reacties en chatberichten: foto's, @vermeldingen en "antwoord aan".
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { uploadImage } from '../lib/db';
 import { keptMentions, type Mention } from '../lib/notify';
-import { applyEdit, segments, toBB, toggleRange, type Mark, type Tag } from '../lib/richinput';
+import { RichEditor, RichToolbar, type RichEditorRef, type RichState } from './RichEditor';
 import { C, FONT, R, T } from '../lib/theme';
 import { Avatar, Icon } from './ui';
 
@@ -21,25 +21,25 @@ export function Composer({
   mentions: allowMentions,
   replyTo,
   onCancelReply,
-  bbcode,
+  rich,
   keepKeyboard,
 }: {
   placeholder: string;
-  onSend: (text: string, extra: { photos: string[]; mentions: Mention[] }) => Promise<string | null>;
+  onSend: (text: string, extra: { photos: string[]; mentions: Mention[]; html?: string }) => Promise<string | null>;
   maxLength?: number;
   bottomInset?: number;
   photos?: boolean;
   mentions?: boolean;
   replyTo?: string | null;
   onCancelReply?: () => void;
-  /** Opmaakbalk tonen (vet, schuin, onderstreept, doorgehaald), zonder codes in beeld. */
-  bbcode?: boolean;
+  /** Teksteditor met opmaak (vet, cursief, lijsten, citaat), zoals op de website. */
+  rich?: boolean;
   /** Toetsenbord open laten na versturen, zoals in een chat. */
   keepKeyboard?: boolean;
 }) {
-  const [marks, setMarks] = useState<Mark[]>([]);
-  const [active, setActive] = useState<Tag[]>([]);
-  const [sel, setSel] = useState({ start: 0, end: 0 });
+  const ed = useRef<RichEditorRef>(null);
+  const [html, setHtml] = useState('');
+  const [fmt, setFmt] = useState<RichState>({});
   const [focus, setFocus] = useState(false);
   const { profiles, uid } = useAuth();
   const [text, setText] = useState('');
@@ -58,13 +58,9 @@ export function Composer({
           .filter(([id, p]) => id !== uid && p?.name && (!q || norm(p.name).includes(norm(q)) || norm(p.username || '').startsWith(norm(q))))
           .slice(0, 5);
 
-  function change(v: string) {
-    if (bbcode) setMarks((m) => applyEdit(text, v, m, active));
-    setText(v);
-  }
-
   function pickMention(id: string, name: string) {
-    change(text.replace(/@([^\s@]{0,20})$/, '@' + name + ' '));
+    if (rich) ed.current?.mention(name);
+    else setText(text.replace(/@([^\s@]{0,20})$/, '@' + name + ' '));
     setMs((m) => [...m, { id, name }]);
   }
 
@@ -83,34 +79,30 @@ export function Composer({
     }
   }
 
-  // Met een selectie: die tekst opmaken. Zonder: de stijl aanzetten voor wat je hierna typt.
-  function style(t: Tag) {
-    const a = Math.min(sel.start, sel.end, text.length), b = Math.min(Math.max(sel.start, sel.end), text.length);
-    if (b > a) setMarks((m) => toggleRange(m, t, a, b));
-    else setActive((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]));
-  }
-
   async function send() {
     if (!can) return;
-    const t = (bbcode ? toBB(text, marks) : text).trim();
-    if (!keepKeyboard) Keyboard.dismiss();
+    const t = text.trim();
+    if (!keepKeyboard) {
+      Keyboard.dismiss();
+      ed.current?.blur();
+    }
     // Direct leegmaken zodat het snel voelt; lukt het niet, dan komt je tekst terug.
-    const keep = { text, photos, ms, marks };
+    const keep = { text, photos, ms, html };
     setBusy(true);
     setErr(null);
     setText('');
     setPhotos([]);
     setMs([]);
-    setMarks([]);
-    setActive([]);
-    const e = await onSend(t, { photos: keep.photos, mentions: keptMentions(t, keep.ms) });
+    setHtml('');
+    ed.current?.clear();
+    const e = await onSend(t, { photos: keep.photos, mentions: keptMentions(t, keep.ms), html: rich ? keep.html : undefined });
     setBusy(false);
     if (e) {
       setErr(e);
       setText(keep.text);
       setPhotos(keep.photos);
       setMs(keep.ms);
-      setMarks(keep.marks);
+      if (rich) ed.current?.setHtml(keep.html);
     }
   }
 
@@ -148,28 +140,7 @@ export function Composer({
           ))}
         </ScrollView>
       )}
-      {bbcode && (focus || !!text) && (
-        <View style={st.bb}>
-          {(
-            [
-              ['b', 'B', { fontFamily: FONT.sb }, 'Vet'],
-              ['i', 'I', { fontStyle: 'italic' }, 'Schuin'],
-              ['u', 'U', { textDecorationLine: 'underline' }, 'Onderstreept'],
-              ['s', 'S', { textDecorationLine: 'line-through' }, 'Doorgehaald'],
-            ] as const
-          ).map(([t, l, style2, a11y]) => {
-            const on = active.includes(t) || (sel.end > sel.start && marks.some((m) => m.t === t && m.s <= sel.start && m.e >= sel.end));
-            return (
-              <Pressable key={t} onPress={() => style(t)} style={({ pressed }) => [st.bbBtn, on && st.bbOn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={a11y} accessibilityState={{ selected: on }}>
-                <Text style={[T.bodyM, style2, { color: on ? C.white : C.ink }]}>{l}</Text>
-              </Pressable>
-            );
-          })}
-          <Text style={[T.meta, { flex: 1, marginLeft: 4 }]} numberOfLines={1}>
-            {sel.end > sel.start ? 'Tik om je selectie op te maken' : active.length ? 'Typ verder in deze stijl' : 'Selecteer tekst om op te maken'}
-          </Text>
-        </View>
-      )}
+      {rich && (focus || !!text) && <RichToolbar editor={ed} state={fmt} />}
       {err && <Text style={[T.small, { color: C.danger }]} accessibilityLiveRegion="polite">{err}</Text>}
       <View style={st.row}>
         {allowPhotos && photos.length < 4 && (
@@ -177,39 +148,39 @@ export function Composer({
             {uploading ? <ActivityIndicator color={C.muted} /> : <Icon name="camera-outline" size={22} color={C.ink2} />}
           </Pressable>
         )}
-        <TextInput
-          {...(bbcode ? {} : { value: text })}
-          onChangeText={(v) => {
-            change(v);
-            if (err) setErr(null);
-          }}
-          placeholder={placeholder}
-          placeholderTextColor={C.muted}
-          multiline
-          maxLength={maxLength}
-          style={st.input}
-          accessibilityLabel={placeholder}
-          onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
-          onFocus={() => setFocus(true)}
-          onBlur={() => setFocus(false)}
-        >
-          {bbcode
-            ? segments(text, marks).map((g, i) => (
-                <Text
-                  key={i}
-                  style={[
-                    g.tags.includes('b') && { fontFamily: FONT.sb },
-                    g.tags.includes('i') && { fontStyle: 'italic' },
-                    (g.tags.includes('u') || g.tags.includes('s')) && {
-                      textDecorationLine: g.tags.includes('u') && g.tags.includes('s') ? 'underline line-through' : g.tags.includes('u') ? 'underline' : 'line-through',
-                    },
-                  ]}
-                >
-                  {g.text}
-                </Text>
-              ))
-            : null}
-        </TextInput>
+        {rich ? (
+          <View style={[st.input, { paddingHorizontal: 4, paddingTop: 0, paddingBottom: 0, justifyContent: 'center' }]}>
+            <RichEditor
+              ref={ed}
+              placeholder={placeholder}
+              pad={10}
+              maxHeight={140}
+              onChange={(v) => {
+                setText(v.text);
+                setHtml(v.html);
+                if (err) setErr(null);
+              }}
+              onState={setFmt}
+              onFocus={setFocus}
+            />
+          </View>
+        ) : (
+          <TextInput
+            value={text}
+            onChangeText={(v) => {
+              setText(v);
+              if (err) setErr(null);
+            }}
+            placeholder={placeholder}
+            placeholderTextColor={C.muted}
+            multiline
+            maxLength={maxLength}
+            style={st.input}
+            accessibilityLabel={placeholder}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+          />
+        )}
         <Pressable onPress={send} disabled={!can} style={[st.send, !can && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel="Versturen">
           <Icon name="arrow-up" color={can ? C.white : C.muted} size={20} />
         </Pressable>
@@ -220,9 +191,6 @@ export function Composer({
 }
 
 const st = StyleSheet.create({
-  bb: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bbBtn: { width: 36, height: 32, borderRadius: 8, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
-  bbOn: { backgroundColor: C.ink },
   wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, fontFamily: FONT.r, maxHeight: 140, color: C.ink },

@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Chip, ErrorText, Field, Icon, PSign } from '../../components/ui';
+import { RichField } from '../../components/RichEditor';
 import { useAuth } from '../../lib/auth';
 import { addDoc } from '../../lib/db';
 import { useCats } from '../../lib/cats';
@@ -23,6 +24,7 @@ export default function NewPost() {
   const [cat, setCat] = useState<string | null>(params.cat || null);
   const [title, setTitle] = useState(typeof params.title === 'string' ? params.title : '');
   const [body, setBody] = useState('');
+  const [html, setHtml] = useState('');
   const [tip, setTip] = useState(params.type === 'tip');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function NewPost() {
     const post: Post = {
       title: title.trim(),
       body: body.trim(),
-      bodyHtml: textToHtml(body.trim()),
+      bodyHtml: html || textToHtml(body.trim()),
       mentions: [],
       photos,
       cat,
@@ -123,13 +125,13 @@ export default function NewPost() {
           {tip ? 'Iets wat collega’s moeten weten, zoals een afgesloten kade, een nieuwe regel of een controle.' : 'Iets wat je wilt weten. Collega’s helpen je met een antwoord.'}
         </Text>
         <Field label="Titel" value={title} onChangeText={setTitle} maxLength={140} placeholder={tip ? 'Antwerpen: bussen mogen de kade niet meer op' : 'Nachtparkeren in Praag met een 15 m-bus?'} />
-        <Field
+        <RichField
           label={tip ? 'Toelichting (mag kort)' : 'Bericht'}
-          value={body}
-          onChangeText={setBody}
-          multiline
           placeholder={tip ? 'Sinds wanneer, waar precies en wat je beter kunt doen' : 'Route, datum, buslengte en wat je al geprobeerd hebt'}
-          style={{ minHeight: 160 }}
+          onChange={(v) => {
+            setBody(v.text);
+            setHtml(v.html);
+          }}
         />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {photos.map((u, i) => (

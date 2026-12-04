@@ -4,38 +4,63 @@ import { router } from 'expo-router';
 import type React from 'react';
 import { Linking, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { parseBB, plainOf, safeUrl, type BBNode } from '../lib/bbcode';
+import { htmlToNodes } from '../lib/html';
 import type { Mention } from '../lib/notify';
 import { C, FONT, R, T } from '../lib/theme';
 
-/** Tekst met BBCode-opmaak en tikbare @vermeldingen. */
-export function RichText({ text, mentions, style }: { text: string; mentions?: unknown[]; style?: TextStyle }) {
+/** Opgemaakte tekst (HTML van de editor, of BBCode) met tikbare @vermeldingen, lijsten en citaten. */
+export function RichText({ text, html, mentions, style }: { text?: string; html?: string; mentions?: unknown[]; style?: TextStyle }) {
   const ms = ((mentions || []) as Mention[]).filter((m) => m && m.id && m.name);
-  const nodes = parseBB(text || '');
-  // Blokken: citaten worden een eigen vlak, de rest loopt als tekst door.
-  const blocks: BBNode[][] = [[]];
-  const quotes: Record<number, Extract<BBNode, { tag: string }>> = {};
+  const nodes = html ? htmlToNodes(html) : parseBB(text || '');
+  return <Blocks nodes={nodes} ms={ms} style={style} />;
+}
+
+const BLOCKS = new Set(['quote', 'list', 'olist']);
+
+/** Zet knopen om in blokken: lijsten en citaten krijgen een eigen vlak, de rest loopt als tekst. */
+function Blocks({ nodes, ms, style }: { nodes: BBNode[]; ms: Mention[]; style?: TextStyle }) {
+  const blocks: (BBNode[] | Extract<BBNode, { tag: string }>)[] = [];
+  let run: BBNode[] = [];
   for (const n of nodes) {
-    if (typeof n !== 'string' && n.tag === 'quote') {
-      quotes[blocks.length] = n;
-      blocks.push([], []);
-    } else blocks[blocks.length - 1].push(n);
+    if (typeof n !== 'string' && BLOCKS.has(n.tag)) {
+      if (run.length) blocks.push(run);
+      blocks.push(n);
+      run = [];
+    } else run.push(n);
   }
+  if (run.length) blocks.push(run);
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       {blocks.map((b, i) => {
-        const q = quotes[i];
-        if (q)
+        if (!Array.isArray(b)) {
+          if (b.tag === 'quote') {
+            const cite = b.arg || plainOf(b.kids.find((k) => typeof k !== 'string' && k.tag === 'cite') || '');
+            return (
+              <View key={i} style={st.quote}>
+                {!!cite && <Text style={[T.label, { color: C.ink2 }]}>{cite} schreef</Text>}
+                <Blocks nodes={b.kids.filter((k) => typeof k === 'string' || k.tag !== 'cite')} ms={ms} style={{ ...style, color: C.ink2 }} />
+              </View>
+            );
+          }
+          const items = b.kids.filter((k) => typeof k !== 'string' && k.tag === 'li') as Extract<BBNode, { tag: string }>[];
           return (
-            <View key={i} style={st.quote}>
-              {!!q.arg && <Text style={[T.label, { color: C.ink2 }]}>{q.arg} schreef</Text>}
-              <RichText text={q.kids.map(plainBB).join('')} mentions={mentions} style={{ ...style, color: C.ink2 }} />
+            <View key={i} style={{ gap: 4 }}>
+              {items.map((li, k) => (
+                <View key={k} style={st.li}>
+                  <Text style={[T.body, style, st.mark]}>{b.tag === 'olist' ? `${k + 1}.` : '•'}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Blocks nodes={li.kids} ms={ms} style={style} />
+                  </View>
+                </View>
+              ))}
             </View>
           );
+        }
         const lead = trimBlock(b);
-        if (!lead.length) return null;
+        if (!lead.length || lead.every((x) => typeof x === 'string' && !x.trim())) return null;
         return (
           <Text key={i} style={[T.body, style]} selectable>
-            {lead.map((n, k) => inline(n, k, ms))}
+            {lead.map((n, k) => inline(n, k, ms, {}))}
           </Text>
         );
       })}
@@ -43,13 +68,7 @@ export function RichText({ text, mentions, style }: { text: string; mentions?: u
   );
 }
 
-/** Zet een deelboom terug naar BBCode (voor citaten in citaten). */
-function plainBB(n: BBNode): string {
-  if (typeof n === 'string') return n;
-  return `[${n.tag}${n.arg ? '=' + n.arg : ''}]${n.kids.map(plainBB).join('')}[/${n.tag}]`;
-}
-
-/** Witregels rond een citaat weghalen. */
+/** Witregels rond een blok weghalen. */
 function trimBlock(b: BBNode[]) {
   const l = [...b];
   if (typeof l[0] === 'string') l[0] = (l[0] as string).replace(/^\s*\n/, '');
@@ -58,14 +77,18 @@ function trimBlock(b: BBNode[]) {
   return l.filter((x) => x !== '');
 }
 
-function inline(n: BBNode, key: number, ms: Mention[]): React.ReactNode {
+type Ctx = { b?: boolean; i?: boolean };
+// Cursief kan alleen met het schuine lettertype; iOS maakt een eigen lettertype niet zelf schuin.
+const face = (c: Ctx) => (c.b ? (c.i ? FONT.sbi : FONT.sb) : c.i ? FONT.ri : undefined);
+
+function inline(n: BBNode, key: number, ms: Mention[], ctx: Ctx): React.ReactNode {
   if (typeof n === 'string') return withMentions(n, key, ms);
-  const kids = n.kids.map((c, i) => inline(c, i, ms));
+  const next = n.tag === 'b' ? { ...ctx, b: true } : n.tag === 'i' ? { ...ctx, i: true } : ctx;
+  const kids = n.kids.map((c, i) => inline(c, i, ms, next));
   switch (n.tag) {
     case 'b':
-      return <Text key={key} style={{ fontFamily: FONT.sb }}>{kids}</Text>;
     case 'i':
-      return <Text key={key} style={{ fontStyle: 'italic' }}>{kids}</Text>;
+      return <Text key={key} style={{ fontFamily: face(next) }}>{kids}</Text>;
     case 'u':
       return <Text key={key} style={{ textDecorationLine: 'underline' }}>{kids}</Text>;
     case 's':
@@ -132,6 +155,8 @@ export function Photos({ urls, big }: { urls?: string[]; big?: boolean }) {
 }
 
 const st = StyleSheet.create({
+  li: { flexDirection: 'row', gap: 8 },
+  mark: { minWidth: 16, color: C.ink2 },
   quote: { borderLeftWidth: 3, borderLeftColor: 'rgba(20,22,31,0.16)', backgroundColor: C.raised, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
   code: { fontFamily: 'Menlo', fontSize: 14, backgroundColor: C.raised, color: C.ink },
   one: { width: '100%', height: 220, borderRadius: R.control, backgroundColor: C.raised },

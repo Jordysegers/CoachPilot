@@ -64,13 +64,13 @@ export default function Thread() {
     }
   }
 
-  async function reply(text: string, { photos, mentions }: { photos: string[]; mentions: { id: string; name: string }[] }) {
+  async function reply(text: string, { photos, mentions, html }: { photos: string[]; mentions: { id: string; name: string }[]; html?: string }) {
     if (!uid) return 'Log in om te reageren';
     if (isBanned) return 'Je account is geblokkeerd';
     const parent = replyTo;
     const r: Reply = {
       text,
-      textHtml: textToHtml(text),
+      textHtml: html || textToHtml(text),
       mentions,
       photos,
       author: uid,
@@ -195,7 +195,7 @@ export default function Thread() {
             </View>
           )}
           {child && !!r.replyTo && r.replyTo !== r.author && <Text style={T.meta}>Antwoord aan {nameOf(r.replyTo)}</Text>}
-          <RichText text={r.text || htmlToText(r.textHtml)} mentions={r.mentions} />
+          <RichText html={r.textHtml} text={r.text} mentions={r.mentions} />
           <Photos urls={r.photos} />
           {!!r.editedAt && <Text style={T.meta}>Bewerkt</Text>}
           <View style={[st.row, { gap: 4, marginLeft: -8 }]}>
@@ -239,7 +239,7 @@ export default function Thread() {
               )}
               <Text style={st.title}>{post.title}</Text>
               <Author id={post.author} at={post.createdAt} size={28} mod={isModId(post.author)} />
-              {!!(post.body || post.bodyHtml) && <RichText text={post.body || htmlToText(post.bodyHtml)} mentions={post.mentions} />}
+              {!!(post.body || post.bodyHtml) && <RichText html={post.bodyHtml} text={post.body} mentions={post.mentions} />}
               <Photos urls={post.photos} big />
               {!!post.editedAt && <Text style={T.meta}>Bewerkt {ago(post.editedAt)}</Text>}
               {post.place?.id && (
@@ -302,7 +302,7 @@ export default function Thread() {
           bottomInset={insets.bottom}
           photos
           mentions
-          bbcode
+          rich
           replyTo={replyTo ? nameOf(replyTo.author) : null}
           onCancelReply={() => setReplyTo(null)}
         />

@@ -51,11 +51,11 @@ export default function NewsItem() {
     );
   }
 
-  async function comment(text: string, { mentions }: { photos: string[]; mentions: Mention[] }) {
+  async function comment(text: string, { mentions, html }: { photos: string[]; mentions: Mention[]; html?: string }) {
     if (!uid) return 'Log in om te reageren';
     if (isBanned) return 'Je account is geblokkeerd';
     try {
-      await addDoc(`news/${item.id}/comments`, { text, textHtml: textToHtml(text), mentions, author: uid, createdAt: Date.now(), likes: [], parent: null, replyTo: null });
+      await addDoc(`news/${item.id}/comments`, { text, textHtml: html || textToHtml(text), mentions, author: uid, createdAt: Date.now(), likes: [], parent: null, replyTo: null });
       updateDoc('news/' + item.id, { commentCount: (item.commentCount || 0) + 1 }).catch(() => {});
       const base = { newsId: item.id, title: item.title };
       notify(uid, [...mentions.map((m) => ({ ...base, to: m.id, type: 'mention' })), item.author ? { ...base, to: item.author, type: 'ncomment' } : null]);
@@ -114,13 +114,13 @@ export default function NewsItem() {
                 <Icon name="ellipsis-horizontal" />
               </Pressable>
             </View>
-            <RichText text={c.text || htmlToText(c.textHtml)} mentions={c.mentions} />
+            <RichText html={c.textHtml} text={c.text} mentions={c.mentions} />
           </View>
         )}
         ListEmptyComponent={<Text style={T.small}>Nog geen reacties</Text>}
       />
       {uid ? (
-        <Composer placeholder="Reageer op dit bericht" onSend={comment} bottomInset={insets.bottom} mentions bbcode />
+        <Composer placeholder="Reageer op dit bericht" onSend={comment} bottomInset={insets.bottom} mentions rich />
       ) : (
         <View style={{ padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: C.card }}>
           <Button title="Log in om te reageren" onPress={() => router.push('/login')} />

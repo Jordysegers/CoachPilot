@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ErrorText, Field, Icon } from '../../components/ui';
+import { RichField } from '../../components/RichEditor';
 import { useAuth } from '../../lib/auth';
 import { getDoc, updateDoc, uploadImage } from '../../lib/db';
 import { htmlToText, textToHtml } from '../../lib/domain';
@@ -16,6 +17,8 @@ export default function EditPost() {
   const path = reply ? `posts/${id}/replies/${reply}` : 'posts/' + id;
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const [html, setHtml] = useState('');
+  const [start, setStart] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,7 +29,11 @@ export default function EditPost() {
     getDoc<any>(path).then((d) => {
       if (!d) return;
       setTitle(d.title || '');
-      setText(reply ? d.text || htmlToText(d.textHtml) : d.body || htmlToText(d.bodyHtml));
+      const t = reply ? d.text || htmlToText(d.textHtml) : d.body || htmlToText(d.bodyHtml);
+      const h = (reply ? d.textHtml : d.bodyHtml) || textToHtml(t);
+      setText(t);
+      setHtml(h);
+      setStart(h);
       setPhotos(d.photos || []);
       setReady(true);
     });
@@ -54,7 +61,7 @@ export default function EditPost() {
     setBusy(true);
     const meta = { editedAt: Date.now(), editedBy: uid, photos };
     try {
-      await updateDoc(path, reply ? { text: t, textHtml: textToHtml(t), ...meta } : { title: title.trim(), body: t, bodyHtml: textToHtml(t), ...meta });
+      await updateDoc(path, reply ? { text: t, textHtml: html || textToHtml(t), ...meta } : { title: title.trim(), body: t, bodyHtml: html || textToHtml(t), ...meta });
       router.back();
     } catch {
       setErr('Opslaan lukte niet. Controleer je verbinding.');
@@ -84,7 +91,15 @@ export default function EditPost() {
       ) : (
         <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           {!reply && <Field label="Titel" value={title} onChangeText={setTitle} maxLength={140} />}
-          <Field label={reply ? 'Reactie' : 'Bericht'} value={text} onChangeText={setText} multiline style={{ minHeight: 160 }} />
+          <RichField
+            label={reply ? 'Reactie' : 'Bericht'}
+            placeholder="Schrijf je tekst"
+            initialHtml={start}
+            onChange={(v) => {
+              setText(v.text);
+              setHtml(v.html);
+            }}
+          />
           <View style={st.wrap}>
             {photos.map((u, i) => (
               <View key={u}>
