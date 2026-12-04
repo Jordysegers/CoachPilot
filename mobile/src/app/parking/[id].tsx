@@ -1,5 +1,6 @@
 // Parking-detail: kop met P-bord, acties, voorzieningen, praktische info en beoordelingen.
 import { Image } from 'expo-image';
+import { useLightbox } from '../../components/Lightbox';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -24,6 +25,7 @@ export default function ParkingScreen() {
   const { blocked } = useBlocks();
   useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const menu = useContentMenu();
+  const lightbox = useLightbox();
   const p = byId(String(id));
 
   if (!p) {
@@ -115,12 +117,18 @@ export default function ParkingScreen() {
           </View>
         </View>
 
-        {photos.length === 1 && <Image source={{ uri: photos[0] }} style={st.photo} contentFit="cover" accessibilityLabel={`Foto van ${p.name}`} />}
+        {photos.length === 1 && (
+          <Pressable onPress={() => lightbox(photos, 0)} accessibilityRole="imagebutton">
+            <Image source={{ uri: photos[0] }} style={st.photo} contentFit="cover" accessibilityLabel={`Foto van ${p.name}`} />
+          </Pressable>
+        )}
         {photos.length > 1 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }}>
             <View style={{ width: 12 }} />
             {photos.map((u, i) => (
-              <Image key={u} source={{ uri: u }} style={st.photoSm} contentFit="cover" accessibilityLabel={`Foto ${i + 1} van ${p.name}`} />
+              <Pressable key={u} onPress={() => lightbox(photos, i)} accessibilityRole="imagebutton">
+                <Image source={{ uri: u }} style={st.photoSm} contentFit="cover" accessibilityLabel={`Foto ${i + 1} van ${p.name}`} />
+              </Pressable>
             ))}
             <View style={{ width: 12 }} />
           </ScrollView>

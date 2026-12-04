@@ -54,6 +54,7 @@ export default function Thread() {
 
   async function toggleLike(path: string, item: { likes?: string[]; author: string }, replyId: string | null) {
     if (!uid) return router.push('/login');
+    if (item.author === uid) return; // je eigen bericht kun je niet nuttig vinden
     const likes = item.likes || [];
     const adding = !likes.includes(uid);
     try {
@@ -199,7 +200,11 @@ export default function Thread() {
           <Photos urls={r.photos} />
           {!!r.editedAt && <Text style={T.meta}>Bewerkt</Text>}
           <View style={[st.row, { gap: 4, marginLeft: -8 }]}>
-            <Act icon={on ? 'thumbs-up' : 'thumbs-up-outline'} label={r.likes?.length ? String(r.likes.length) : ''} on={on} onPress={() => toggleLike(`posts/${post.id}/replies/${r.id}`, r, r.id)} a11y="Markeer als nuttig" />
+            {r.author === uid ? (
+              <Likes n={r.likes?.length || 0} />
+            ) : (
+              <Act icon={on ? 'thumbs-up' : 'thumbs-up-outline'} label={r.likes?.length ? String(r.likes.length) : ''} on={on} onPress={() => toggleLike(`posts/${post.id}/replies/${r.id}`, r, r.id)} a11y="Markeer als nuttig" />
+            )}
             {!post.locked && !!uid && <Act icon="arrow-undo-outline" label="Antwoord" onPress={() => setReplyTo(r)} />}
             {canBest && !child && r.author !== post.author && (
               <Act
@@ -250,7 +255,11 @@ export default function Thread() {
                 </Pressable>
               )}
               <View style={[st.row, st.postFoot]}>
-                <Act icon={liked ? 'thumbs-up' : 'thumbs-up-outline'} label={post.likes?.length ? `${post.likes.length} nuttig` : 'Nuttig'} on={liked} onPress={() => toggleLike('posts/' + post.id, post, null)} a11y="Markeer als nuttig" />
+                {post.author === uid ? (
+                  <Likes n={post.likes?.length || 0} word />
+                ) : (
+                  <Act icon={liked ? 'thumbs-up' : 'thumbs-up-outline'} label={post.likes?.length ? `${post.likes.length} nuttig` : 'Nuttig'} on={liked} onPress={() => toggleLike('posts/' + post.id, post, null)} a11y="Markeer als nuttig" />
+                )}
                 <Pressable hitSlop={12} style={st.more} accessibilityLabel="Meer opties" onPress={postMenu}>
                   <Icon name="ellipsis-horizontal" size={20} />
                 </Pressable>
@@ -297,7 +306,7 @@ export default function Thread() {
         </View>
       ) : uid ? (
         <Composer
-          placeholder={replyTo ? 'Schrijf je antwoord' : tip ? 'Reageer of vul aan' : 'Schrijf een antwoord. Typ @ om iemand te noemen'}
+          placeholder={replyTo ? 'Schrijf je antwoord' : tip ? 'Reageer of vul aan' : 'Schrijf een antwoord'}
           onSend={reply}
           bottomInset={insets.bottom}
           photos
@@ -323,6 +332,17 @@ function Act({ icon, label, on, gold, onPress, a11y }: { icon: any; label: strin
       <Icon name={icon} size={16} color={color} />
       {!!label && <Text style={[T.smallM, { color, fontVariant: ['tabular-nums'] }]}>{label}</Text>}
     </Pressable>
+  );
+}
+
+/** Alleen het aantal, voor je eigen bericht (dat kun je zelf niet nuttig vinden). */
+function Likes({ n, word }: { n: number; word?: boolean }) {
+  if (!n) return word ? <View style={{ height: 32 }} /> : null;
+  return (
+    <View style={[st.act, { paddingLeft: 8 }]} accessibilityLabel={`${n} keer nuttig gevonden`}>
+      <Icon name="thumbs-up" size={16} color={C.muted} />
+      <Text style={[T.smallM, { color: C.muted, fontVariant: ['tabular-nums'] }]}>{word ? `${n} nuttig` : n}</Text>
+    </View>
   );
 }
 

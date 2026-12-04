@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
+import { LightboxProvider } from '../components/Lightbox';
 import { SettingsProvider } from '../lib/settings';
 import { SocialProvider } from '../lib/social';
 import { NotifsProvider } from '../lib/notifs';
@@ -29,6 +30,7 @@ export default function RootLayout() {
         <NotifsProvider>
         <SocialProvider>
         <ParkingsProvider>
+          <LightboxProvider>
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
@@ -69,6 +71,7 @@ export default function RootLayout() {
             <Stack.Screen name="mod/index" options={{ title: 'Beheer' }} />
             <Stack.Screen name="mod/company" options={{ title: 'Bedrijf', presentation: 'modal' }} />
           </Stack>
+          </LightboxProvider>
         </ParkingsProvider>
         </SocialProvider>
         </NotifsProvider>

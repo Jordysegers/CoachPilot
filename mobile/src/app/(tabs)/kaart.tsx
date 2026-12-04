@@ -269,8 +269,16 @@ export default function MapScreen() {
     const c = closureOf(p);
     const r = ratingOf(p.id);
     const svc = (p.svc || []).filter((k) => SVC[k] && k !== 'parkeren');
-    const facts = [p.address, p.spots ? `${p.spots} plekken` : '', p.maxh ? 'max. ' + p.maxh : ''].filter(Boolean).join(' · ');
-    const extra = [p.price, p.hours].filter(Boolean).join(' · ');
+    // Adres alleen als het iets toevoegt (vaak is de naam al de straat).
+    const low = (x?: string) => (x || '').trim().toLowerCase();
+    const addr = p.address && !low(p.name).includes(low(p.address)) && !low(p.address).includes(low(p.name)) ? p.address : '';
+    const facts = ([
+      ['location-outline', addr],
+      ['bus-outline', p.spots ? `${p.spots} plekken` : ''],
+      ['resize-outline', p.maxh ? 'max. ' + p.maxh : ''],
+      ['cash-outline', p.price || ''],
+      ['time-outline', p.hours || ''],
+    ] as const).filter(([, t]) => !!t);
     const route = () => Linking.openURL(`http://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=d`).catch(() => {});
     const street = () =>
       Linking.openURL(`comgooglemaps://?center=${p.lat},${p.lon}&mapmode=streetview`).catch(() =>
@@ -312,10 +320,14 @@ export default function MapScreen() {
             </View>
           )}
 
-          {(!!facts || !!extra) && (
-            <View style={{ gap: 2 }}>
-              {!!facts && <Text style={T.small} numberOfLines={2}>{facts}</Text>}
-              {!!extra && <Text style={T.small} numberOfLines={2}>{extra}</Text>}
+          {facts.length > 0 && (
+            <View style={{ gap: 4 }}>
+              {facts.map(([ic, t]) => (
+                <View key={ic} style={st.rowGap}>
+                  <Icon name={ic} size={15} color={C.ink2} />
+                  <Text style={[T.small, { flex: 1 }]} numberOfLines={1}>{t}</Text>
+                </View>
+              ))}
             </View>
           )}
 

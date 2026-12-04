@@ -1,7 +1,7 @@
 import type React from 'react';
 // Account: inloggen, of je profiel, geblokkeerde gebruikers en accountbeheer.
 import * as ImagePicker from 'expo-image-picker';
-import { Banner } from '../../components/Banner';
+import { Banner, useBannerImage } from '../../components/Banner';
 import { Bell } from '../../components/Bell';
 import { useCallback, useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
@@ -48,12 +48,13 @@ function Profile() {
   const [uploading, setUploading] = useState(false);
   const [bannerBusy, setBannerBusy] = useState(false);
   const insets = useSafeAreaInsets();
+  const hasBanner = !!useBannerImage(uid);
   useFocusEffect(
     useCallback(() => {
-      if (edit) return;
+      if (edit || !hasBanner) return;
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
-    }, [edit]),
+    }, [edit, hasBanner]),
   );
 
   useEffect(() => {
@@ -184,11 +185,11 @@ function Profile() {
       <View style={{ marginTop: -(insets.top + 16), marginHorizontal: -16 }}>
         <Banner id={uid} height={insets.top + 148}>
           <View style={[st.bannerTop, { paddingTop: insets.top + 8 }]}>
-            <Text style={[T.title, { color: C.white, flex: 1 }]}>Profiel</Text>
-            <Pressable onPress={bannerMenu} style={({ pressed }) => [st.glass, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
-              {bannerBusy ? <ActivityIndicator size="small" color={C.white} /> : <Icon name="image-outline" size={20} color={C.white} />}
+            <Text style={[T.title, { color: hasBanner ? C.white : C.ink, flex: 1 }]}>Profiel</Text>
+            <Pressable onPress={bannerMenu} style={({ pressed }) => [st.glass, !hasBanner && { backgroundColor: 'rgba(20,22,31,0.06)' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
+              {bannerBusy ? <ActivityIndicator size="small" color={hasBanner ? C.white : C.ink} /> : <Icon name="image-outline" size={20} color={hasBanner ? C.white : C.ink} />}
             </Pressable>
-            <Bell onTone />
+            <Bell onTone={hasBanner} />
           </View>
         </Banner>
       </View>
@@ -256,9 +257,12 @@ function Profile() {
 
       <Group title="Account">
         <Row icon="mail" color={GREY} label={session?.user.email || 'Ingelogd'} sub="Ingelogd met dit e-mailadres" />
-        <Row icon="log-out" color={GREY} label="Uitloggen" onPress={confirmSignOut} />
-        <Row icon="trash" color={C.danger} label="Account verwijderen" danger onPress={confirmDelete} last />
+        <Row icon="log-out" color={GREY} label="Uitloggen" onPress={confirmSignOut} last />
       </Group>
+
+      <Pressable onPress={confirmDelete} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 8 }} accessibilityRole="button">
+        <Text style={[T.meta, { textDecorationLine: 'underline' }]}>Account verwijderen</Text>
+      </Pressable>
     </>
   );
 }

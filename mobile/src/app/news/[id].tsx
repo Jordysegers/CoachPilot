@@ -10,6 +10,7 @@ import { addDoc, deleteDoc, updateDoc, useCollection, useDoc } from '../../lib/d
 import { markNewsRead } from '../../lib/seen';
 import { notify, type Mention } from '../../lib/notify';
 import { RichText } from '../../components/RichText';
+import { useLightbox } from '../../components/Lightbox';
 import { ago, hostOf, htmlToText, plural, textToHtml, type News, type Reply } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { C, R, T } from '../../lib/theme';
@@ -20,6 +21,7 @@ export default function NewsItem() {
   const { uid, nameOf, isBanned, isMod, isEditorId } = useAuth();
   const { blocked } = useBlocks();
   const menu = useContentMenu();
+  const lightbox = useLightbox();
   const { doc: n, loading } = useDoc<News>('news/' + id);
   useEffect(() => {
     if (id) markNewsRead(String(id));
@@ -74,7 +76,11 @@ export default function NewsItem() {
         keyboardDismissMode="interactive"
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 16 }}>
-            {photo && <Image source={{ uri: photo }} style={st.photo} contentFit="cover" />}
+            {photo && (
+              <Pressable onPress={() => lightbox([photo], 0)} accessibilityRole="imagebutton" accessibilityLabel="Foto vergroten">
+                <Image source={{ uri: photo }} style={st.photo} contentFit="cover" />
+              </Pressable>
+            )}
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[T.meta, { flex: 1 }]}>{ago(item.createdAt)}</Text>
               {(isMod || (isEditorId(uid) && item.author === uid)) && (

@@ -2,7 +2,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type React from 'react';
-import { Linking, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { useLightbox } from './Lightbox';
 import { parseBB, plainOf, safeUrl, type BBNode } from '../lib/bbcode';
 import { htmlToNodes } from '../lib/html';
 import type { Mention } from '../lib/notify';
@@ -142,13 +143,21 @@ function withMentions(text: string, key: number, ms: Mention[]): React.ReactNode
 }
 
 export function Photos({ urls, big }: { urls?: string[]; big?: boolean }) {
+  const open = useLightbox();
   const list = (urls || []).filter((u) => /^https?:/.test(u)).slice(0, 4);
   if (!list.length) return null;
-  if (list.length === 1) return <Image source={{ uri: list[0] }} style={[st.one, !big && { height: 168 }]} contentFit="cover" />;
+  if (list.length === 1)
+    return (
+      <Pressable onPress={() => open(list, 0)} accessibilityRole="imagebutton" accessibilityLabel="Foto vergroten">
+        <Image source={{ uri: list[0] }} style={[st.one, !big && { height: 168 }]} contentFit="cover" />
+      </Pressable>
+    );
   return (
     <View style={st.grid}>
-      {list.map((u) => (
-        <Image key={u} source={{ uri: u }} style={st.cell} contentFit="cover" />
+      {list.map((u, i) => (
+        <Pressable key={u} onPress={() => open(list, i)} style={st.cell} accessibilityRole="imagebutton" accessibilityLabel={`Foto ${i + 1} vergroten`}>
+          <Image source={{ uri: u }} style={{ width: '100%', height: '100%', borderRadius: R.control }} contentFit="cover" />
+        </Pressable>
       ))}
     </View>
   );

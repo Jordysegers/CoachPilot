@@ -21,7 +21,7 @@ const page = (ph: string, html: string, pad: number) => `<!doctype html><html><h
 html,body{margin:0;padding:0;background:transparent}
 body{font:16px/1.45 -apple-system,system-ui,sans-serif;color:${C.ink};-webkit-text-size-adjust:100%}
 #e{outline:none;padding:${pad}px;min-height:22px;word-wrap:break-word;overflow-wrap:anywhere}
-#e.empty:before{content:attr(data-ph);color:${C.muted};position:absolute;pointer-events:none}
+#e.empty:before{content:attr(data-ph);color:${C.muted};position:absolute;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:${pad}px;right:${pad}px}
 ul,ol{margin:2px 0;padding-left:22px} li{margin:1px 0}
 blockquote{margin:4px 0;padding:6px 10px;border-left:3px solid rgba(20,22,31,.18);background:${C.raised};border-radius:8px;color:${C.ink2}}
 a{color:${C.accentText}}

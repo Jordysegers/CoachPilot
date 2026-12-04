@@ -50,7 +50,7 @@ export default function CompanyEditor() {
     setErr(null);
     try {
       await save(name, { name, city: f.city.trim(), website, about: f.about.trim(), logo: f.logo, deleted: false });
-      if (co && ckey(co.name) !== ckey(name)) await save(co.name, { deleted: true });
+      if (co && ckey(co.name) !== ckey(name)) await save(co.name, { deleted: true, mergedInto: name });
       router.back();
     } catch {
       setErr('Opslaan lukte niet. Controleer je verbinding.');

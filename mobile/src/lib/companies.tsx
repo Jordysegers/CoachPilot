@@ -12,6 +12,8 @@ export type Company = {
   website?: string;
   about?: string;
   deleted?: boolean;
+  /** Opgegaan in dit bedrijf (na hernoemen of samenvoegen): profielen met de oude naam horen daar bij. */
+  mergedInto?: string;
   imported?: boolean;
   source?: 'KNV' | 'OV';
   updatedBy?: string;
@@ -67,18 +69,24 @@ export function CompaniesProvider({ children }: { children: ReactNode }) {
       .filter((c) => !c.deleted)
       .map((c) => c.name)
       .sort((a, b) => a.localeCompare(b, 'nl'));
+    // Volg samenvoegingen (maximaal een paar stappen, zodat een kringetje niet blijft hangen).
+    const resolve = (n?: string | null) => {
+      let k = ckey(n);
+      for (let i = 0; i < 5 && m[k]?.deleted && m[k]?.mergedInto; i++) k = ckey(m[k].mergedInto);
+      return k;
+    };
     const members: Record<string, string[]> = {};
     Object.entries(profiles).forEach(([id, p]) => {
-      const k = ckey(p.company);
+      const k = resolve(p.company);
       if (k) (members[k] = members[k] || []).push(id);
     });
 
     return {
       map: m,
       names,
-      get: (n) => m[ckey(n)],
-      approved: (n) => !!m[ckey(n)] && !m[ckey(n)].deleted,
-      membersOf: (n) => members[ckey(n)] || [],
+      get: (n) => m[resolve(n)],
+      approved: (n) => !!m[resolve(n)] && !m[resolve(n)].deleted,
+      membersOf: (n) => members[resolve(n)] || [],
       docs: docs.filter((d) => d.name && !d.deleted),
       loading,
       async save(name, patch) {

@@ -1,32 +1,29 @@
-// Banner boven een profiel: eigen foto, of een vlak in de profieltoon met een groot, vaag P-bord.
+// Banner boven een profiel: je eigen foto, of anders een rustig licht vlak.
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { FONT, TONE } from '../lib/theme';
 
-export function Banner({ id, height, children }: { id?: string | null; height: number; children?: ReactNode }) {
+export const BANNER_PLAIN = '#E6E0D8';
+
+/** De bannerfoto van iemand, of null als die er niet is. */
+export function useBannerImage(id?: string | null) {
   const { profiles } = useAuth();
   const url = id ? profiles[id]?.banner : undefined;
-  const img = url && /^https?:/.test(url) ? url : null;
+  return url && /^https?:/.test(url) ? url : null;
+}
+
+export function Banner({ id, height, children }: { id?: string | null; height: number; children?: ReactNode }) {
+  const img = useBannerImage(id);
   return (
-    <View style={{ height, backgroundColor: TONE.acc, overflow: 'hidden' }}>
-      {img ? (
+    <View style={{ height, backgroundColor: BANNER_PLAIN, overflow: 'hidden' }}>
+      {img && (
         <>
           <Image source={{ uri: img }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,14,30,0.28)' }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,14,30,0.22)' }]} />
         </>
-      ) : (
-        <View pointerEvents="none" style={st.sign}>
-          <Text style={st.p}>P</Text>
-        </View>
       )}
       {children}
     </View>
   );
 }
-
-const st = StyleSheet.create({
-  sign: { position: 'absolute', right: -24, bottom: -40, width: 200, height: 200, borderRadius: 40, borderWidth: 10, borderColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' },
-  p: { fontFamily: FONT.sb, fontSize: 140, lineHeight: 160, color: 'rgba(255,255,255,0.10)' },
-});
