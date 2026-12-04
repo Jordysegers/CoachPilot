@@ -5,9 +5,10 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
+import { ProCard } from '../../components/ProCard';
 import { useSettings } from '../../lib/settings';
 import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
-import { Hero, HERO, HeroBtn, HeroSearch } from '../../components/Hero';
+import { Hero, HeroBtn, HeroSearch } from '../../components/Hero';
 import { useAuth } from '../../lib/auth';
 import { useCollection } from '../../lib/db';
 import { useCats } from '../../lib/cats';
@@ -27,6 +28,7 @@ export default function Community() {
   const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 300 });
 
+  const live = useMemo(() => docs.filter((p) => !p.deleted && !blocked.has(p.author)), [docs, blocked]);
   const list = useMemo(() => {
     const l = docs.filter((p) => !p.deleted && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || !(p.replyCount || 0)));
     return [...l.filter((p) => p.pinned), ...l.filter((p) => !p.pinned)];
@@ -51,14 +53,12 @@ export default function Community() {
         <View style={{ gap: 16, marginBottom: 4 }}>
           <Hero
             title="Vragen"
-            sub="Collega’s helpen elkaar onderweg"
-            mark="chatbubbles"
-            colors={HERO.comm}
+            sub={loading ? undefined : `${live.length} vragen · ${live.filter((p) => !(p.replyCount || 0)).length} wachten op een antwoord`}
             right={
               <>
                 <HeroBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
                 <HeroBtn icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
-                <Bell onTone />
+                <Bell />
               </>
             }
           >
@@ -86,6 +86,7 @@ export default function Community() {
       renderItem={({ item, index }) => (
         <>
           <PostCard p={item} />
+          {index === 2 && <ProCard compact />}
           {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot={cat ? 'categorie' : 'community'} idx={(index + 1) / every} />}
         </>
       )}

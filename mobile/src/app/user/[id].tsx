@@ -65,7 +65,7 @@ export default function UserPage() {
             <Text style={T.small}>{p?.role || 'Lid'}</Text>
           </View>
         </View>
-        <CompanyLink name={p?.company} />
+        <CompanyLink name={p?.company} size={32} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
           {theyMod && <Tag text="Beheerder" tone="accent" />}
           {!theyMod && isEditorId(id) && <Tag text="Redacteur" />}

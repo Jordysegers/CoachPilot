@@ -15,6 +15,8 @@ import { useAuth } from '../../lib/auth';
 import { useCompanies } from '../../lib/companies';
 import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
+import { useSettings } from '../../lib/settings';
+import { ProCard } from '../../components/ProCard';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
 import { C, R, T, tabPad, TINT, TONE } from '../../lib/theme';
@@ -35,6 +37,7 @@ function Profile() {
   const { uid, me, session, isMod, saveProfile, signOut, nameOf } = useAuth();
   const { blocked, unblock } = useBlocks();
   const { request } = useCompanies();
+  const { roles } = useSettings();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ name: '', username: '', role: ROLES[0], company: '', base: '', since: '', bio: '' });
   const [busy, setBusy] = useState(false);
@@ -140,7 +143,7 @@ function Profile() {
           <View style={{ gap: 8 }}>
             <Text style={T.label}>Functie</Text>
             <View style={st.wrap}>
-              {ROLES.map((r) => (
+              {[...roles, ...(f.role && !roles.includes(f.role) ? [f.role] : [])].map((r) => (
                 <Chip key={r} label={r} on={f.role === r} onPress={() => set('role')(r)} />
               ))}
             </View>
@@ -208,6 +211,8 @@ function Profile() {
       </View>
 
       <Badges id={uid!} all />
+
+      <ProCard />
 
       <Card style={{ gap: 4, paddingVertical: 8 }}>
         <Row icon="person-outline" tint={TINT.blue} label="Bekijk mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />

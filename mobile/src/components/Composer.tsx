@@ -20,6 +20,7 @@ export function Composer({
   mentions: allowMentions,
   replyTo,
   onCancelReply,
+  bbcode,
 }: {
   placeholder: string;
   onSend: (text: string, extra: { photos: string[]; mentions: Mention[] }) => Promise<string | null>;
@@ -29,7 +30,11 @@ export function Composer({
   mentions?: boolean;
   replyTo?: string | null;
   onCancelReply?: () => void;
+  /** Opmaakbalk voor BBCode tonen. */
+  bbcode?: boolean;
 }) {
+  const [sel, setSel] = useState({ start: 0, end: 0 });
+  const [focus, setFocus] = useState(false);
   const { profiles, uid } = useAuth();
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -37,7 +42,7 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const can = (!!text.trim() || photos.length > 0) && !busy && !uploading;
+  const can = (!!text.trim() || photos.length > 0) && !uploading;
 
   const q = allowMentions ? text.match(/(?:^|\s)@([^\s@]{0,20})$/)?.[1] : undefined;
   const sugg =
@@ -67,18 +72,29 @@ export function Composer({
     }
   }
 
+  // Zet BBCode-tags om de selectie, of op de cursor.
+  function wrap(open: string, close: string) {
+    const a = Math.min(sel.start, text.length), b = Math.min(sel.end, text.length);
+    setText(text.slice(0, a) + open + text.slice(a, b) + close + text.slice(b));
+  }
+
   async function send() {
     const t = text.trim();
     if (!can) return;
+    // Direct leegmaken zodat het snel voelt; lukt het niet, dan komt je tekst terug.
+    const keep = { text, photos, ms };
     setBusy(true);
     setErr(null);
-    const e = await onSend(t, { photos, mentions: keptMentions(t, ms) });
+    setText('');
+    setPhotos([]);
+    setMs([]);
+    const e = await onSend(t, { photos: keep.photos, mentions: keptMentions(t, keep.ms) });
     setBusy(false);
-    if (e) setErr(e);
-    else {
-      setText('');
-      setPhotos([]);
-      setMs([]);
+    if (e) {
+      setErr(e);
+      setText(keep.text);
+      setPhotos(keep.photos);
+      setMs(keep.ms);
     }
   }
 
@@ -116,6 +132,24 @@ export function Composer({
           ))}
         </ScrollView>
       )}
+      {bbcode && (focus || !!text) && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={st.bb}>
+          {(
+            [
+              ['B', '[b]', '[/b]', { fontFamily: FONT.sb }, 'Vet'],
+              ['I', '[i]', '[/i]', { fontStyle: 'italic' }, 'Schuin'],
+              ['U', '[u]', '[/u]', { textDecorationLine: 'underline' }, 'Onderstreept'],
+              ['S', '[s]', '[/s]', { textDecorationLine: 'line-through' }, 'Doorgehaald'],
+              ['Link', '[url]', '[/url]', {}, 'Link'],
+              ['Citaat', '[quote]', '[/quote]', {}, 'Citaat'],
+            ] as const
+          ).map(([l, o, c, style, a11y]) => (
+            <Pressable key={l} onPress={() => wrap(o, c)} style={({ pressed }) => [st.bbBtn, pressed && { backgroundColor: C.line }]} accessibilityRole="button" accessibilityLabel={a11y}>
+              <Text style={[T.smallM, style]}>{l}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {err && <Text style={[T.small, { color: C.danger }]} accessibilityLiveRegion="polite">{err}</Text>}
       <View style={st.row}>
         {allowPhotos && photos.length < 4 && (
@@ -135,9 +169,12 @@ export function Composer({
           maxLength={maxLength}
           style={st.input}
           accessibilityLabel={placeholder}
+          onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
         />
         <Pressable onPress={send} disabled={!can} style={[st.send, !can && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel="Versturen">
-          {busy ? <ActivityIndicator color={C.white} /> : <Icon name="arrow-up" color={can ? C.white : C.muted} size={20} />}
+          <Icon name="arrow-up" color={can ? C.white : C.muted} size={20} />
         </Pressable>
       </View>
       {text.length > maxLength * 0.8 && <Text style={[T.meta, { alignSelf: 'flex-end' }]}>{text.length} / {maxLength}</Text>}
@@ -146,6 +183,8 @@ export function Composer({
 }
 
 const st = StyleSheet.create({
+  bb: { gap: 6 },
+  bbBtn: { minWidth: 36, height: 32, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, fontFamily: FONT.r, maxHeight: 140, color: C.ink },

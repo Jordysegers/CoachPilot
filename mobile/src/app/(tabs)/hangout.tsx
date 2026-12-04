@@ -9,7 +9,7 @@ import { ChatList } from '../messages';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
-import { Hero, HERO, HeroBtn } from '../../components/Hero';
+import { Hero, HeroBtn } from '../../components/Hero';
 import { Avatar, Button, Empty, Glass, Icon, ON } from '../../components/ui';
 import { useSocial } from '../../lib/social';
 import { useAuth } from '../../lib/auth';
@@ -33,7 +33,7 @@ export default function Hangout() {
   const below = kb ? 0 : tabPad(insets.bottom) - 16;
   useFocusEffect(
     useCallback(() => {
-      setStatusBarStyle('light');
+      setStatusBarStyle('dark');
       return () => setStatusBarStyle('dark');
     }, []),
   );
@@ -73,13 +73,11 @@ export default function Hangout() {
       <Hero
         title="Chat"
         sub={seg === 'groep' ? 'Eén gesprek met alle chauffeurs, even bijpraten onderweg' : 'Je gesprekken met vrienden'}
-        mark="cafe"
-        colors={HERO.hang}
         bleed={0}
         right={
           <>
             {!!uid && <HeroBtn icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push('/friends')} />}
-            <Bell onTone />
+            <Bell />
           </>
         }
       >
@@ -91,7 +89,7 @@ export default function Hangout() {
             ] as const
           ).map(([k, t]) => (
             <Pressable key={k} onPress={() => setSeg(k)} style={[st.segItem, seg === k && st.segOn]} accessibilityRole="tab" accessibilityState={{ selected: seg === k }}>
-              <Text style={[T.smallM, { color: seg === k ? TONE.hang : C.white }]}>{t}</Text>
+              <Text style={[T.smallM, { color: seg === k ? C.ink : C.ink2 }]}>{t}</Text>
             </Pressable>
           ))}
         </View>
@@ -182,9 +180,9 @@ function HeadBtn({ icon, label, n, onPress }: { icon: any; label: string; n: num
 }
 
 const st = StyleSheet.create({
-  seg: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 22, padding: 4, gap: 4, marginTop: 2 },
+  seg: { flexDirection: 'row', backgroundColor: C.raised, borderRadius: 22, padding: 4, gap: 4, marginTop: 2 },
   segItem: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: C.white },
+  segOn: { backgroundColor: C.white, shadowColor: '#1B2340', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   hb: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   head: { paddingHorizontal: 16, paddingBottom: 20, gap: 4, backgroundColor: TONE.hang, borderBottomLeftRadius: R.sheet, borderBottomRightRadius: R.sheet, borderCurve: 'continuous', experimental_backgroundImage: 'linear-gradient(160deg, #2A7BE0 0%, #1C68C8 55%, #1A57B0 100%)' },

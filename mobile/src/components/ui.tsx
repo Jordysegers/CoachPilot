@@ -68,23 +68,6 @@ export function Glass({
   );
 }
 
-/** Zachte blauwe gloed achter de bovenkant van een tab. Leg hem als eerste in de lijstkop. */
-export function Wash({ top, height = 320, color = '#DCE4FF' }: { top: number; height?: number; color?: string }) {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        top,
-        left: -16,
-        right: -16,
-        height,
-        experimental_backgroundImage: `linear-gradient(180deg, ${color} 0%, rgba(233,237,253,0.7) 45%, rgba(247,246,243,0) 100%)`,
-      }}
-    />
-  );
-}
-
 /** Bordje naast de tabtitel: een vlak in de sectietoon met witte binnenrand, zoals een verkeersbord. */
 export function SectionSign({ tone, icon, size = 32 }: { tone: Tone; icon: IconName; size?: number }) {
   return (

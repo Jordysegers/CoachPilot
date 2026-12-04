@@ -1,5 +1,4 @@
 // Home: één tijdlijn met wat er speelt onder chauffeurs. Vragen, nieuws en wat collega's over parkings melden.
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -7,7 +6,9 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
-import { Hero, HERO, HeroSearch } from '../../components/Hero';
+import { Hero, HeroSearch } from '../../components/Hero';
+import { NearbyMap } from '../../components/NearbyMap';
+import { ProCard } from '../../components/ProCard';
 import { PostCard } from '../../components/PostCard';
 import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -33,7 +34,7 @@ export default function Home() {
   const { blocked } = useBlocks();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
-  const { parkings, recentClosures, recentReviews } = useParkings();
+  const { recentClosures, recentReviews } = useParkings();
   const { articles } = useWiki();
   const prefs = useFeedPrefs();
   const posts = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 60 });
@@ -77,7 +78,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Hero kicker={today()} title="Coachpilot" mark="bus" colors={HERO.home} right={<Bell onTone />}>
+          <Hero kicker={today()} title="Coachpilot" lead={<PSign size={40} />} right={<Bell />}>
             <HeroSearch label="Zoek in vragen, naslag en parkings" onPress={() => router.push('/search')} />
           </Hero>
 
@@ -92,12 +93,15 @@ export default function Home() {
             </View>
           </Pressable>
 
-          <View style={st.grid}>
-            <Tile tint={TINT.blue} icon="map" label="Parkings" sub={`${parkings.length.toLocaleString('nl-NL')} plekken`} onPress={() => router.navigate('/kaart')} />
-            <Tile tint={TINT.green} icon="add-circle" label="Doorgeven" sub="Nieuwe plek of wijziging" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <Tile tint={TINT.amber} icon="newspaper" label="Nieuws" sub={lastNews ? 'Laatste ' + ago(lastNews.createdAt) : 'Uit de branche'} onPress={() => router.push('/news')} />
-            <Tile tint={TINT.violet} icon="book" label="Naslag" sub={`${articles.length} artikelen`} onPress={() => router.push('/wiki')} />
+          <NearbyMap />
+
+          <View style={st.links}>
+            <LinkRow icon="add-circle-outline" label="Parking doorgeven" sub="Nieuwe plek, wijziging of sluiting" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <LinkRow icon="newspaper-outline" label="Nieuws" sub={lastNews ? 'Laatste ' + ago(lastNews.createdAt) : 'Uit de branche'} onPress={() => router.push('/news')} sep />
+            <LinkRow icon="book-outline" label="Naslag" sub={`${articles.length} artikelen over regels en onderweg`} onPress={() => router.push('/wiki')} sep />
           </View>
+
+          <ProCard />
 
           {live && (
             <View style={st.live}>
@@ -151,25 +155,18 @@ export default function Home() {
   );
 }
 
-/** Snelkoppeling: zacht verloop in een pasteltint met een groot vaag icoon. */
-function Tile({ icon, label, sub, onPress, tint }: { icon: IconName; label: string; sub: string; onPress: () => void; tint: { bg: string; fg: string } }) {
+/** Rustige rij naar een ander deel van de app. */
+function LinkRow({ icon, label, sub, onPress, sep }: { icon: IconName; label: string; sub: string; onPress: () => void; sep?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [st.tile, { backgroundColor: tint.bg, experimental_backgroundImage: `linear-gradient(145deg, #FFFFFF 0%, ${tint.bg} 70%)` }, pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${sub}`}
-    >
-      <View pointerEvents="none" style={st.tileMark}>
-        <Ionicons name={icon} size={96} color={tint.fg} style={{ opacity: 0.1 }} />
+    <Pressable onPress={onPress} style={({ pressed }) => [st.link, sep && st.linkSep, pressed && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
+      <View style={st.linkIc}>
+        <Icon name={icon} size={20} color={C.ink2} />
       </View>
-      <View style={[st.tileIc, { backgroundColor: tint.fg }]}>
-        <Ionicons name={icon} size={20} color={C.white} />
+      <View style={{ flex: 1 }}>
+        <Text style={T.bodyM}>{label}</Text>
+        <Text style={T.meta} numberOfLines={1}>{sub}</Text>
       </View>
-      <View>
-        <Text style={T.h3} numberOfLines={1}>{label}</Text>
-        <Text style={[T.meta, { color: C.ink2 }]} numberOfLines={1}>{sub}</Text>
-      </View>
+      <Icon name="chevron-forward" size={16} />
     </Pressable>
   );
 }
@@ -252,10 +249,10 @@ function today() {
 const st = StyleSheet.create({
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 14, paddingRight: 10, height: 68, ...hair },
   askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { width: '48.5%', flexGrow: 1, height: 112, borderRadius: R.card, borderCurve: 'continuous', padding: 14, justifyContent: 'space-between', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)' },
-  tileIc: { width: 36, height: 36, borderRadius: 11, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
-  tileMark: { position: 'absolute', right: -14, bottom: -18 },
+  links: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', ...hair },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64 },
+  linkSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  linkIc: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   feedHead: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   tune: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },

@@ -4,9 +4,9 @@
 import type { TextStyle } from 'react-native';
 
 export const C = {
-  bg: '#F7F6F3', // pagina: warm gebroken wit
+  bg: '#EFEEEA', // pagina: licht asfaltgrijs, warm (niet wit, zodat witte kaarten loskomen)
   card: '#FFFFFF', // kaart / sheet
-  raised: '#EFEEEA', // invoerveld, actieve rij, zachte knop
+  raised: '#E7E5E0', // invoerveld, actieve rij, zachte knop
   ink: '#14161F', // primaire tekst
   ink2: '#4B5262', // secundaire tekst
   muted: '#6B7183', // meta, iconen

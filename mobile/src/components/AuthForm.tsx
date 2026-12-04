@@ -3,7 +3,7 @@ import { CompanyPicker } from './Company';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { ROLES } from '../lib/domain';
+import { useSettings } from '../lib/settings';
 import { C, R, T } from '../lib/theme';
 import { Button, Card, Chip, ErrorText, Field, PSign } from './ui';
 
@@ -14,7 +14,8 @@ export function AuthForm({ intro }: { intro?: string }) {
   const [pw, setPw] = useState('');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState(ROLES[0]);
+  const { roles } = useSettings();
+  const [role, setRole] = useState(roles[0]);
   const [company, setCompany] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function AuthForm({ intro }: { intro?: string }) {
                 <View style={{ gap: 8 }}>
                   <Text style={T.label}>Functie</Text>
                   <View style={st.wrap}>
-                    {ROLES.map((r) => (
+                    {roles.map((r) => (
                       <Chip key={r} label={r} on={role === r} onPress={() => setRole(r)} />
                     ))}
                   </View>

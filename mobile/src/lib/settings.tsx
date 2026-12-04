@@ -2,7 +2,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { IconName } from '../components/ui';
 import { useCollection } from './db';
-import { SVC } from './domain';
+import { ROLES, SVC } from './domain';
 
 /** Iconen uit de web-app (i-…) vertaald naar Ionicons. */
 export const FAC_ICONS: Record<string, IconName> = {
@@ -48,6 +48,8 @@ type Ctx = {
   facDocs: Record<string, Fac>;
   /** Teksten van de welkomstwizard. */
   welcome: Slide[];
+  /** Functies die je op je profiel kiest. Beheerders voegen toe of halen weg (settings/roles). */
+  roles: string[];
   /** Telt mee als versie, zodat schermen die SVC gebruiken opnieuw tekenen. */
   svcVersion: string;
 };
@@ -84,6 +86,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       adSettings: { mode: 'rotate', placeholder: true, ...(s.ads || {}) },
       ads,
       facDocs,
+      roles: Array.isArray(s.roles?.list) && s.roles.list.length ? s.roles.list : ROLES,
       welcome: WELCOME_DEFAULT.map((d, i) => ({ title: s.welcome?.slides?.[i]?.title || d.title, text: s.welcome?.slides?.[i]?.text || d.text })),
       svcVersion: Object.keys(SVC).join() + JSON.stringify(facDocs),
     };

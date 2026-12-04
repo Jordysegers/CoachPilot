@@ -1,4 +1,5 @@
 // Vaste lijsten uit de web-app (index.html): voorzieningen, categorieën, rollen, reviewtags.
+import { bbToHtml } from './bbcode';
 import type { ComponentProps } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
 import BASE from '../data/parkings.json';
@@ -18,7 +19,6 @@ export const SVC: Record<string, [string, Icon]> = {
   was: ['Buswasstraat', 'sparkles-outline'],
   adblue: ['Tankstation', 'speedometer-outline'],
   parkeren: ['Parkeren', 'car-outline'],
-  instap: ['In- en uitstappen', 'bus-outline'],
   betaald: ['Betaald parkeren', 'cash-outline'],
   checkpoint: ['Betaalpunt (check-point)', 'location-outline'],
   ov: ['Stadsbus / OV', 'bus'],
@@ -198,7 +198,8 @@ export type HangoutMsg = { text: string; author: string; createdAt: number; phot
 /* ---- tekst ---- */
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-export const textToHtml = (s: string) => escapeHtml(s).replace(/\n/g, '<br>');
+/** HTML voor de website; BBCode wordt opmaak. */
+export const textToHtml = (s: string) => bbToHtml(s);
 
 /** Plattere tekst uit HTML van de web-editor (voor als `body` leeg is). */
 export function htmlToText(html?: string) {

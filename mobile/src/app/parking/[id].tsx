@@ -47,6 +47,15 @@ export default function ParkingScreen() {
   const svcKeys = SVC_KEYS_ORDER(p.svc);
   const have = new Set(p.svc || []);
 
+  // Street View in één tik: eerst de Google Maps-app, anders de website.
+  function streetView() {
+    const { lat, lon } = p!;
+    const web = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
+    Linking.openURL(`comgooglemaps://?center=${lat},${lon}&mapmode=streetview`)
+      .catch(() => Linking.openURL(web))
+      .catch(() => Alert.alert('Street View openen lukte niet'));
+  }
+
   function navigate() {
     const apple = `http://maps.apple.com/?daddr=${p!.lat},${p!.lon}&dirflg=d`;
     if (Platform.OS !== 'ios') return Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p!.lat},${p!.lon}`);
@@ -96,6 +105,7 @@ export default function ParkingScreen() {
 
           <View style={st.acts}>
             <Act icon="navigate" label="Navigeer" primary onPress={navigate} />
+            <Act icon="walk-outline" label="Street View" onPress={streetView} />
             <Act
               icon="share-outline"
               label="Deel"

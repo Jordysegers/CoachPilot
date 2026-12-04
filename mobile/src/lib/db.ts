@@ -66,9 +66,18 @@ export async function deleteDoc(path: string) {
   fire(coll);
 }
 
+/* ---- direct tonen: een nieuw document staat meteen in de lijst, nog voor de database antwoordt ---- */
+const injectors = new Map<string, Set<(d: any) => void>>();
+
 export async function addDoc(coll: string, data: object): Promise<string> {
   const id = newId();
-  await setDoc(coll + '/' + id, data);
+  injectors.get(coll)?.forEach((f) => f({ id, ...data }));
+  try {
+    await setDoc(coll + '/' + id, data);
+  } catch (e) {
+    fire(coll); // haalt de lijst opnieuw op, zodat het mislukte bericht weer verdwijnt
+    throw e;
+  }
   return id;
 }
 
@@ -125,6 +134,21 @@ export function useCollection<D = any>(coll: string | null, q: Query = {}) {
     };
     if (!watchers.has(coll)) watchers.set(coll, new Set());
     watchers.get(coll)!.add(run);
+    const qq: Query = JSON.parse(key);
+    const inject = (d: any) => {
+      if (qq.where?.length) return;
+      setDocs((prev) => {
+        if (prev.some((x) => x.id === d.id)) return prev;
+        const l = [d, ...prev];
+        if (qq.orderBy) {
+          const f = qq.orderBy;
+          l.sort((a: any, b: any) => (qq.dir === 'desc' ? (b[f] ?? 0) - (a[f] ?? 0) : (a[f] ?? 0) - (b[f] ?? 0)));
+        }
+        return l;
+      });
+    };
+    if (!injectors.has(coll)) injectors.set(coll, new Set());
+    injectors.get(coll)!.add(inject);
     run();
 
     const chan = supabase
@@ -137,12 +161,13 @@ export function useCollection<D = any>(coll: string | null, q: Query = {}) {
     return () => {
       alive = false;
       watchers.get(coll)?.delete(run);
+      injectors.get(coll)?.delete(inject);
       supabase.removeChannel(chan);
       sub.remove();
       clearInterval(poll);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [coll, refetch]);
+  }, [coll, refetch, key]);
 
   return { docs, loading, error, refetch };
 }

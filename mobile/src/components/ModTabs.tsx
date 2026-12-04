@@ -424,3 +424,63 @@ export function ModWelcome() {
     </View>
   );
 }
+
+/* ---------- functies op het profiel ---------- */
+export function ModRoles() {
+  const { roles } = useSettings();
+  const [list, setList] = useState(roles);
+  const [nu, setNu] = useState('');
+  const [busy, setBusy] = useState(false);
+  const dirty = JSON.stringify(list) !== JSON.stringify(roles);
+  function add() {
+    const t = nu.trim();
+    if (!t || list.some((r) => r.toLowerCase() === t.toLowerCase())) return setNu('');
+    setList([...list, t]);
+    setNu('');
+  }
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    const l = [...list];
+    [l[i], l[j]] = [l[j], l[i]];
+    setList(l);
+  };
+  async function save() {
+    if (!list.length) return Alert.alert('Minstens één functie nodig');
+    setBusy(true);
+    try {
+      await setDoc('settings/roles', { list });
+    } catch {
+      Alert.alert('Opslaan lukte niet');
+    }
+    setBusy(false);
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <Text style={T.small}>Deze functies kiezen gebruikers bij registratie en op hun profiel. Wie een weggehaalde functie al had, houdt die.</Text>
+      <Card style={{ paddingVertical: 4 }}>
+        {list.map((r, i) => (
+          <View key={r} style={[st.row, i > 0 && st.sep]}>
+            <Text style={[T.body, { flex: 1 }]}>{r}</Text>
+            <Pressable onPress={() => move(i, -1)} hitSlop={6} accessibilityLabel={'Omhoog: ' + r} style={{ padding: 4 }}>
+              <Icon name="chevron-up" color={i ? C.ink2 : C.line} />
+            </Pressable>
+            <Pressable onPress={() => move(i, 1)} hitSlop={6} accessibilityLabel={'Omlaag: ' + r} style={{ padding: 4 }}>
+              <Icon name="chevron-down" color={i < list.length - 1 ? C.ink2 : C.line} />
+            </Pressable>
+            <Pressable onPress={() => setList(list.filter((x) => x !== r))} hitSlop={6} accessibilityLabel={'Verwijder ' + r} style={{ padding: 4 }}>
+              <Icon name="trash-outline" color={C.danger} />
+            </Pressable>
+          </View>
+        ))}
+      </Card>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <Field label="Nieuwe functie" value={nu} onChangeText={setNu} placeholder="Bijvoorbeeld Kantoor" onSubmitEditing={add} returnKeyType="done" />
+        </View>
+        <Button title="Voeg toe" kind="soft" icon="add" onPress={add} disabled={!nu.trim()} />
+      </View>
+      <Button title="Opslaan" icon="checkmark" busy={busy} disabled={!dirty} onPress={save} />
+    </View>
+  );
+}

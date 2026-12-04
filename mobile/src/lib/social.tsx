@@ -67,15 +67,18 @@ export function SocialProvider({ children }: { children: ReactNode }) {
         const prev = chats.find((c) => c.id === pid);
         const prevN = prev?.unreadN?.[to] || 0;
         const m = { text, photos, author: me, createdAt: Date.now() };
-        await setDoc('chats/' + pid, {
+        // Bericht en gesprek tegelijk opslaan; het bericht staat dankzij addDoc al direct in beeld.
+        await Promise.all([
+          addDoc(`chats/${pid}/messages`, m),
+          setDoc('chats/' + pid, {
           users: [me, to].sort(),
           lastAt: m.createdAt,
           lastText: text ? text.slice(0, 120) : 'Foto',
           lastBy: me,
           unread: { [to]: true, [me]: false },
           unreadN: { [to]: prevN + 1, [me]: 0 },
-        });
-        await addDoc(`chats/${pid}/messages`, m);
+          }),
+        ]);
         notify(me, [{ to, type: 'dm', chatId: pid, title: text ? text.slice(0, 80) : 'Foto' }]);
       },
       async markRead(to) {

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
+import { stripBB } from '../lib/bbcode';
 import type { WithId } from '../lib/db';
 import { useCats } from '../lib/cats';
 import { ago, htmlToText, type Post } from '../lib/domain';
@@ -11,7 +12,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
   const { nameOf } = useAuth();
   const { catOf } = useCats();
   const cat = catOf(p.cat);
-  const body = p.body || htmlToText(p.bodyHtml);
+  const body = stripBB(p.body || htmlToText(p.bodyHtml));
   const n = p.replyCount || 0;
   const hue = (cat as any).hue ?? 220;
   return (

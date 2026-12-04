@@ -270,6 +270,7 @@ export default function Thread() {
           bottomInset={insets.bottom}
           photos
           mentions
+          bbcode
           replyTo={replyTo ? nameOf(replyTo.author) : null}
           onCancelReply={() => setReplyTo(null)}
         />

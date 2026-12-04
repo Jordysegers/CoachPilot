@@ -115,7 +115,7 @@ export default function NewsItem() {
         ListEmptyComponent={<Text style={T.small}>Nog geen reacties</Text>}
       />
       {uid ? (
-        <Composer placeholder="Reageer op dit bericht" onSend={comment} bottomInset={insets.bottom} mentions />
+        <Composer placeholder="Reageer op dit bericht" onSend={comment} bottomInset={insets.bottom} mentions bbcode />
       ) : (
         <View style={{ padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: C.card }}>
           <Button title="Log in om te reageren" onPress={() => router.push('/login')} />

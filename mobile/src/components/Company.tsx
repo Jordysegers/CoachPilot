@@ -41,10 +41,16 @@ export function CompanyLogo({ name, size = 32, wide }: { name: string; size?: nu
 }
 
 /** Bedrijfsnaam op een profiel: een link als het bedrijf een pagina heeft. */
-export function CompanyLink({ name, light }: { name?: string; light?: boolean }) {
+export function CompanyLink({ name, light, size = 20 }: { name?: string; light?: boolean; size?: number }) {
   const { approved } = useCompanies();
   if (!name?.trim()) return null;
-  if (!approved(name)) return <Text style={[T.small, light && { color: 'rgba(255,255,255,0.78)' }]}>{name}</Text>;
+  if (!approved(name))
+    return (
+      <View style={[ui.row, { alignSelf: 'flex-start', minHeight: 32 }]}>
+        <CompanyLogo name={name} size={size} />
+        <Text style={[T.smallM, light ? { color: C.white } : { color: C.ink2 }]} numberOfLines={1}>{name}</Text>
+      </View>
+    );
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/company/[name]', params: { name } })}
@@ -52,7 +58,7 @@ export function CompanyLink({ name, light }: { name?: string; light?: boolean })
       accessibilityRole="link"
       hitSlop={6}
     >
-      <CompanyLogo name={name} size={20} />
+      <CompanyLogo name={name} size={size} />
       <Text style={[T.smallM, { color: light ? C.white : C.accentText }]} numberOfLines={1}>{name}</Text>
     </Pressable>
   );
