@@ -149,7 +149,7 @@ export default function Search() {
                   tint={hueTint((cat as any).hue ?? 220)}
                   title={p.title}
                   text={reply ? 'Antwoord: ' + snippet(reply, words) : snippet(p.body || htmlToText(p.bodyHtml), words)}
-                  meta={[p.bestReply ? 'Opgelost' : '', nameOf(p.author), ago(p.lastAt || p.createdAt), p.replyCount ? `${p.replyCount} antwoorden` : 'Nog geen antwoord'].filter(Boolean).join(' · ')}
+                  meta={[p.type === 'tip' ? 'Melding' : p.bestReply ? 'Opgelost' : '', nameOf(p.author), ago(p.lastAt || p.createdAt), p.replyCount ? `${p.replyCount} antwoorden` : 'Nog geen antwoord'].filter(Boolean).join(' · ')}
                   onPress={() => router.push(`/post/${id}`)}
                 />
               );

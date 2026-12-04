@@ -22,7 +22,11 @@ export function PostCard({ p }: { p: WithId<Post> }) {
       accessibilityRole="button"
     >
       <View style={st.top}>
-        <SoftTag text={cat.t} tint={hueTint(hue)} />
+        {p.type === 'tip' ? (
+          <SoftTag icon="megaphone-outline" text={'Melding · ' + cat.t} tint={{ bg: C.accentSoft, fg: C.accentText }} />
+        ) : (
+          <SoftTag text={cat.t} tint={hueTint(hue)} />
+        )}
         {p.pinned && <Icon name="pin" size={14} color={TONE.comm} />}
       </View>
       <Text style={st.title}>{p.title}</Text>
@@ -32,8 +36,13 @@ export function PostCard({ p }: { p: WithId<Post> }) {
         <Text style={[T.meta, { flexShrink: 1 }]} numberOfLines={1}>
           {nameOf(p.author)} · {ago(p.createdAt)}
         </Text>
-        <View style={[st.count, n === 0 && st.open, !!p.bestReply && st.solved]}>
-          {p.bestReply ? (
+        <View style={[st.count, n === 0 && p.type !== 'tip' && st.open, !!p.bestReply && st.solved]}>
+          {p.type === 'tip' ? (
+            <>
+              <Icon name="chatbubble-outline" size={14} color={C.ink2} />
+              <Text style={[T.label, { color: C.ink2, fontVariant: ['tabular-nums'] }]}>{n === 1 ? '1 reactie' : `${n} reacties`}</Text>
+            </>
+          ) : p.bestReply ? (
             <>
               <Icon name="checkmark-circle" size={14} color={C.gold} />
               <Text style={[T.label, { color: C.gold }]}>Opgelost</Text>

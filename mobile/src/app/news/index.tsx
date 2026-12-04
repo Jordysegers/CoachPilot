@@ -7,6 +7,7 @@ import { AdSlot } from '../../components/Ad';
 import { useAuth } from '../../lib/auth';
 import { useSettings } from '../../lib/settings';
 import { useCollection } from '../../lib/db';
+import { markAllNewsRead, useNewsUnread } from '../../lib/seen';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
 import { C, FONT, R, T, TINT, TONE } from '../../lib/theme';
 
@@ -15,6 +16,7 @@ export default function NewsTab() {
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const [refreshing, setRefreshing] = useState(false);
+  const unread = useNewsUnread();
   const { docs, loading, refetch, error } = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 200 });
   const list = useMemo(() => {
     const l = docs.filter((n) => !n.deleted);
@@ -40,9 +42,16 @@ export default function NewsTab() {
             options={{
               title: 'Nieuws',
               headerRight: () => (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                  {list.some(unread) && (
+                    <Pressable onPress={markAllNewsRead} hitSlop={8} accessibilityRole="button">
+                      <Text style={[T.smallM, { color: C.accentText }]}>Alles gelezen</Text>
+                    </Pressable>
+                  )}
                 <Pressable onPress={() => (uid ? router.push('/news/edit') : router.push('/login'))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Deel nieuws">
                   <Icon name="add" size={24} color={C.accentText} />
                 </Pressable>
+                </View>
               ),
             }}
           />
@@ -59,7 +68,7 @@ export default function NewsTab() {
             <Pressable style={({ pressed }) => [st.lead, pressed && { opacity: 0.92 }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
               {photo ? <Image source={{ uri: photo }} style={st.leadPhoto} contentFit="cover" /> : <View style={[st.leadPhoto, st.noPhoto]}><Icon name="newspaper-outline" size={32} color="rgba(255,255,255,0.6)" /></View>}
               <View style={{ padding: 20, gap: 8 }}>
-                <SoftTag text={[n.pinned ? 'Vastgezet' : 'Laatste nieuws', ago(n.createdAt)].join(' · ')} tint={TINT.sky} />
+                <SoftTag text={[unread(n) ? 'Nieuw' : n.pinned ? 'Vastgezet' : 'Laatste nieuws', ago(n.createdAt)].join(' · ')} tint={unread(n) ? { bg: C.accentSoft, fg: C.accentText } : TINT.sky} />
                 {!!src && <Text style={T.meta}>{src}</Text>}
                 <Text style={st.leadTitle}>{n.title}</Text>
                 <Text style={T.small} numberOfLines={3}>{n.body || htmlToText(n.bodyHtml)}</Text>
@@ -69,7 +78,10 @@ export default function NewsTab() {
           ) : (
             <Pressable style={({ pressed }) => [st.row2, index === 1 && st.first, pressed && { backgroundColor: C.raised }]} onPress={() => router.push(`/news/${n.id}`)} accessibilityRole="button">
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={T.meta} numberOfLines={1}>{[ago(n.createdAt), src].filter(Boolean).join(' · ')}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {unread(n) && <View style={st.dot} />}
+                  <Text style={[T.meta, { flexShrink: 1 }]} numberOfLines={1}>{[unread(n) ? 'Nieuw' : '', ago(n.createdAt), src].filter(Boolean).join(' · ')}</Text>
+                </View>
                 <Text style={st.title} numberOfLines={3}>{n.title}</Text>
                 {!!n.commentCount && <Text style={T.meta}>{n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`}</Text>}
               </View>
@@ -93,5 +105,6 @@ const st = StyleSheet.create({
   row2: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(20,22,31,0.12)' },
   first: { borderTopWidth: 0 },
   title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   thumb: { width: 84, height: 84, borderRadius: R.control + 2, backgroundColor: C.raised },
 });

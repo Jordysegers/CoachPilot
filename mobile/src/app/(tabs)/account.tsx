@@ -1,3 +1,4 @@
+import type React from 'react';
 // Account: inloggen, of je profiel, geblokkeerde gebruikers en accountbeheer.
 import * as ImagePicker from 'expo-image-picker';
 import { Banner } from '../../components/Banner';
@@ -20,7 +21,7 @@ import { useSettings } from '../../lib/settings';
 import { ProCard } from '../../components/ProCard';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
-import { C, R, T, TINT, TONE } from '../../lib/theme';
+import { C, FONT, R, T, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
@@ -36,7 +37,7 @@ export default function Account() {
 }
 
 function Profile() {
-  const { uid, me, session, isMod, saveProfile, signOut, nameOf } = useAuth();
+  const { uid, me, session, isMod, isProId, saveProfile, signOut, nameOf } = useAuth();
   const { blocked, unblock } = useBlocks();
   const { request } = useCompanies();
   const { roles } = useSettings();
@@ -157,14 +158,6 @@ function Profile() {
           <ErrorText text={err} />
           <Button title="Bewaar" onPress={save} busy={busy} />
         </Card>
-        <Card style={{ gap: 4, paddingVertical: 8 }}>
-          <Row icon="camera-outline" tint={TINT.sky} label="Profielfoto wijzigen" onPress={pickPhoto} />
-          <Row icon="image-outline" tint={TINT.sky} label="Banner wijzigen" onPress={pickBanner} />
-          {!!me?.banner && <Row icon="close-circle-outline" label="Banner weghalen" onPress={() => saveProfile({ banner: '' }).catch(() => {})} />}
-        </Card>
-        <Card style={{ gap: 4, paddingVertical: 8 }}>
-          <Row icon="trash-outline" label="Account verwijderen" danger onPress={confirmDelete} />
-        </Card>
       </>
     );
 
@@ -216,12 +209,20 @@ function Profile() {
 
       <ProCard />
 
-      <Card style={{ gap: 4, paddingVertical: 8 }}>
-        <Row icon="person-outline" tint={TINT.blue} label="Bekijk mijn openbare profiel" onPress={() => router.push(`/user/${uid}`)} chevron />
-        <Row icon="people-outline" tint={TINT.green} label="Vrienden" onPress={() => router.push('/friends')} chevron />
-        <Row icon="business-outline" tint={TINT.amber} label="Bedrijven" onPress={() => router.push('/companies')} chevron />
-        <Row icon="star-outline" tint={TINT.violet} label={isMod ? 'Coachpilot Pro' : 'Word Pro, zonder advertenties'} onPress={() => router.push('/pro')} chevron />
-      </Card>
+      <Group title="Jouw profiel">
+        <Row icon="create" color={C.accent} label="Profiel bewerken" sub="Naam, functie, bedrijf en standplaats" onPress={() => setEdit(true)} />
+        <Row icon="person" color={C.sign} label="Bekijk je openbare profiel" sub="Zo zien collega’s je" onPress={() => router.push(`/user/${uid}`)} />
+        <Row icon="camera" color={GREY} label="Profielfoto wijzigen" onPress={pickPhoto} />
+        <Row icon="image" color={GREY} label="Banner wijzigen" onPress={pickBanner} last={!me?.banner} />
+        {!!me?.banner && <Row icon="close" color={GREY} label="Banner weghalen" onPress={() => saveProfile({ banner: '' }).catch(() => {})} last />}
+      </Group>
+
+      <Group title="Collega’s">
+        <Row icon="people" color={GREEN} label="Vrienden" onPress={() => router.push('/friends')} />
+        <Row icon="chatbubbles" color={C.accent} label="Berichten" onPress={() => router.push('/messages')} />
+        <Row icon="business" color={NAVY} label="Bedrijven" onPress={() => router.push('/companies')} last={!isMod && !isProId(uid!)} />
+        {(isMod || isProId(uid!)) && <Row icon="star" color={GOLDI} label="Coachpilot Pro" sub={isMod ? 'Inbegrepen als beheerder' : 'Je bent Pro'} onPress={() => router.push('/pro')} last />}
+      </Group>
 
       <MySubs />
 
@@ -238,10 +239,11 @@ function Profile() {
         </Card>
       )}
 
-      <Card style={{ gap: 4, paddingVertical: 8 }}>
-        <Text style={[T.meta, { paddingVertical: 8 }]}>Ingelogd als {session?.user.email}</Text>
-        <Row icon="log-out-outline" label="Uitloggen" onPress={confirmSignOut} />
-      </Card>
+      <Group title="Account">
+        <Row icon="mail" color={GREY} label={session?.user.email || 'Ingelogd'} sub="Ingelogd met dit e-mailadres" />
+        <Row icon="log-out" color={GREY} label="Uitloggen" onPress={confirmSignOut} />
+        <Row icon="trash" color={C.danger} label="Account verwijderen" danger onPress={confirmDelete} last />
+      </Group>
     </>
   );
 }
@@ -253,7 +255,13 @@ function MySubs() {
   const docs = all.filter((s) => s.kind !== 'company');
   return (
     <Card style={{ gap: 12 }}>
-      <Text style={T.h3}>Mijn bijdragen</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[T.h3, { flex: 1 }]}>Mijn bijdragen</Text>
+        <Pressable onPress={() => router.push('/parking/edit')} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Icon name="add" size={18} color={C.accentText} />
+          <Text style={[T.smallM, { color: C.accentText }]}>Parking</Text>
+        </Pressable>
+      </View>
       {docs.map((s) => (
         <View key={s.id} style={st.blockRow}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -263,21 +271,39 @@ function MySubs() {
           <Tag text={s.status === 'approved' ? 'Goedgekeurd' : s.status === 'rejected' ? 'Afgewezen' : 'In behandeling'} tone={s.status === 'approved' ? 'accent' : s.status === 'rejected' ? 'danger' : 'neutral'} />
         </View>
       ))}
-      {!docs.length && <Text style={T.small}>Nog niets ingestuurd. Ken je een busparking die ontbreekt?</Text>}
-      <Button title="Parking doorgeven" kind="soft" icon="add" small onPress={() => router.push('/parking/edit')} style={{ alignSelf: 'flex-start' }} />
+      {!docs.length && <Text style={T.small}>Nog niets ingestuurd. Ken je een busparking die ontbreekt? Geef hem door.</Text>}
     </Card>
   );
 }
 
-function Row({ icon, label, onPress, danger, chevron, tint }: { icon: any; label: string; onPress: () => void; danger?: boolean; chevron?: boolean; tint?: { bg: string; fg: string } }) {
-  const t = danger ? TINT.rose : tint || { bg: C.raised, fg: C.ink2 };
+const GREY = '#8A847E';
+const GREEN = '#2F9E5E';
+const NAVY = '#13265C';
+const GOLDI = '#E0A21B';
+
+/** Groep instellingen onder een kopje, zoals in Instellingen op de iPhone. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-      <View style={[st.rowIc, { backgroundColor: t.bg }]}>
-        <Icon name={icon} size={16} color={t.fg} />
+    <View style={{ gap: 8 }}>
+      <Text style={st.groupT}>{title}</Text>
+      <View style={st.group}>{children}</View>
+    </View>
+  );
+}
+
+function Row({ icon, color, label, sub, onPress, danger, last }: { icon: any; color: string; label: string; sub?: string; onPress?: () => void; danger?: boolean; last?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [st.row, pressed && { backgroundColor: C.raised }]} accessibilityRole={onPress ? 'button' : undefined}>
+      <View style={[st.rowIc, { backgroundColor: color }]}>
+        <Icon name={icon} size={17} color={C.white} />
       </View>
-      <Text style={[T.body, { flex: 1, color: danger ? C.danger : C.ink }]}>{label}</Text>
-      {chevron && <Icon name="chevron-forward" size={16} />}
+      <View style={[st.rowMain, !last && st.rowSep]}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={[T.body, { color: danger ? C.danger : C.ink }]} numberOfLines={1}>{label}</Text>
+          {!!sub && <Text style={T.meta} numberOfLines={1}>{sub}</Text>}
+        </View>
+        {onPress && !danger && <Icon name="chevron-forward" size={16} color={C.muted} />}
+      </View>
     </Pressable>
   );
 }
@@ -289,8 +315,12 @@ const st = StyleSheet.create({
   idRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -64 },
   ring: { padding: 4, borderRadius: 52, backgroundColor: C.bg },
   cam: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: TONE.acc, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  rowIc: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  rowIc: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14 },
+  rowSep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)' },
+  groupT: { fontFamily: FONT.sb, fontSize: 13, lineHeight: 18, color: C.ink2, marginLeft: 4 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, borderRadius: R.control },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingLeft: 14 },
 });

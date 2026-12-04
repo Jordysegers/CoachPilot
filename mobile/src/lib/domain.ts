@@ -164,6 +164,8 @@ export type Post = {
   mentions?: unknown[];
   /** Door de vraagsteller gekozen goed antwoord (id van de reactie). */
   bestReply?: string | null;
+  /** 'tip' = een melding voor collega's (geen vraag). Leeg = vraag. */
+  type?: 'tip';
 };
 
 export type Reply = {

@@ -16,7 +16,7 @@ import { useCollection, type WithId } from '../../lib/db';
 import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
-import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
+import { markHangoutSeen, useHangoutSeen, useNewsUnread } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
 import { FEED_KINDS, toggleKind, useFeedPrefs, type FeedKind } from '../../lib/feed';
 import { useTabOverlap } from '../../lib/tabbar';
@@ -42,13 +42,15 @@ export default function Home() {
   const { docs: hang } = useCollection<HangoutMsg>('hangout', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
   const seen = useHangoutSeen();
   const [refreshing, setRefreshing] = useState(false);
+  const unread = useNewsUnread();
+  const newsN = news.docs.filter((n) => !n.deleted && unread(n)).length;
 
   const items = useMemo(() => {
     const on = (k: FeedKind) => prefs.kinds.includes(k);
     const l: Item[] = [];
     if (on('post'))
       posts.docs
-        .filter((p) => !p.deleted && !blocked.has(p.author) && !prefs.hiddenCats.includes(p.cat || ''))
+        .filter((p) => !p.deleted && !blocked.has(p.author))
         .forEach((p) => l.push({ k: 'post', at: p.lastAt || p.createdAt, id: 'p' + p.id, p }));
     if (on('news')) news.docs.filter((n) => !n.deleted).forEach((n) => l.push({ k: 'news', at: n.createdAt, id: 'n' + n.id, n }));
     if (on('closure')) recentClosures.forEach((c) => l.push({ k: 'closure', at: c.at, id: 'c' + c.id, c }));
@@ -85,8 +87,8 @@ export default function Home() {
           <Pressable onPress={() => (uid ? router.push('/post/new') : router.push('/login'))} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
             <Avatar id={uid} size={36} />
             <View style={{ flex: 1 }}>
-              <Text style={T.bodyM} numberOfLines={1}>{uid ? 'Vraag het je collega’s' : 'Log in om mee te doen'}</Text>
-              <Text style={T.meta} numberOfLines={1}>Samen weten we meer dan alleen</Text>
+              <Text style={T.bodyM} numberOfLines={1}>{uid ? 'Stel een vraag' : 'Log in om mee te doen'}</Text>
+              <Text style={T.meta} numberOfLines={1}>Een vraag, of iets wat collega’s moeten weten</Text>
             </View>
             <View style={st.askBtn}>
               <Icon name="add" size={22} color={C.white} />
@@ -96,8 +98,8 @@ export default function Home() {
           <NearbyMap />
 
           <View style={st.links}>
-            <LinkBtn icon="add-circle-outline" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <LinkBtn icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
+            <LinkBtn icon="add-circle-outline" label="Parking" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <LinkBtn icon="newspaper-outline" label="Nieuws" n={newsN} onPress={() => router.push('/news')} />
             <LinkBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
           </View>
 
@@ -128,11 +130,8 @@ export default function Home() {
           )}
 
           <View style={st.feedHead}>
-            <Text style={[T.h2, { flex: 1 }]}>Jouw feed</Text>
-            <Pressable onPress={() => router.push('/feed')} hitSlop={8} style={({ pressed }) => [st.tune, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Feed aanpassen">
-              <Icon name="options-outline" size={18} color={C.accentText} />
-              <Text style={[T.smallM, { color: C.accentText }]}>Aanpassen</Text>
-            </Pressable>
+            <Text style={T.h2}>Jouw feed</Text>
+            <Text style={T.meta}>Tik aan wat je wilt zien</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, marginTop: -8 }}>
             {FEED_KINDS.map((f) => {
@@ -154,17 +153,23 @@ export default function Home() {
 }
 
 /** Kleine knop naar een ander deel van de app. */
-function LinkBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function LinkBtn({ icon, label, onPress, n }: { icon: IconName; label: string; onPress: () => void; n?: number }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.link, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
+    <Pressable onPress={onPress} style={({ pressed }) => [st.link, pressed && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} ongelezen` : label}>
       <Icon name={icon} size={18} color={C.accentText} />
       <Text style={T.smallM} numberOfLines={1}>{label}</Text>
+      {!!n && (
+        <View style={st.count}>
+          <Text style={st.countT}>{n > 9 ? '9+' : n}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 function FeedItem({ item }: { item: Item }) {
   const { nameOf } = useAuth();
+  const unread = useNewsUnread();
   const { byId } = useParkings();
 
   if (item.k === 'post') return <PostCard p={item.p} />;
@@ -177,7 +182,7 @@ function FeedItem({ item }: { item: Item }) {
       <Pressable onPress={() => router.push(`/news/${n.id}`)} style={({ pressed }) => [st.card, photo && { padding: 0, overflow: 'hidden' }, pressed && { opacity: 0.92 }]} accessibilityRole="button">
         {photo && <Image source={{ uri: photo }} style={st.cover} contentFit="cover" transition={150} />}
         <View style={{ gap: 10, padding: photo ? 18 : 0, paddingTop: photo ? 14 : 0 }}>
-          <SoftTag icon="newspaper-outline" text={['Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} tint={TINT.sky} />
+          <SoftTag icon="newspaper-outline" text={[unread(n) ? 'Nieuw' : 'Nieuws', n.sourceName || hostOf(n.source)].filter(Boolean).join(' · ')} tint={unread(n) ? { bg: C.accentSoft, fg: C.accentText } : TINT.sky} />
           <Text style={st.title} numberOfLines={3}>{n.title}</Text>
           {!!text && <Text style={T.small} numberOfLines={2}>{text}</Text>}
           <Text style={T.meta}>{[ago(n.createdAt), n.commentCount ? (n.commentCount === 1 ? '1 reactie' : `${n.commentCount} reacties`) : ''].filter(Boolean).join(' · ')}</Text>
@@ -243,8 +248,9 @@ const st = StyleSheet.create({
   askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   links: { flexDirection: 'row', gap: 8 },
   link: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, backgroundColor: C.card, ...hair },
-  feedHead: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  tune: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
+  feedHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 },
+  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  countT: { fontFamily: FONT.sb, fontSize: 11, lineHeight: 14, color: C.white, fontVariant: ['tabular-nums'] },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },

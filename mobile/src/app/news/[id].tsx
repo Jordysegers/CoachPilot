@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ActionSheetIOS, Alert, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
 import { Avatar, Button, Empty, Icon } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, updateDoc, useCollection, useDoc } from '../../lib/db';
+import { markNewsRead } from '../../lib/seen';
 import { notify, type Mention } from '../../lib/notify';
 import { RichText } from '../../components/RichText';
 import { ago, hostOf, htmlToText, plural, textToHtml, type News, type Reply } from '../../lib/domain';
@@ -19,6 +21,9 @@ export default function NewsItem() {
   const { blocked } = useBlocks();
   const menu = useContentMenu();
   const { doc: n, loading } = useDoc<News>('news/' + id);
+  useEffect(() => {
+    if (id) markNewsRead(String(id));
+  }, [id]);
   const { docs: comments } = useCollection<Reply>(`news/${id}/comments`, { orderBy: 'createdAt', dir: 'asc' });
 
   if (!n) return <Empty loading={loading} icon="newspaper-outline" text="Dit bericht bestaat niet meer" />;

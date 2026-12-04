@@ -6,14 +6,14 @@ import { ActionSheetIOS, Alert, FlatList, KeyboardAvoidingView, Platform, Pressa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Composer } from '../../components/Composer';
 import { Photos, RichText } from '../../components/RichText';
-import { Avatar, Button, Empty, Icon, Pill, PSign, Tag } from '../../components/ui';
+import { Avatar, Button, Empty, Icon, PSign, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { addDoc, deleteDoc, updateDoc, useCollection, useDoc, type WithId } from '../../lib/db';
 import { ago, htmlToText, plural, textToHtml, type Post, type Reply } from '../../lib/domain';
 import { useCats } from '../../lib/cats';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { notify } from '../../lib/notify';
-import { C, R, shadowSm, T } from '../../lib/theme';
+import { C, FONT, R, shadowSm, T } from '../../lib/theme';
 
 type P = Post & { locked?: boolean; bestReply?: string | null; editedAt?: number };
 type Rp = WithId<Reply & { editedAt?: number }>;
@@ -30,32 +30,27 @@ export default function Thread() {
   const [replyTo, setReplyTo] = useState<Rp | null>(null);
 
   const vis = useMemo(() => (replies as Rp[]).filter((r) => !r.deleted && !blocked.has(r.author)), [replies, blocked]);
-  // Reacties met hun antwoorden eronder (parent = id van de bovenliggende reactie).
-  const ordered = useMemo(() => {
+  // Gesprekken: een reactie met de antwoorden erop. Het gekozen goede antwoord staat bovenaan.
+  const threads = useMemo(() => {
     const ids = new Set(vis.map((r) => r.id));
     const tops = vis.filter((r) => !r.parent || !ids.has(r.parent));
-    const out: { r: Rp; child: boolean }[] = [];
-    // Het gekozen goede antwoord (met zijn reacties) staat bovenaan.
     const good = tops.findIndex((t) => t.id === p?.bestReply);
     if (good > 0) tops.unshift(...tops.splice(good, 1));
-    tops.forEach((t) => {
-      out.push({ r: t, child: false });
-      vis.filter((r) => r.parent === t.id).forEach((c) => out.push({ r: c, child: true }));
-    });
-    return out;
+    return tops.map((t) => ({ r: t, kids: vis.filter((r) => r.parent === t.id) }));
   }, [vis, p?.bestReply]);
 
   if (!p) return <Empty loading={loading} text="Deze vraag bestaat niet meer" icon="chatbubble-outline" />;
   const post = p;
   const cat = catOf(post.cat);
+  const tip = post.type === 'tip';
   const liked = !!uid && (post.likes || []).includes(uid);
   const best =
     (post.bestReply && vis.find((r) => r.id === post.bestReply)) ||
     vis.reduce<Rp | null>((m, r) => ((r.likes || []).length > (m?.likes || []).length ? r : m), null);
-  const bestId = best && (post.bestReply === best.id || (best.likes || []).length >= 2) ? best.id : null;
-  const goodId = post.bestReply && vis.some((r) => r.id === post.bestReply) ? post.bestReply : null;
+  const bestId = !tip && best && (post.bestReply === best.id || (best.likes || []).length >= 2) ? best.id : null;
+  const goodId = !tip && post.bestReply && vis.some((r) => r.id === post.bestReply) ? post.bestReply : null;
   const canEdit = (author: string) => !!uid && (uid === author || isMod);
-  const canBest = !post.locked && !!uid && (isMod || post.author === uid);
+  const canBest = !tip && !post.locked && !!uid && (isMod || post.author === uid);
 
   async function toggleLike(path: string, item: { likes?: string[]; author: string }, replyId: string | null) {
     if (!uid) return router.push('/login');
@@ -178,24 +173,73 @@ export default function Thread() {
 
   const n = vis.length;
 
+  function renderReply(r: Rp, child: boolean, isGood: boolean) {
+    const on = !!uid && (r.likes || []).includes(uid);
+    const isBest = !isGood && !goodId && r.id === bestId;
+    const size = child ? 28 : 36;
+    return (
+      <View style={st.reply}>
+        <Pressable onPress={() => router.push(`/user/${r.author}`)} accessibilityRole="link" accessibilityLabel={nameOf(r.author)}>
+          <Avatar id={r.author} size={size} />
+        </Pressable>
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={st.row}>
+            <Text style={[T.smallM, { color: C.ink, flexShrink: 1 }]} numberOfLines={1}>{nameOf(r.author)}</Text>
+            {isModId(r.author) && <Tag text="Beheerder" tone="accent" />}
+            <Text style={[T.meta, { marginLeft: 'auto' }]}>{ago(r.createdAt)}</Text>
+          </View>
+          {isBest && (
+            <View style={st.row}>
+              <Icon name="thumbs-up" size={12} color={C.accentText} />
+              <Text style={[T.label, { color: C.accentText }]}>Meest nuttig</Text>
+            </View>
+          )}
+          {child && !!r.replyTo && r.replyTo !== r.author && <Text style={T.meta}>Antwoord aan {nameOf(r.replyTo)}</Text>}
+          <RichText text={r.text || htmlToText(r.textHtml)} mentions={r.mentions} />
+          <Photos urls={r.photos} />
+          {!!r.editedAt && <Text style={T.meta}>Bewerkt</Text>}
+          <View style={[st.row, { gap: 4, marginLeft: -8 }]}>
+            <Act icon={on ? 'thumbs-up' : 'thumbs-up-outline'} label={r.likes?.length ? String(r.likes.length) : ''} on={on} onPress={() => toggleLike(`posts/${post.id}/replies/${r.id}`, r, r.id)} a11y="Markeer als nuttig" />
+            {!post.locked && !!uid && <Act icon="arrow-undo-outline" label="Antwoord" onPress={() => setReplyTo(r)} />}
+            {canBest && !child && r.author !== post.author && (
+              <Act
+                icon={isGood ? 'checkmark-circle' : 'checkmark-circle-outline'}
+                label={isGood ? 'Gekozen' : 'Goed antwoord?'}
+                gold={isGood}
+                onPress={() => setPost({ bestReply: isGood ? null : r.id })}
+                a11y={isGood ? 'Goed antwoord, tik om terug te draaien' : 'Markeer als goed antwoord'}
+              />
+            )}
+            <Pressable hitSlop={12} style={st.more} accessibilityLabel="Meer opties" onPress={() => replyMenu(r)}>
+              <Icon name="ellipsis-horizontal" size={18} />
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
       <Stack.Screen options={{ title: cat.t }} />
       <FlatList
-        contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 24 }}
-        data={ordered}
+        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 24 }}
+        data={threads}
         keyExtractor={(x) => x.r.id}
         keyboardDismissMode="interactive"
         ListHeaderComponent={
-          <View style={{ gap: 16, marginBottom: 8 }}>
+          <View style={{ gap: 20, marginBottom: 4 }}>
             <View style={st.post}>
-              <View style={st.row}>
-                {post.pinned && <Tag text="Vastgezet" />}
-                {post.locked && <Tag text="Gesloten" tone="danger" />}
-              </View>
-              <Text style={T.h2}>{post.title}</Text>
+              {(tip || post.pinned || post.locked) && (
+                <View style={st.row}>
+                  {tip && <Tag text="Melding" tone="accent" />}
+                  {post.pinned && <Tag text="Vastgezet" />}
+                  {post.locked && <Tag text="Gesloten" tone="danger" />}
+                </View>
+              )}
+              <Text style={st.title}>{post.title}</Text>
               <Author id={post.author} at={post.createdAt} size={28} mod={isModId(post.author)} />
-              <RichText text={post.body || htmlToText(post.bodyHtml)} mentions={post.mentions} />
+              {!!(post.body || post.bodyHtml) && <RichText text={post.body || htmlToText(post.bodyHtml)} mentions={post.mentions} />}
               <Photos urls={post.photos} big />
               {!!post.editedAt && <Text style={T.meta}>Bewerkt {ago(post.editedAt)}</Text>}
               {post.place?.id && (
@@ -205,80 +249,44 @@ export default function Thread() {
                   <Icon name="chevron-forward" size={16} />
                 </Pressable>
               )}
-              <View style={st.row}>
-                <Pill
-                  icon={liked ? 'thumbs-up' : 'thumbs-up-outline'}
-                  label={`${post.likes?.length || 0} nuttig`}
-                  on={liked}
-                  onPress={() => toggleLike('posts/' + post.id, post, null)}
-                  a11y="Markeer als nuttig"
-                />
-                <Pressable hitSlop={12} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Meer opties" onPress={postMenu}>
+              <View style={[st.row, st.postFoot]}>
+                <Act icon={liked ? 'thumbs-up' : 'thumbs-up-outline'} label={post.likes?.length ? `${post.likes.length} nuttig` : 'Nuttig'} on={liked} onPress={() => toggleLike('posts/' + post.id, post, null)} a11y="Markeer als nuttig" />
+                <Pressable hitSlop={12} style={st.more} accessibilityLabel="Meer opties" onPress={postMenu}>
                   <Icon name="ellipsis-horizontal" size={20} />
                 </Pressable>
               </View>
             </View>
-            <Text style={T.h3}>{n ? plural(n, 'reactie', 'reacties') : 'Nog geen reacties'}</Text>
+            {n > 0 && <Text style={st.count}>{plural(n, 'reactie', 'reacties')}</Text>}
           </View>
         }
-        renderItem={({ item: { r, child } }) => {
-          const on = !!uid && (r.likes || []).includes(uid);
+        renderItem={({ item: { r, kids } }) => {
           const isGood = r.id === goodId;
-          const isBest = !isGood && !goodId && r.id === bestId;
           return (
-            <View style={[st.reply, child && { marginLeft: 24 }, isGood && st.good]}>
+            <View style={[st.thread, isGood && st.good]}>
               {isGood && (
-                <View style={st.row}>
-                  <Icon name="checkmark-circle" size={16} color={C.gold} />
-                  <Text style={[T.label, { color: C.gold }]}>Goed antwoord · gekozen door {post.author === uid ? 'jou' : nameOf(post.author)}</Text>
+                <View style={[st.row, { marginBottom: 12 }]}>
+                  <Icon name="checkmark-circle" size={18} color={C.gold} />
+                  <Text style={[T.smallM, { color: '#8A5E05', flex: 1 }]}>Goed antwoord · gekozen door {post.author === uid ? 'jou' : nameOf(post.author)}</Text>
                 </View>
               )}
-              {isBest && (
-                <View style={st.row}>
-                  <Icon name="thumbs-up" size={14} color={C.ink2} />
-                  <Text style={T.label}>Meest nuttig</Text>
+              {renderReply(r, false, isGood)}
+              {kids.map((c) => (
+                <View key={c.id} style={st.kid}>
+                  {renderReply(c, true, false)}
                 </View>
-              )}
-              <Author id={r.author} at={r.createdAt} size={24} mod={isModId(r.author)} to={child && r.replyTo ? nameOf(r.replyTo) : undefined} />
-              <RichText text={r.text || htmlToText(r.textHtml)} mentions={r.mentions} />
-              <Photos urls={r.photos} />
-              {!!r.editedAt && <Text style={T.meta}>Bewerkt</Text>}
-              <View style={st.row}>
-                <Pill
-                  icon={on ? 'thumbs-up' : 'thumbs-up-outline'}
-                  label={String(r.likes?.length || 0)}
-                  on={on}
-                  onPress={() => toggleLike(`posts/${post.id}/replies/${r.id}`, r, r.id)}
-                  a11y="Markeer als nuttig"
-                />
-                {canBest && !child && r.author !== post.author && (
-                  <Pressable
-                    onPress={() => setPost({ bestReply: isGood ? null : r.id })}
-                    hitSlop={8}
-                    style={[st.goodBtn, isGood && { backgroundColor: C.goldSoft }]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isGood }}
-                    accessibilityLabel={isGood ? 'Goed antwoord, tik om terug te draaien' : 'Markeer als goed antwoord'}
-                  >
-                    <Icon name={isGood ? 'checkmark-circle' : 'checkmark-circle-outline'} size={16} color={isGood ? C.gold : C.ink2} />
-                    <Text style={[T.smallM, { color: isGood ? C.gold : C.ink2 }]}>{isGood ? 'Goed antwoord' : 'Goed antwoord?'}</Text>
-                  </Pressable>
-                )}
-                {!post.locked && !!uid && (
-                  <Pressable onPress={() => setReplyTo(r)} hitSlop={8} style={st.textBtn} accessibilityRole="button">
-                    <Text style={[T.smallM, { color: C.ink2 }]}>Antwoorden</Text>
-                  </Pressable>
-                )}
-                <Pressable hitSlop={12} style={{ marginLeft: 'auto', padding: 4 }} accessibilityLabel="Meer opties" onPress={() => replyMenu(r)}>
-                  <Icon name="ellipsis-horizontal" size={20} />
-                </Pressable>
-              </View>
+              ))}
             </View>
           );
         }}
         ListEmptyComponent={
           post.locked ? undefined : (
-            <Text style={T.small}>{post.author === uid ? 'Nog geen reacties. Collega’s krijgen je vraag te zien in Community.' : 'Weet jij het antwoord? Help je collega als eerste.'}</Text>
+            <Text style={[T.small, { textAlign: 'center', paddingVertical: 12 }]}>
+              {tip
+                ? 'Nog geen reacties. Weet je er meer van? Vul het aan.'
+                : post.author === uid
+                  ? 'Nog geen reacties. Collega’s zien je vraag bij Vragen.'
+                  : 'Weet jij het antwoord? Help je collega als eerste.'}
+            </Text>
           )
         }
       />
@@ -289,7 +297,7 @@ export default function Thread() {
         </View>
       ) : uid ? (
         <Composer
-          placeholder={replyTo ? 'Schrijf je antwoord' : 'Schrijf een reactie. Typ @ om iemand te noemen'}
+          placeholder={replyTo ? 'Schrijf je antwoord' : tip ? 'Reageer of vul aan' : 'Schrijf een antwoord. Typ @ om iemand te noemen'}
           onSend={reply}
           bottomInset={insets.bottom}
           photos
@@ -304,6 +312,17 @@ export default function Thread() {
         </View>
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+/** Kleine actieknop onder een bericht: icoon met tekst, zonder vlak. */
+function Act({ icon, label, on, gold, onPress, a11y }: { icon: any; label: string; on?: boolean; gold?: boolean; onPress: () => void; a11y?: string }) {
+  const color = gold ? C.gold : on ? C.accentText : C.ink2;
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [st.act, (on || gold) && { backgroundColor: gold ? C.goldSoft : C.accentSoft }, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: !!(on || gold) }}>
+      <Icon name={icon} size={16} color={color} />
+      {!!label && <Text style={[T.smallM, { color, fontVariant: ['tabular-nums'] }]}>{label}</Text>}
+    </Pressable>
   );
 }
 
@@ -338,13 +357,17 @@ function sheet(opts: { label: string; run: () => void; destructive?: boolean }[]
 }
 
 const st = StyleSheet.create({
-  post: { backgroundColor: C.card, borderRadius: R.card, padding: 16, gap: 12, ...shadowSm },
+  post: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, gap: 14, ...shadowSm },
+  title: { fontFamily: FONT.sb, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: C.ink },
+  postFoot: { marginTop: 2, marginLeft: -8 },
+  count: { fontFamily: FONT.sb, fontSize: 15, lineHeight: 20, color: C.ink2, marginLeft: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, height: 44 },
-  reply: { backgroundColor: C.card, borderRadius: R.card, padding: 12, gap: 8 },
-  best: { borderWidth: 1, borderColor: C.accent },
-  good: { borderWidth: 1.5, borderColor: '#E8B53A', backgroundColor: C.goldSoft },
-  goodBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 10, borderRadius: 16 },
-  textBtn: { height: 32, justifyContent: 'center', paddingHorizontal: 8 },
+  thread: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 16, paddingBottom: 10, gap: 12, ...shadowSm },
+  good: { borderWidth: 1.5, borderColor: '#E8B53A', backgroundColor: '#FFFBF0' },
+  reply: { flexDirection: 'row', gap: 12 },
+  kid: { marginLeft: 48, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  act: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 8, borderRadius: 16 },
+  more: { marginLeft: 'auto', width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   locked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, backgroundColor: C.card },
 });

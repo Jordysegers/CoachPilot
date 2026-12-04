@@ -26,14 +26,15 @@ export default function Community() {
   const { blocked } = useBlocks();
   const [cat, setCat] = useState<string | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [tips, setTips] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 300 });
 
   const live = useMemo(() => docs.filter((p) => !p.deleted && !blocked.has(p.author)), [docs, blocked]);
   const list = useMemo(() => {
-    const l = docs.filter((p) => !p.deleted && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || !(p.replyCount || 0)));
+    const l = docs.filter((p) => !p.deleted && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || (!(p.replyCount || 0) && p.type !== 'tip')) && (!tips || p.type === 'tip'));
     return [...l.filter((p) => p.pinned), ...l.filter((p) => !p.pinned)];
-  }, [docs, cat, onlyOpen, blocked]);
+  }, [docs, cat, onlyOpen, tips, blocked]);
 
   async function refresh() {
     setRefreshing(true);
@@ -55,7 +56,7 @@ export default function Community() {
         <View style={{ gap: 16, marginBottom: 4 }}>
           <Hero
             title="Vragen"
-            sub={loading ? undefined : `${live.length} vragen · ${live.filter((p) => !(p.replyCount || 0)).length} wachten op een antwoord`}
+            sub={loading ? undefined : `${live.filter((p) => p.type !== 'tip').length} vragen · ${live.filter((p) => p.type !== 'tip' && !(p.replyCount || 0)).length} wachten op een antwoord`}
             right={
               <>
                 <HeroBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
@@ -68,15 +69,16 @@ export default function Community() {
           </Hero>
           <Pressable onPress={ask} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
             <Avatar id={uid} size={32} />
-            <Text style={[T.bodyM, { flex: 1 }]} numberOfLines={1}>{uid ? 'Stel een vraag aan collega’s' : 'Log in om een vraag te stellen'}</Text>
+            <Text style={[T.bodyM, { flex: 1 }]} numberOfLines={1}>{uid ? 'Stel een vraag of meld iets' : 'Log in om mee te doen'}</Text>
             <View style={st.askBtn}>
               <Icon name="add" size={22} color={C.white} />
             </View>
           </Pressable>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -16 }}>
             <View style={{ width: 8 }} />
-            <Chip tone="comm" label="Alles" on={!cat && !onlyOpen} onPress={() => { setCat(null); setOnlyOpen(false); }} />
-            <Chip tone="comm" label="Zonder antwoord" on={onlyOpen} onPress={() => setOnlyOpen(!onlyOpen)} />
+            <Chip tone="comm" label="Alles" on={!cat && !onlyOpen && !tips} onPress={() => { setCat(null); setOnlyOpen(false); setTips(false); }} />
+            <Chip tone="comm" label="Zonder antwoord" on={onlyOpen} onPress={() => { setOnlyOpen(!onlyOpen); setTips(false); }} />
+            <Chip tone="comm" label="Meldingen" icon="megaphone-outline" on={tips} onPress={() => { setTips(!tips); setOnlyOpen(false); }} />
             {cats.map((c) => (
               <Chip tone="comm" key={c.id} label={c.t} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
             ))}
@@ -95,7 +97,7 @@ export default function Community() {
         <Empty
           loading={loading}
           icon="chatbubbles-outline"
-          text={cat || onlyOpen ? 'Geen vragen in deze selectie' : 'Nog geen vragen. Stel als eerste een vraag aan collega’s.'}
+          text={tips ? 'Nog geen meldingen. Weet je iets wat collega’s moeten weten? Meld het.' : cat || onlyOpen ? 'Geen vragen in deze selectie' : 'Nog geen vragen. Stel als eerste een vraag aan collega’s.'}
         />
       }
     />

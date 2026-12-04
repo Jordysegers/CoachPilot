@@ -32,3 +32,44 @@ export function useHangoutSeen() {
   }, []);
   return v;
 }
+
+// Nieuws: welke berichten je al opende. Alles van vóór je eerste keer telt als gelezen (op 3 dagen na).
+const NKEY = 'cp-news-read';
+let news: { since: number; read: string[] } | null = null;
+const nsubs = new Set<(v: typeof news) => void>();
+AsyncStorage.getItem(NKEY)
+  .then((v) => {
+    const p = v ? JSON.parse(v) : null;
+    news = p && typeof p.since === 'number' ? { since: p.since, read: Array.isArray(p.read) ? p.read : [] } : { since: Date.now() - 3 * 864e5, read: [] };
+    if (!p) AsyncStorage.setItem(NKEY, JSON.stringify(news)).catch(() => {});
+    nsubs.forEach((f) => f(news));
+  })
+  .catch(() => {
+    news = { since: Date.now(), read: [] };
+    nsubs.forEach((f) => f(news));
+  });
+
+export function markNewsRead(id: string) {
+  if (!news || news.read.includes(id)) return;
+  news = { since: news.since, read: [...news.read, id].slice(-300) };
+  nsubs.forEach((f) => f(news));
+  AsyncStorage.setItem(NKEY, JSON.stringify(news)).catch(() => {});
+}
+
+/** Alles als gelezen markeren. */
+export function markAllNewsRead() {
+  news = { since: Date.now(), read: [] };
+  nsubs.forEach((f) => f(news));
+  AsyncStorage.setItem(NKEY, JSON.stringify(news)).catch(() => {});
+}
+
+/** Functie die zegt of een nieuwsbericht nog ongelezen is. */
+export function useNewsUnread() {
+  const [v, setV] = useState(news);
+  useEffect(() => {
+    nsubs.add(setV);
+    setV(news);
+    return () => void nsubs.delete(setV);
+  }, []);
+  return (n: { id: string; createdAt: number }) => !!v && n.createdAt > v.since && !v.read.includes(n.id);
+}
