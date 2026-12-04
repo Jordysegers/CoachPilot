@@ -185,7 +185,6 @@ const st = StyleSheet.create({
   segOn: { backgroundColor: C.white, shadowColor: '#1B2340', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   hb: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  head: { paddingHorizontal: 16, paddingBottom: 20, gap: 4, backgroundColor: TONE.hang, borderBottomLeftRadius: R.sheet, borderBottomRightRadius: R.sheet, borderCurve: 'continuous', experimental_backgroundImage: 'linear-gradient(160deg, #2A7BE0 0%, #1C68C8 55%, #1A57B0 100%)' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubble: { maxWidth: '78%', backgroundColor: C.card, borderRadius: 20, borderBottomLeftRadius: 6, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
   mine: { backgroundColor: TONE.hang, borderColor: TONE.hang, borderBottomLeftRadius: 20, borderBottomRightRadius: 6 },

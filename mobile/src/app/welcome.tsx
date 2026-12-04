@@ -72,25 +72,25 @@ export default function Welcome() {
         ))}
       </View>
       <Pressable onPress={next} style={({ pressed }) => [st.btn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-        <Text style={[T.bodyM, { color: '#2440B4', fontFamily: FONT.sb }]}>{last ? 'Aan de slag' : 'Volgende'}</Text>
+        <Text style={[T.bodyM, { color: C.white, fontFamily: FONT.sb }]}>{last ? 'Aan de slag' : 'Volgende'}</Text>
       </Pressable>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: '#3550E6', experimental_backgroundImage: 'linear-gradient(165deg, #5A75FF 0%, #3550E6 50%, #2440B4 100%)', overflow: 'hidden' },
-  glow: { position: 'absolute', top: -160, right: -140, width: 420, height: 420, borderRadius: 210, backgroundColor: 'rgba(255,255,255,0.08)' },
+  wrap: { flex: 1, backgroundColor: '#2B2724', overflow: 'hidden' },
+  glow: { position: 'absolute', top: -160, right: -140, width: 420, height: 420, borderRadius: 210, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, height: 48 },
   page: { paddingHorizontal: 28, justifyContent: 'center', gap: 12 },
   art: { alignSelf: 'center', width: 200, height: 200, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   ring: { position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
-  disc: { width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  disc: { width: 140, height: 140, borderRadius: 70, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   step: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.75)' },
   title: { fontFamily: FONT.sb, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: C.white },
   text: { fontFamily: FONT.r, fontSize: 17, lineHeight: 26, color: 'rgba(255,255,255,0.88)' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
-  dotOn: { width: 24, backgroundColor: C.white },
-  btn: { marginHorizontal: 20, height: 56, borderRadius: 28, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { width: 24, backgroundColor: C.accent },
+  btn: { marginHorizontal: 20, height: 56, borderRadius: 28, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
 });

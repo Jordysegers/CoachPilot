@@ -5,7 +5,6 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { PostCard } from '../../components/PostCard';
-import { ProCard } from '../../components/ProCard';
 import { useSettings } from '../../lib/settings';
 import { Avatar, Chip, Empty, ErrorText, Icon } from '../../components/ui';
 import { Hero, HeroBtn, HeroSearch } from '../../components/Hero';
@@ -86,7 +85,6 @@ export default function Community() {
       renderItem={({ item, index }) => (
         <>
           <PostCard p={item} />
-          {index === 2 && <ProCard compact />}
           {(index + 1) % every === 0 && index < list.length - 1 && <AdSlot slot={cat ? 'categorie' : 'community'} idx={(index + 1) / every} />}
         </>
       )}

@@ -11,9 +11,10 @@ export const C = {
   ink2: '#4B5262', // secundaire tekst
   muted: '#6B7183', // meta, iconen
   line: 'rgba(20,22,31,0.08)', // haarlijn
-  accent: '#3D5AFE', // merkblauw: P-bord, primaire knop, selectie
-  accentText: '#2E47D6', // merkblauw als tekst op licht (contrast ≥ 4.5)
-  accentSoft: '#ECEFFF',
+  accent: '#BF5521', // merkkleur: gedempt oranje, voor de primaire actie en selectie (wit erop ≥ 4.5)
+  sign: '#3D5AFE', // blauw van het P-bord (verkeersbord), alleen voor parkings
+  accentText: '#A84A18', // oranje als tekst op licht (contrast ≥ 4.5)
+  accentSoft: '#FBEDE4',
   select: '#FFC83D', // geel: alleen de geselecteerde parking op de kaart
   danger: '#DC2626',
   dangerSoft: '#FDECEC',
@@ -29,11 +30,11 @@ export const C = {
  */
 export const TONE = {
   park: '#3D5AFE', // kaart: het P-bord
-  comm: '#2547C9', // community: koningsblauw
+  comm: '#BF5521', // community: merkoranje
   news: '#13265C', // nieuws: nachtblauw
-  hang: '#1C68C8', // hangout: helder wegwijzerblauw
-  acc: '#2C3B66', // account: leiblauw
-  mod: '#38446B', // beheer: staalblauw
+  hang: '#BF5521', // chat: merkoranje (eigen berichten)
+  acc: '#3A3633', // account: warm antraciet (standaardbanner)
+  mod: '#3A3633', // beheer: warm antraciet
 };
 export type Tone = keyof typeof TONE;
 

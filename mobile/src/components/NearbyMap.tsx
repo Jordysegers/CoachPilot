@@ -7,7 +7,7 @@ import MapView, { Marker } from 'react-native-maps';
 import { isStop, km, type Parking } from '../lib/domain';
 import { useParkings } from '../lib/parkings';
 import { C, R, shadowCard, T } from '../lib/theme';
-import { Icon, PSign } from './ui';
+import { Glass, Icon, PSign } from './ui';
 
 type Pt = { lat: number; lon: number };
 const NL = { latitude: 52.15, longitude: 5.3, latitudeDelta: 2.6, longitudeDelta: 2.6 };
@@ -66,24 +66,21 @@ export function NearbyMap() {
           ))}
         </MapView>
       </View>
-      <View style={st.bar}>
-        <PSign size={28} />
-        <View style={{ flex: 1 }}>
-          <Text style={T.bodyM} numberOfLines={1}>{label}</Text>
-          <Text style={T.meta} numberOfLines={1}>{me ? 'Op basis van je laatste locatie' : 'Door chauffeurs bijgehouden, in heel Europa'}</Text>
-        </View>
+      <Glass style={st.bar}>
+        <PSign size={24} />
+        <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{label}</Text>
         <View style={st.open}>
           <Text style={[T.smallM, { color: C.accentText }]}>Kaart</Text>
           <Icon name="chevron-forward" size={16} color={C.accentText} />
         </View>
-      </View>
+      </Glass>
     </Pressable>
   );
 }
 
 const st = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.08)', ...shadowCard },
-  map: { height: 176, backgroundColor: '#DCE3EA' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  map: { height: 132, backgroundColor: '#DCE3EA' },
+  bar: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 20, paddingLeft: 8, paddingRight: 12 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 2 },
 });

@@ -8,7 +8,7 @@ import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
 import { Hero, HeroSearch } from '../../components/Hero';
 import { NearbyMap } from '../../components/NearbyMap';
-import { ProCard } from '../../components/ProCard';
+import { ProPill } from '../../components/ProPill';
 import { PostCard } from '../../components/PostCard';
 import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -19,7 +19,6 @@ import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
 import { FEED_KINDS, toggleKind, useFeedPrefs, type FeedKind } from '../../lib/feed';
-import { useWiki } from '../../lib/wiki';
 import { C, FONT, R, shadowCard, T, tabPad, TINT, TONE } from '../../lib/theme';
 
 type Item =
@@ -35,7 +34,6 @@ export default function Home() {
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const { recentClosures, recentReviews } = useParkings();
-  const { articles } = useWiki();
   const prefs = useFeedPrefs();
   const posts = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 60 });
   const news = useCollection<News>('news', { orderBy: 'createdAt', dir: 'desc', limit: 20 });
@@ -61,7 +59,6 @@ export default function Home() {
   const fresh = seen === null ? [] : hang.filter((m) => !m.deleted && m.author !== uid && !blocked.has(m.author) && m.createdAt > Math.max(seen, mineLast));
   const live = fresh[0];
   const loading = posts.loading || news.loading;
-  const lastNews = news.docs.find((n) => !n.deleted);
 
   async function refresh() {
     setRefreshing(true);
@@ -78,7 +75,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Hero kicker={today()} title="Coachpilot" lead={<PSign size={40} />} right={<Bell />}>
+          <Hero kicker={today()} title="Coachpilot" lead={<PSign size={40} />} right={<><ProPill /><Bell /></>}>
             <HeroSearch label="Zoek in vragen, naslag en parkings" onPress={() => router.push('/search')} />
           </Hero>
 
@@ -96,12 +93,10 @@ export default function Home() {
           <NearbyMap />
 
           <View style={st.links}>
-            <LinkRow icon="add-circle-outline" label="Parking doorgeven" sub="Nieuwe plek, wijziging of sluiting" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <LinkRow icon="newspaper-outline" label="Nieuws" sub={lastNews ? 'Laatste ' + ago(lastNews.createdAt) : 'Uit de branche'} onPress={() => router.push('/news')} sep />
-            <LinkRow icon="book-outline" label="Naslag" sub={`${articles.length} artikelen over regels en onderweg`} onPress={() => router.push('/wiki')} sep />
+            <LinkBtn icon="add-circle-outline" label="Doorgeven" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
+            <LinkBtn icon="newspaper-outline" label="Nieuws" onPress={() => router.push('/news')} />
+            <LinkBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
           </View>
-
-          <ProCard />
 
           {live && (
             <View style={st.live}>
@@ -155,18 +150,12 @@ export default function Home() {
   );
 }
 
-/** Rustige rij naar een ander deel van de app. */
-function LinkRow({ icon, label, sub, onPress, sep }: { icon: IconName; label: string; sub: string; onPress: () => void; sep?: boolean }) {
+/** Kleine knop naar een ander deel van de app. */
+function LinkBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.link, sep && st.linkSep, pressed && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel={`${label}, ${sub}`}>
-      <View style={st.linkIc}>
-        <Icon name={icon} size={20} color={C.ink2} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={T.bodyM}>{label}</Text>
-        <Text style={T.meta} numberOfLines={1}>{sub}</Text>
-      </View>
-      <Icon name="chevron-forward" size={16} />
+    <Pressable onPress={onPress} style={({ pressed }) => [st.link, pressed && { backgroundColor: C.raised }]} accessibilityRole="button">
+      <Icon name={icon} size={18} color={C.accentText} />
+      <Text style={T.smallM} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -249,10 +238,8 @@ function today() {
 const st = StyleSheet.create({
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 14, paddingRight: 10, height: 68, ...hair },
   askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
-  links: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', ...hair },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 64 },
-  linkSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  linkIc: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  links: { flexDirection: 'row', gap: 8 },
+  link: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, backgroundColor: C.card, ...hair },
   feedHead: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   tune: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
