@@ -407,7 +407,6 @@ function Cos() {
   const { profiles } = useAuth();
   const [q, setQ] = useState('');
   const { busy, run } = useRun();
-  const managed = useMemo(() => new Set(docs.map((d) => ckey(d.name))), [docs]);
   const shown = names.filter((n) => !q.trim() || matches(n + ' ' + (get(n)?.city || ''), q.trim()));
   const loose = [...new Set(Object.values(profiles).map((p) => (p.company || '').trim()).filter(Boolean))].filter((n) => !get(n) || get(n)!.deleted);
 
@@ -451,7 +450,7 @@ function Cos() {
               <View style={{ flex: 1 }}>
                 <Text style={T.bodyM} numberOfLines={1}>{n}</Text>
                 <Text style={T.meta} numberOfLines={1}>
-                  {[co?.city, m ? plural(m, 'collega', 'collega’s') : null, managed.has(ckey(n)) ? 'aangepast' : co?.source].filter(Boolean).join(' · ')}
+                  {[co?.city, m ? plural(m, 'collega', 'collega’s') : null].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Icon name="create-outline" size={16} />
