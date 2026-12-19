@@ -13,6 +13,7 @@ import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../../lib/bus';
 import { fmtLimit, inPolygon, LIMIT_NL, limitHits, loadLimits, loadZones, useNdw, zoneEnds, zoneFuture, zoneOk, type LatLng, type Zone } from '../../lib/ndw';
 import { fmtDur, incidents as loadIncidents, INCIDENT, reach as loadReach, searchPlaces, type Incident, type Place } from '../../lib/tomtom';
 import { useRecent } from '../../lib/recent';
+import { accessText, openText, TOILET_CREDIT, toiletsIn, walkUrl, type Toilet } from '../../lib/toilets';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
@@ -51,6 +52,9 @@ export default function MapScreen() {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeOpen, setPlaceOpen] = useState(false);
   const recent = useRecent();
+  const [wcOn, setWcOn] = useState(false);
+  const [wcs, setWcs] = useState<Toilet[]>([]);
+  const [selWc, setSelWc] = useState<Toilet | null>(null);
   const zones = useNdw(zonesOn, loadZones);
   // Een tik op een zone kan ook als tik op de kaart doorkomen; die negeren we even.
   const overlayTap = useRef(0);
@@ -99,6 +103,25 @@ export default function MapScreen() {
       clearTimeout(t);
     };
   }, [traffic, tomtomKey, region]);
+
+  // Openbare toiletten in beeld (wcway staat maximaal 0,2 graad per kant toe).
+  useEffect(() => {
+    if (!wcOn || region.latitudeDelta > 0.2) {
+      setWcs([]);
+      return;
+    }
+    let live = true;
+    const t = setTimeout(() => {
+      const h = Math.min(0.1, region.latitudeDelta / 2), w = Math.min(0.1, region.longitudeDelta / 2);
+      toiletsIn(region.latitude - h, region.longitude - w, region.latitude + h, region.longitude + w)
+        .then((list) => live && setWcs(list))
+        .catch(() => {});
+    }, 600);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [wcOn, region]);
 
   async function startReach(min: number) {
     setAskReach(false);
@@ -173,6 +196,7 @@ export default function MapScreen() {
 
   function pickPlace(p: Place) {
     closeSearch();
+    setSelWc(null);
     setSel(null);
     setSelZone(null);
     setSelInc(null);
@@ -212,6 +236,8 @@ export default function MapScreen() {
 
   function goTo(p: Parking) {
     closeSearch();
+    setSelWc(null);
+    setPlace(null);
     setSel(p.id);
     map.current?.animateToRegion({ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
   }
@@ -257,10 +283,11 @@ export default function MapScreen() {
           setSelInc(null);
           setPanel(false);
           setPlace(null);
+          setSelWc(null);
         }}
         onRegionChangeComplete={setRegion}
         onLongPress={(e) => dropPin(e.nativeEvent.coordinate)}
-        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
+        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || selWc || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
       >
         {place && <Marker coordinate={{ latitude: place.lat, longitude: place.lon }} pinColor={C.accent} zIndex={20} onPress={(e) => { e.stopPropagation(); setPlaceOpen(true); }} />}
         {reach && <Polygon coordinates={reach.poly} fillColor="rgba(191,85,33,0.10)" strokeColor="rgba(191,85,33,0.85)" strokeWidth={2} />}
@@ -278,6 +305,7 @@ export default function MapScreen() {
                   setSel(null);
                   setSelInc(null);
                   setSelZone(z);
+                  setSelWc(null);
                 }}
                 fillColor={selZone?.id === z.id ? 'rgba(124,58,237,0.30)' : zoneFuture(z) ? 'rgba(124,58,237,0.08)' : 'rgba(124,58,237,0.18)'}
                 strokeColor="rgba(109,40,217,0.9)"
@@ -297,12 +325,35 @@ export default function MapScreen() {
               e.stopPropagation();
               setSel(null);
               setSelZone(null);
+              setSelWc(null);
               setSelInc(x);
             }}
             accessibilityLabel={INCIDENT[x.cat]?.[0]}
           >
             <View style={[st.inc, { backgroundColor: x.cat === 8 ? '#7F1D1D' : x.cat === 9 || x.cat === 7 ? '#C2410C' : C.danger }]}>
               <Icon name={(INCIDENT[x.cat]?.[1] || 'warning') as IconName} size={13} color={C.white} />
+            </View>
+          </Marker>
+        ))}
+        {wcs.map((t) => (
+          <Marker
+            key={'w' + t.id}
+            coordinate={{ latitude: t.lat, longitude: t.lon }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            zIndex={2}
+            onPress={(e) => {
+              e.stopPropagation();
+              setSel(null);
+              setSelZone(null);
+              setSelInc(null);
+              setPlace(null);
+              setSelWc(t);
+            }}
+            accessibilityLabel="Toilet"
+          >
+            <View style={[st.wc, t.access_rule === 'customers' && { backgroundColor: C.muted }, selWc?.id === t.id && { borderColor: C.select }]}>
+              <Text style={st.wcTxt}>WC</Text>
             </View>
           </Marker>
         ))}
@@ -334,6 +385,7 @@ export default function MapScreen() {
               onPress={(e) => {
                 e.stopPropagation();
                 closeSearch();
+                setSelWc(null);
                 setSel(p.id);
               }}
               tracksViewChanges={false}
@@ -386,6 +438,7 @@ export default function MapScreen() {
                 <LayerRow icon="earth-outline" label="Satelliet" on={sat} onChange={setSat} />
                 <LayerRow icon="car-outline" label="Verkeer" sub={tomtomKey ? 'Drukte en meldingen' : 'Drukte'} on={traffic} onChange={setTraffic} />
                 <LayerRow icon="leaf-outline" label="Milieuzones" sub={zones.err ? 'Laden lukte niet' : 'Paarse zones voor bussen'} on={zonesOn} onChange={setZonesOn} />
+                <LayerRow icon="male-female-outline" label="Openbare toiletten" sub="Bron: OpenStreetMap via wcway" on={wcOn} onChange={setWcOn} />
                 <LayerRow icon="warning-outline" label="Borden voor mijn bus" sub={limits.err ? 'Laden lukte niet' : 'Hoogte, gewicht en lengte'} on={signsOn} onChange={setSignsOn} />
                 <Pressable onPress={() => setAskReach(true)} style={({ pressed }) => [st.reachBtn, pressed && { opacity: 0.85 }]} accessibilityRole="button">
                   <Icon name="timer-outline" size={18} color={C.white} />
@@ -515,6 +568,12 @@ export default function MapScreen() {
             </Pressable>
           </Glass>
         )}
+        {!focus && !reach && wcOn && region.latitudeDelta > 0.2 && !(signsOn && limits.data) && (
+          <Glass style={st.banner} float>
+            <Icon name="search-outline" size={16} color={C.ink2} />
+            <Text style={[T.small, { flex: 1 }]}>Zoom verder in om de toiletten te zien</Text>
+          </Glass>
+        )}
         {!focus && !reach && signsOn && limits.data && region.latitudeDelta > 0.12 && (
           <Glass style={st.banner} float>
             <Icon name="search-outline" size={16} color={C.ink2} />
@@ -525,7 +584,9 @@ export default function MapScreen() {
 
       {/* onderkant: geselecteerde parking, of de parkings in beeld */}
       {!focus &&
-        (place && placeOpen ? (
+        (selWc ? (
+          <ToiletCard t={selWc} />
+        ) : place && placeOpen ? (
           <PlaceCard p={place} />
         ) : selZone ? (
           <ZoneCard z={selZone} />
@@ -580,6 +641,55 @@ export default function MapScreen() {
         ))}
     </View>
   );
+
+  function ToiletCard({ t }: { t: Toilet }) {
+    const from = me || { lat: region.latitude, lon: region.longitude };
+    const rows = ([
+      ['time-outline', [openText(t), t.opening_hours || ''].filter(Boolean).join(' · ')],
+      ['accessibility-outline', t.wheelchair === 'yes' ? 'Rolstoeltoegankelijk' : t.wheelchair === 'limited' ? 'Beperkt rolstoeltoegankelijk' : ''],
+    ] as [IconName, string][]).filter(([, v]) => !!v);
+    return (
+      <View style={[st.cardPos, { bottom: tab.overlap + 10 }]}>
+        <Glass style={st.card} float>
+          <View style={st.cardTop}>
+            <View style={[st.zIcon, { backgroundColor: '#0E7490' }]}>
+              <Icon name="male-female" size={22} color={C.white} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{t.name || 'Openbaar toilet'}</Text>
+              <Text style={T.meta} numberOfLines={1}>
+                {accessText(t)} · {fmtKm(km(from, t))}
+              </Text>
+            </View>
+            <Pressable onPress={() => setSelWc(null)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
+              <Icon name="close" size={18} color={C.ink2} />
+            </Pressable>
+          </View>
+          {rows.length > 0 && (
+            <View style={{ gap: 4 }}>
+              {rows.map(([ic, v]) => (
+                <View key={ic} style={st.rowGap}>
+                  <Icon name={ic} size={15} color={C.ink2} />
+                  <Text style={[T.small, { flex: 1 }]} numberOfLines={2}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          <View style={st.acts}>
+            <Pressable onPress={() => Linking.openURL(walkUrl(t)).catch(() => {})} style={({ pressed }) => [st.act, st.actMain, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+              <Icon name="walk" size={16} color={C.white} />
+              <Text style={[T.smallM, { color: C.white }]}>Loop erheen</Text>
+            </Pressable>
+            <Pressable onPress={() => Linking.openURL(t.url).catch(() => {})} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="link">
+              <Text style={T.smallM}>Meer info</Text>
+              <Icon name="open-outline" size={15} color={C.ink} />
+            </Pressable>
+          </View>
+          <Text style={T.meta}>{TOILET_CREDIT}</Text>
+        </Glass>
+      </View>
+    );
+  }
 
   function PlaceCard({ p }: { p: Place }) {
     return (
@@ -843,6 +953,8 @@ const st = StyleSheet.create({
   minWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   minBtn: { width: 70, height: 40, borderRadius: 20, backgroundColor: 'rgba(20,22,31,0.06)', alignItems: 'center', justifyContent: 'center' },
   banner: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
+  wc: { minWidth: 26, height: 20, borderRadius: 6, paddingHorizontal: 3, backgroundColor: '#0E7490', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.white },
+  wcTxt: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white },
   inc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.white },
   zIcon: { width: 44, height: 44, borderRadius: 12, borderCurve: 'continuous', backgroundColor: '#6D28D9', alignItems: 'center', justifyContent: 'center' },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },

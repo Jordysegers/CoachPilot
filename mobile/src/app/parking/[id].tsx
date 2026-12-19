@@ -12,6 +12,7 @@ import { approveClosure, rejectClosure, reopenClosure, saveClosure, saveParkingD
 import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER, type Closure } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { openNavigation } from '../../lib/nav';
+import { accessText, nearestToilet, openText, TOILET_CREDIT, walkUrl, type Toilet } from '../../lib/toilets';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
 import { AdSlot } from '../../components/Ad';
@@ -159,6 +160,8 @@ export default function ParkingScreen() {
             {!!p.note && <Text style={[T.body, { color: C.ink2 }]}>{p.note}</Text>}
           </Section>
         )}
+
+        <NearToilet lat={p.lat} lon={p.lon} />
 
         <AdSlot slot="parking" />
 
@@ -346,6 +349,39 @@ function Act({ icon, label, onPress, primary, disabled }: { icon: IconName; labe
       <Icon name={icon} size={20} color={primary ? C.white : C.ink} />
       <Text style={[T.label, { color: primary ? C.white : C.ink }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** Dichtstbijzijnde openbare toilet (wcway, OpenStreetMap), alleen als die binnen een kilometer ligt. */
+function NearToilet({ lat, lon }: { lat: number; lon: number }) {
+  const [t, setT] = useState<Toilet | null>(null);
+  useEffect(() => {
+    let live = true;
+    nearestToilet(lat, lon)
+      .then((x) => live && setT(x && (x.distance_m ?? 0) <= 1000 ? x : null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [lat, lon]);
+  if (!t) return null;
+  const meta = [accessText(t), openText(t), t.wheelchair === 'yes' ? 'Rolstoeltoegankelijk' : ''].filter(Boolean).join(' · ');
+  return (
+    <Section title="Toilet in de buurt">
+      <Pressable onPress={() => Linking.openURL(walkUrl(t)).catch(() => {})} style={({ pressed }) => [st.addr, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint="Looproute in Apple Kaarten">
+        <View style={st.addrIc}>
+          <Icon name="male-female" size={18} color={C.accentText} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={T.bodyM}>
+            {t.name || 'Openbaar toilet'} · {t.distance_m} m
+          </Text>
+          <Text style={T.small}>{meta}</Text>
+        </View>
+        <Icon name="walk-outline" size={18} color={C.accentText} />
+      </Pressable>
+      <Text style={T.meta}>{TOILET_CREDIT}</Text>
+    </Section>
   );
 }
 

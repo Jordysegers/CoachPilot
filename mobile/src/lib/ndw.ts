@@ -200,3 +200,107 @@ export function distToSeg(p: LatLng, a: LatLng, b: LatLng) {
   const x = ax + t * dx, y = ay + t * dy;
   return Math.sqrt(x * x + y * y);
 }
+
+// ---- controle of een bord echt op je route staat ----
+
+/** Geslotenverklaring uit het NDW: C1 (alle verkeer), C7a (bussen), C12 (motorvoertuigen). */
+export type Closure = { lat: number; lon: number; code: 'C1' | 'C7a' | 'C12'; road: string; town: string; texts: string[]; wvk: number };
+export const CLOSURE_NL: Record<Closure['code'], string> = {
+  C1: 'Gesloten voor alle verkeer',
+  C7a: 'Gesloten voor bussen',
+  C12: 'Gesloten voor motorvoertuigen',
+};
+
+/** Geslotenverklaringen in een gebied, rechtstreeks bij het NDW (open data, geen sleutel). */
+export async function loadClosures(box: [number, number, number, number]): Promise<Closure[]> {
+  const [s, w, n, e] = box;
+  const url =
+    'https://data.ndw.nu/api/rest/static-road-data/traffic-signs/v4/current-state?rvvCode=C1&rvvCode=C7a&rvvCode=C12&bbox=' +
+    [w, s, e, n].map((x) => x.toFixed(4)).join(',');
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 30000);
+  try {
+    const r = await fetch(url, { signal: c.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('NDW gaf ' + r.status);
+    const js: any = await r.json();
+    const list: any[] = Array.isArray(js) ? js : js.features || js.items || [];
+    return list
+      .filter((f) => f?.geometry?.coordinates && (f.properties?.status || 'PLACED') !== 'REMOVED')
+      .map((f) => {
+        const p = f.properties || {};
+        return {
+          lat: f.geometry.coordinates[1],
+          lon: f.geometry.coordinates[0],
+          code: (/^C7a$/i.test(p.rvvCode) ? 'C7a' : String(p.rvvCode).toUpperCase()) as Closure['code'],
+          road: p.roadName || '',
+          town: p.townName || '',
+          texts: (p.textSigns || []).map((x: any) => String(x?.text || '').replace(/\s+/g, ' ').trim()).filter(Boolean),
+          wvk: Number(p.roadSectionId) || 0,
+        };
+      })
+      .filter((x) => x.code === 'C1' || x.code === 'C7a' || x.code === 'C12');
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// Wegvakken (NWB) via de Vercel-functie van de website; blijven bewaard zolang de app open is.
+type Road = { c: [number, number][]; t: string };
+const roadCache = new Map<number, Road | null>();
+// Fietspad, voetpad, voetgangerszone, ruiterpad e.d.: daar rijdt een bus toch niet.
+const ROAD_SKIP = /^(FP|VP|VZ|RP|FPR|VPR|BVP|ST)$/i;
+
+export async function loadRoads(items: { wvk: number; lat: number; lon: number }[]) {
+  const need = items.filter((x) => x.wvk && !roadCache.has(x.wvk));
+  for (let i = 0; i < need.length; i += 100) {
+    const part = need.slice(i, i + 100);
+    try {
+      const js = await getJson('/api/roads?v=3&ids=' + part.map((x) => `${x.wvk}:${x.lat.toFixed(5)}:${x.lon.toFixed(5)}`).join(','));
+      part.forEach((x) => roadCache.set(x.wvk, js.roads?.[x.wvk] || null));
+    } catch {
+      // later opnieuw proberen
+    }
+  }
+  return roadCache;
+}
+
+/**
+ * Rijdt de route over dit wegvak? We leggen elke 10 meter een punt op het wegvak en kijken
+ * hoeveel daarvan binnen 12 meter van de route liggen. Kruisen of er vlak langs rijden telt niet.
+ */
+export function routeUsesRoad(route: LatLng[], road: Road, at?: LatLng) {
+  if (ROAD_SKIP.test(road.t || '')) return false;
+  const line = road.c.map(([lon, lat]) => ({ latitude: lat, longitude: lon }));
+  if (line.length < 2) return false;
+  let minLat = 90, minLon = 180, maxLat = -90, maxLon = -180;
+  line.forEach((p) => {
+    minLat = Math.min(minLat, p.latitude); maxLat = Math.max(maxLat, p.latitude);
+    minLon = Math.min(minLon, p.longitude); maxLon = Math.max(maxLon, p.longitude);
+  });
+  const pad = 0.0004;
+  const segs: [LatLng, LatLng][] = [];
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1], b = route[i];
+    if (Math.max(a.latitude, b.latitude) < minLat - pad || Math.min(a.latitude, b.latitude) > maxLat + pad) continue;
+    if (Math.max(a.longitude, b.longitude) < minLon - pad || Math.min(a.longitude, b.longitude) > maxLon + pad) continue;
+    segs.push([a, b]);
+  }
+  if (!segs.length) return false;
+  // Alleen het stuk weg rond het bord telt (60 m), als we weten waar het bord staat.
+  const near = (p: LatLng) => !at || Math.hypot((p.latitude - at.latitude) * 110570, (p.longitude - at.longitude) * 111320 * Math.cos((at.latitude * Math.PI) / 180)) <= 60;
+  let total = 0, hit = 0;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    const len = Math.hypot((b.latitude - a.latitude) * 110570, (b.longitude - a.longitude) * 111320 * Math.cos((a.latitude * Math.PI) / 180));
+    const n = Math.max(1, Math.round(len / 10));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n;
+      const p = { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t };
+      if (!near(p)) continue;
+      total += len / n;
+      if (segs.some(([x, y]) => distToSeg(p, x, y) < 12)) hit += len / n;
+    }
+  }
+  if (at && total < 20) return routeUsesRoad(route, road); // bord ver van zijn wegvak: dan het hele wegvak
+  return total > 0 && (hit / total >= 0.6 || hit >= 150);
+}

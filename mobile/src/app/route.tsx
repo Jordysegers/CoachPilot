@@ -8,10 +8,10 @@ import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LimitSign } from '../components/LimitSign';
 import { Button, Icon, PSign, type IconName } from '../components/ui';
-import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../lib/bus';
+import { BUS_DEFAULT, busLine, euroLabel, n1, useBus } from '../lib/bus';
 import { openNavigation } from '../lib/nav';
 import { addRecent } from '../lib/recent';
-import { distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
+import { CLOSURE_NL, loadClosures, loadRoads, routeUsesRoad, type Closure, distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
 import { busRoute, fmtClock, fmtDist, fmtDur, navHandoff, type Route, type TrafficPart } from '../lib/tomtom';
@@ -82,13 +82,58 @@ export default function RouteScreen() {
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], c = pts[i];
         if (Math.abs(a.latitude - p.latitude) > 0.01 && Math.abs(c.latitude - p.latitude) > 0.01) continue;
-        if (distToSeg(p, a, c) < 12) return true;
+        if (distToSeg(p, a, c) < 30) return true;
       }
       return false;
     });
-    return { crossed, signs };
+    return { crossed, near: signs };
   }, [route, zones, limits, bus]);
 
+  // Alleen borden op een weg die je route echt rijdt: koppel elk bord aan zijn wegvak (NWB) en vergelijk.
+  // Geslotenverklaringen (C1, C7a, C12) halen we op rond het begin en het eind van de route (daar zitten de steden).
+  const [verified, setVerified] = useState<{ signs: Limit[]; closures: Closure[] } | null>(null);
+  useEffect(() => {
+    setVerified(null);
+    if (!route || !check) return;
+    let live = true;
+    (async () => {
+      const pts = route.points;
+      const total = route.cum[route.cum.length - 1] || 0;
+      const ends = pts.filter((_, i) => route.cum[i] < 4000 || route.cum[i] > total - 4000);
+      const box = (list: LatLng[]): [number, number, number, number] =>
+        list.reduce((a, p) => [Math.min(a[0], p.latitude), Math.min(a[1], p.longitude), Math.max(a[2], p.latitude), Math.max(a[3], p.longitude)], [90, 180, -90, -180] as [number, number, number, number]);
+      const startPts = pts.filter((_, i) => route.cum[i] < 4000), endPts = pts.filter((_, i) => route.cum[i] > total - 4000);
+      const boxes = [startPts, endPts].filter((l) => l.length).map((l) => {
+        const b = box(l);
+        return [b[0] - 0.003, b[1] - 0.005, b[2] + 0.003, b[3] + 0.005] as [number, number, number, number];
+      });
+      const closuresAll = (await Promise.all(boxes.map((b) => loadClosures(b).catch(() => [] as Closure[])))).flat();
+      const near = (c: { lat: number; lon: number }) =>
+        ends.some((p, i) => i > 0 && distToSeg({ latitude: c.lat, longitude: c.lon }, ends[i - 1], p) < 30);
+      const closures = closuresAll.filter(near);
+      const items = [
+        ...check.near.map((it) => ({ wvk: Number(it[5]) || 0, lat: it[0], lon: it[1] })),
+        ...closures.map((c) => ({ wvk: c.wvk, lat: c.lat, lon: c.lon })),
+      ];
+      const roads = await loadRoads(items);
+      const uses = (wvk: number, lat: number, lon: number) => {
+        const r = wvk ? roads.get(wvk) : null;
+        return !!r && routeUsesRoad(pts, r, { latitude: lat, longitude: lon });
+      };
+      const seen = new Set<string>();
+      const once = (k: string) => (seen.has(k) ? false : (seen.add(k), true));
+      if (!live) return;
+      setVerified({
+        signs: check.near.filter((it) => uses(Number(it[5]) || 0, it[0], it[1]) && once(it[2] + it[3] + it[5])),
+        closures: closures.filter((c) => uses(c.wvk, c.lat, c.lon) && once(c.code + c.wvk)),
+      });
+    })().catch(() => live && setVerified({ signs: [], closures: [] }));
+    return () => {
+      live = false;
+    };
+  }, [route, check]);
+
+  const busOf = bus || BUS_DEFAULT;
   const traffic = (route?.traffic || []).filter((x) => x.delay >= 60 || x.kind === 'ROAD_CLOSURE');
 
   if (!tomtomKey)
@@ -114,7 +159,12 @@ export default function RouteScreen() {
           traffic.map((x, i) => (
             <Polyline key={i} coordinates={route.points.slice(x.from, x.to + 1)} strokeColor={x.kind === 'ROAD_CLOSURE' ? '#7F1D1D' : C.danger} strokeWidth={6} lineCap="round" zIndex={2} />
           ))}
-        {check?.signs.map((it, i) => (
+        {verified?.closures.map((c, i) => (
+          <Marker key={'c' + i} coordinate={{ latitude: c.lat, longitude: c.lon }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+            <View style={st.c1} />
+          </Marker>
+        ))}
+        {verified?.signs.map((it, i) => (
           <Marker key={'s' + i} coordinate={{ latitude: it[0], longitude: it[1] }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
             <LimitSign it={it} size={30} />
           </Marker>
@@ -203,19 +253,36 @@ export default function RouteScreen() {
               />
             ))}
 
-            {/* borden */}
-            {!!check?.signs.length && (
-              <Item
-                icon="warning"
-                tone="warn"
-                title={`${check.signs.length} ${check.signs.length === 1 ? 'bord' : 'borden'} vlak bij je route`}
-                text={
-                  check.signs
-                    .slice(0, 3)
-                    .map((it) => `${LIMIT_NL[it[2]]} ${fmtLimit(it)}${it[4] ? ' (' + it[4] + ')' : ''}`)
-                    .join(', ') + '. TomTom houdt rekening met je bus, maar let hier extra op: het bord kan ook op een zijweg staan.'
-                }
-              />
+            {/* borden en afsluitingen op de route zelf */}
+            {!verified ? (
+              <View style={st.loading}>
+                <ActivityIndicator color={C.muted} />
+                <Text style={T.small}>Borden op je route controleren…</Text>
+              </View>
+            ) : (
+              <>
+                {verified.signs.map((it, i) => (
+                  <Item
+                    key={'v' + i}
+                    icon="warning"
+                    tone="bad"
+                    title={`Op je route: ${LIMIT_NL[it[2]].toLowerCase()} ${fmtLimit(it)}`}
+                    text={`${it[4] || 'Onbekende straat'}. Jouw bus is ${it[2] === 'h' ? n1(busOf.h) + ' m hoog' : it[2] === 't' ? n1(busOf.t) + ' t' : n1(busOf.l) + ' m lang'}. Controleer ter plaatse of het bord voor jouw rijstrook geldt.`}
+                  />
+                ))}
+                {verified.closures.map((c, i) => (
+                  <Item
+                    key={'k' + i}
+                    icon="remove-circle"
+                    tone="bad"
+                    title={`Op je route: ${CLOSURE_NL[c.code].toLowerCase()}`}
+                    text={[[c.road, c.town].filter(Boolean).join(', '), ...c.texts].filter(Boolean).join(' · ')}
+                  />
+                ))}
+                {!verified.signs.length && !verified.closures.length && (
+                  <Text style={[T.small, { color: C.ok }]}>Geen borden voor hoogte, gewicht, lengte of afsluiting op je route gevonden</Text>
+                )}
+              </>
             )}
 
             <Button
@@ -260,5 +327,6 @@ const st = StyleSheet.create({
   big: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
   busRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.tag, paddingHorizontal: 12, paddingVertical: 10 },
   warn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.dangerSoft, borderRadius: R.tag, padding: 12 },
+  c1: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.white, borderWidth: 3.5, borderColor: '#D7262E' },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: R.tag, padding: 12 },
 });
