@@ -166,7 +166,7 @@ export function Photos({ urls, big }: { urls?: string[]; big?: boolean }) {
 const st = StyleSheet.create({
   li: { flexDirection: 'row', gap: 8 },
   mark: { minWidth: 16, color: C.ink2 },
-  quote: { borderLeftWidth: 3, borderLeftColor: 'rgba(20,22,31,0.16)', backgroundColor: C.raised, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
+  quote: { borderLeftWidth: 3, borderLeftColor: 'rgba(16,24,40,0.16)', backgroundColor: C.raised, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
   code: { fontFamily: 'Menlo', fontSize: 14, backgroundColor: C.raised, color: C.ink },
   one: { width: '100%', height: 220, borderRadius: R.control, backgroundColor: C.raised },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

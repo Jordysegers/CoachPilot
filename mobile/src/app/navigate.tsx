@@ -18,7 +18,7 @@ import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
 import { busRoute, fmtClock, fmtDist, fmtDur, meters, navHandoff, type Route } from '../lib/tomtom';
 
-const DARK = '#2B2724';
+const DARK = '#1D2939';
 const lowerFirst = (s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 
 export default function Navigate() {
@@ -195,7 +195,7 @@ export default function Navigate() {
         pitchEnabled
         onPanDrag={() => follow && setFollow(false)}
       >
-        {behind.length > 1 && <Polyline coordinates={behind} strokeColor="rgba(20,22,31,0.25)" strokeWidth={7} lineCap="round" />}
+        {behind.length > 1 && <Polyline coordinates={behind} strokeColor="rgba(16,24,40,0.25)" strokeWidth={7} lineCap="round" />}
         {ahead.length > 1 && <Polyline coordinates={ahead} strokeColor={C.accent} strokeWidth={10} lineCap="round" lineJoin="round" />}
         {turn.length > 1 && <Polyline coordinates={turn} strokeColor={C.white} strokeWidth={16} lineCap="round" lineJoin="round" zIndex={3} />}
         {turn.length > 1 && <Polyline coordinates={turn} strokeColor={DARK} strokeWidth={9} lineCap="round" lineJoin="round" zIndex={4} />}

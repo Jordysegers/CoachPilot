@@ -74,7 +74,7 @@ const st = StyleSheet.create({
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kicker: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: C.ink2 },
   sub: { fontFamily: FONT.r, fontSize: 14, lineHeight: 20, color: C.ink2, marginTop: -8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.08)', ...shadowCard },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.08)', ...shadowCard },
   btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   n: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white },

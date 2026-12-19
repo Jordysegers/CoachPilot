@@ -25,7 +25,7 @@ export default function CompanyPage() {
         <View style={{ gap: 4 }}>
           <Text style={T.h2}>{name}</Text>
           <Text style={T.small}>
-            {[co?.city, members.length ? plural(members.length, 'collega', 'collega’s') + ' op Coachpilot' : null].filter(Boolean).join(' · ') || 'Touringcarbedrijf'}
+            {[co?.city, members.length ? plural(members.length, 'collega', 'collega’s') + ' op BusConnect' : null].filter(Boolean).join(' · ') || 'Touringcarbedrijf'}
           </Text>
         </View>
         {!!co?.about && <Text style={T.body}>{co.about}</Text>}
@@ -74,7 +74,7 @@ export default function CompanyPage() {
             </Pressable>
           );
         })}
-        {!members.length && <Text style={[T.small, { paddingVertical: 12 }]}>Nog niemand van dit bedrijf op Coachpilot</Text>}
+        {!members.length && <Text style={[T.small, { paddingVertical: 12 }]}>Nog niemand van dit bedrijf op BusConnect</Text>}
       </Card>
     </ScrollView>
   );

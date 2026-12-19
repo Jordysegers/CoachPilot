@@ -126,5 +126,5 @@ const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ph: { width: 80, height: 80, borderRadius: R.control, backgroundColor: C.raised },
   add: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' },
-  phX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(20,22,31,0.7)', alignItems: 'center', justifyContent: 'center' },
+  phX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(16,24,40,0.7)', alignItems: 'center', justifyContent: 'center' },
 });

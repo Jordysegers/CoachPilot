@@ -416,7 +416,7 @@ export default function MapScreen() {
           ))}
         {nearAms && selS100 &&
           s100.data?.corridor.map((l, i) => <Polyline key={'s1c' + i} coordinates={l} strokeColor="rgba(30,140,80,0.85)" strokeWidth={4} lineCap="round" zIndex={2} />)}
-        {reach && <Polygon coordinates={reach.poly} fillColor="rgba(191,85,33,0.10)" strokeColor="rgba(191,85,33,0.85)" strokeWidth={2} />}
+        {reach && <Polygon coordinates={reach.poly} fillColor="rgba(194,65,12,0.10)" strokeColor="rgba(194,65,12,0.85)" strokeWidth={2} />}
         {zonesOn &&
           zones.data?.map((z) =>
             z.polys.map((q, i) => (
@@ -1187,7 +1187,7 @@ const st = StyleSheet.create({
   reachBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 20, backgroundColor: C.accent, marginTop: 6 },
   busLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, paddingHorizontal: 2 },
   minWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  minBtn: { width: 70, height: 40, borderRadius: 20, backgroundColor: 'rgba(20,22,31,0.06)', alignItems: 'center', justifyContent: 'center' },
+  minBtn: { width: 70, height: 40, borderRadius: 20, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center' },
   banner: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
   wc: { minWidth: 26, height: 20, borderRadius: 6, paddingHorizontal: 3, backgroundColor: '#0E7490', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.white },
   wcTxt: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white },
@@ -1217,12 +1217,12 @@ const st = StyleSheet.create({
   cardPos: { position: 'absolute', left: 16, right: 16 },
   card: { gap: 12, borderRadius: R.card, borderCurve: 'continuous', padding: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  close: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(20,22,31,0.06)', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  close: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   closed: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FCE8E6', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   svcWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  svc: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: 'rgba(20,22,31,0.06)' },
+  svc: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: 'rgba(16,24,40,0.06)' },
   acts: { flexDirection: 'row', gap: 8 },
-  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 20, backgroundColor: 'rgba(20,22,31,0.06)' },
+  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 20, backgroundColor: 'rgba(16,24,40,0.06)' },
   actMain: { backgroundColor: C.accent },
   cardRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 8 },

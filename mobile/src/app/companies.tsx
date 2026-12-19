@@ -1,4 +1,4 @@
-// Alle bedrijven: eerst die met collega's op Coachpilot, daarna de rest van de lijst.
+// Alle bedrijven: eerst die met collega's op BusConnect, daarna de rest van de lijst.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';

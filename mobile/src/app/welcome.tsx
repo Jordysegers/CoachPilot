@@ -35,7 +35,7 @@ export default function Welcome() {
       <View pointerEvents="none" style={st.glow} />
       <View style={st.top}>
         <PSign size={32} />
-        <Text style={[T.bodyM, { color: C.white, flex: 1 }]}>Coachpilot</Text>
+        <Text style={[T.bodyM, { color: C.white, flex: 1 }]}>BusConnect</Text>
         {!last && (
           <Pressable onPress={done} hitSlop={10} accessibilityRole="button">
             <Text style={[T.bodyM, { color: 'rgba(255,255,255,0.85)' }]}>Overslaan</Text>
@@ -79,7 +79,7 @@ export default function Welcome() {
 }
 
 const st = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: '#2B2724', overflow: 'hidden' },
+  wrap: { flex: 1, backgroundColor: '#1D2939', overflow: 'hidden' },
   glow: { position: 'absolute', top: -160, right: -140, width: 420, height: 420, borderRadius: 210, borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, height: 48 },
   page: { paddingHorizontal: 28, justifyContent: 'center', gap: 12 },

@@ -1,20 +1,20 @@
-// Coachpilot ontwerpsysteem.
+// BusConnect ontwerpsysteem.
 // Richting: nuchter, behulpzaam, snel te lezen achter het stuur. Wereld: de cabine en de wegbewijzering.
-// Rustige neutrale vlakken; merkblauw alleen voor de primaire actie, selectie en het P-bord.
+// Licht en luchtig: koele, bijna witte vlakken, witte kaarten met zachte schaduw; oranje alleen voor de primaire actie en selectie.
 import type { TextStyle } from 'react-native';
 
 export const C = {
-  bg: '#EFEEEA', // pagina: licht asfaltgrijs, warm (niet wit, zodat witte kaarten loskomen)
+  bg: '#F6F7F9', // pagina: koel, bijna wit (witte kaarten komen los door schaduw)
   card: '#FFFFFF', // kaart / sheet
-  raised: '#E7E5E0', // invoerveld, actieve rij, zachte knop
-  ink: '#14161F', // primaire tekst
-  ink2: '#4B5262', // secundaire tekst
-  muted: '#6B7183', // meta, iconen
-  line: 'rgba(20,22,31,0.08)', // haarlijn
-  accent: '#BF5521', // merkkleur: gedempt oranje, voor de primaire actie en selectie (wit erop ≥ 4.5)
+  raised: '#EFF1F5', // invoerveld, actieve rij, zachte knop
+  ink: '#101828', // primaire tekst
+  ink2: '#475467', // secundaire tekst
+  muted: '#667085', // meta, iconen
+  line: 'rgba(16,24,40,0.07)', // haarlijn
+  accent: '#C2410C', // merkkleur: gedempt oranje, voor de primaire actie en selectie (wit erop ≥ 4.5)
   sign: '#3D5AFE', // blauw van het P-bord (verkeersbord), alleen voor parkings
-  accentText: '#A84A18', // oranje als tekst op licht (contrast ≥ 4.5)
-  accentSoft: '#FBEDE4',
+  accentText: '#B23A0A', // oranje als tekst op licht (contrast ≥ 4.5)
+  accentSoft: '#FFF1E8',
   /** Goud: het gekozen goede antwoord. */
   gold: '#C98A0B',
   goldSoft: '#FFF6DF',
@@ -33,11 +33,11 @@ export const C = {
  */
 export const TONE = {
   park: '#3D5AFE', // kaart: het P-bord
-  comm: '#BF5521', // community: merkoranje
+  comm: '#C2410C', // community: merkoranje
   news: '#13265C', // nieuws: nachtblauw
-  hang: '#BF5521', // chat: merkoranje (eigen berichten)
-  acc: '#3A3633', // account: warm antraciet (standaardbanner)
-  mod: '#3A3633', // beheer: warm antraciet
+  hang: '#C2410C', // chat: merkoranje (eigen berichten)
+  acc: '#1D2939', // account: koel antraciet (standaardbanner)
+  mod: '#1D2939', // beheer: koel antraciet
 };
 export type Tone = keyof typeof TONE;
 
@@ -58,17 +58,17 @@ export type TintName = keyof typeof TINT;
 export const hueTint = (h: number) => ({ bg: `hsl(${h}, 70%, 94%)`, fg: `hsl(${h}, 55%, 32%)` });
 
 // Ronder, zoals iOS 26: concentrische hoeken, knoppen als capsule.
-export const R = { tag: 8, control: 14, card: 22, sheet: 28, pill: 999 };
+export const R = { tag: 8, control: 16, card: 24, sheet: 30, pill: 999 };
 
 /** Ruimte onder de inhoud van een tab, zodat niets achter de zwevende tabbalk verdwijnt. */
 export const tabPad = (bottomInset: number) => Math.max(bottomInset, 16) + 72;
 
 /** Zachte, zwevende schaduw voor kaarten (geen kleur, alleen diepte). */
 export const shadowCard = {
-  shadowColor: '#1B2340',
-  shadowOpacity: 0.06,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 6 },
+  shadowColor: '#101828',
+  shadowOpacity: 0.07,
+  shadowRadius: 24,
+  shadowOffset: { width: 0, height: 8 },
   elevation: 2,
 };
 

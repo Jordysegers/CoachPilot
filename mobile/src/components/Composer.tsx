@@ -200,5 +200,5 @@ const st = StyleSheet.create({
   suggRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 12 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, height: 36 },
   ph: { width: 64, height: 64, borderRadius: R.control, backgroundColor: C.raised },
-  phX: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(20,22,31,0.7)', alignItems: 'center', justifyContent: 'center' },
+  phX: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(16,24,40,0.7)', alignItems: 'center', justifyContent: 'center' },
 });

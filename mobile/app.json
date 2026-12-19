@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Coachpilot",
+    "name": "BusConnect",
     "slug": "coachpilot",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -37,14 +37,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Coachpilot gebruikt je locatie om busparkings bij jou in de buurt te tonen."
+          "locationWhenInUsePermission": "BusConnect gebruikt je locatie om busparkings bij jou in de buurt te tonen."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Coachpilot gebruikt je foto’s voor je profielfoto en foto’s van parkings.",
-          "cameraPermission": "Coachpilot gebruikt de camera om foto’s van parkings te maken."
+          "photosPermission": "BusConnect gebruikt je foto’s voor je profielfoto en foto’s van parkings.",
+          "cameraPermission": "BusConnect gebruikt de camera om foto’s van parkings te maken."
         }
       ],
       "expo-font"

@@ -79,7 +79,7 @@ export function NearbyMap() {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.08)', ...shadowCard },
+  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.08)', ...shadowCard },
   map: { height: 132, backgroundColor: '#DCE3EA' },
   bar: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 20, paddingLeft: 8, paddingRight: 12 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 2 },

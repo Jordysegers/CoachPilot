@@ -23,7 +23,7 @@ body{font:16px/1.45 -apple-system,system-ui,sans-serif;color:${C.ink};-webkit-te
 #e{outline:none;padding:${pad}px;min-height:22px;word-wrap:break-word;overflow-wrap:anywhere}
 #e.empty:before{content:attr(data-ph);color:${C.muted};position:absolute;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:${pad}px;right:${pad}px}
 ul,ol{margin:2px 0;padding-left:22px} li{margin:1px 0}
-blockquote{margin:4px 0;padding:6px 10px;border-left:3px solid rgba(20,22,31,.18);background:${C.raised};border-radius:8px;color:${C.ink2}}
+blockquote{margin:4px 0;padding:6px 10px;border-left:3px solid rgba(16,24,40,0.18);background:${C.raised};border-radius:8px;color:${C.ink2}}
 a{color:${C.accentText}}
 </style></head><body><div id="e" contenteditable="true" data-ph="${ph.replace(/"/g, '&quot;')}"></div>
 <script>
@@ -133,7 +133,7 @@ const st = StyleSheet.create({
   bar: { gap: 6, alignItems: 'center' },
   field: { backgroundColor: C.raised, borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' },
   fieldBar: { padding: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
-  btn: { width: 36, height: 32, borderRadius: 8, backgroundColor: 'rgba(20,22,31,0.06)', alignItems: 'center', justifyContent: 'center' },
+  btn: { width: 36, height: 32, borderRadius: 8, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: C.ink },
   t: { fontFamily: FONT.m, fontSize: 16, lineHeight: 20, color: C.ink },
 });

@@ -282,7 +282,7 @@ export function ModPush() {
   function send() {
     if (!title.trim() || !body.trim()) return setErr('Vul een titel en een bericht in');
     setErr(null);
-    Alert.alert('Naar iedereen versturen?', 'Iedereen die meldingen van Coachpilot heeft aangezet krijgt dit bericht.', [
+    Alert.alert('Naar iedereen versturen?', 'Iedereen die meldingen van BusConnect heeft aangezet krijgt dit bericht.', [
       { text: 'Annuleer', style: 'cancel' },
       {
         text: 'Versturen',
@@ -301,7 +301,7 @@ export function ModPush() {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={T.small}>Stuur een melding naar iedereen die meldingen van Coachpilot heeft aangezet.</Text>
+      <Text style={T.small}>Stuur een melding naar iedereen die meldingen van BusConnect heeft aangezet.</Text>
       <Card style={{ gap: 12 }}>
         <Field label="Titel" value={title} onChangeText={setTitle} maxLength={60} placeholder="Bijv. Nieuwe busparkings in Utrecht" />
         <Field label="Bericht" value={body} onChangeText={setBody} maxLength={180} multiline placeholder="Korte tekst, maximaal 180 tekens" style={{ minHeight: 80 }} />

@@ -393,7 +393,7 @@ function Act({ icon, label, onPress, primary, disabled }: { icon: IconName; labe
       accessibilityLabel={label}
       style={({ pressed }) => [st.act, primary && { backgroundColor: C.accent }, disabled && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}
     >
-      <Icon name={icon} size={20} color={primary ? C.white : C.ink} />
+      <Icon name={icon} size={20} color={primary ? C.white : C.accentText} />
       <Text style={[T.label, { color: primary ? C.white : C.ink }]}>{label}</Text>
     </Pressable>
   );

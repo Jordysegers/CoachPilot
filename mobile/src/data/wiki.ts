@@ -19,7 +19,7 @@ export const WIKI_CATS: WikiCat[] = [
   { id: 'regels', t: 'Rij- en rusttijden', d: 'Rijtijden, pauzes, rust en de 12-dagenregeling', ic: 'time-outline' },
   { id: 'tacho', t: 'Tachograaf', d: 'Kaart, handmatige invoer en storingen', ic: 'speedometer-outline' },
   { id: 'buitenland', t: 'Buitenland', d: 'Tol, vignetten en milieuzones', ic: 'globe-outline' },
-  { id: 'praktisch', t: 'Praktisch onderweg', d: 'Pech, schade en werken met Coachpilot', ic: 'construct-outline' },
+  { id: 'praktisch', t: 'Praktisch onderweg', d: 'Pech, schade en werken met BusConnect', ic: 'construct-outline' },
 ];
 
 const CHECK = 'Regels veranderen. Twijfel je, kijk dan bij de officiële bron hieronder of vraag het je planner.';
@@ -182,9 +182,9 @@ ${CHECK}`,
     id: 'werken-met-coachpilot',
     cat: 'praktisch',
     order: 2,
-    title: 'Zo werkt Coachpilot',
+    title: 'Zo werkt BusConnect',
     summary: 'Parkings doorgeven, sluitingen melden, vragen stellen en de naslag aanvullen.',
-    body: `Coachpilot wordt gemaakt door chauffeurs zelf. Hoe meer je deelt, hoe beter het voor iedereen werkt.
+    body: `BusConnect wordt gemaakt door chauffeurs zelf. Hoe meer je deelt, hoe beter het voor iedereen werkt.
 
 ## Parkings
 - Mist er een plek? Tik op Kaart op + en prik de plek.

@@ -58,7 +58,7 @@ export function Glass({
   return (
     <View
       style={[
-        dark ? { backgroundColor: 'rgba(255,255,255,0.16)' } : { backgroundColor: 'rgba(255,255,255,0.96)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)' },
+        dark ? { backgroundColor: 'rgba(255,255,255,0.16)' } : { backgroundColor: 'rgba(255,255,255,0.96)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.10)' },
         float && !dark && shadowFloat,
         style,
       ]}
@@ -149,7 +149,7 @@ export const ON = {
 };
 
 /**
- * Het kenmerk van Coachpilot: het blauwe P-bord (RVV E4) uit de wegbewijzering.
+ * Het kenmerk van BusConnect: het blauwe P-bord (RVV E4) uit de wegbewijzering.
  * Stopplaatsen krijgen het bus-pictogram in plaats van de P.
  */
 export function PSign({ size = 28, stop, closed, ring }: { size?: number; stop?: boolean; closed?: boolean; ring?: boolean }) {
@@ -254,7 +254,7 @@ export function Chip({
       hitSlop={4}
       style={({ pressed }) => [
         s.chip,
-        floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowCard] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.12)' },
+        floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowCard] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.12)' },
         on && { backgroundColor: onBg, borderColor: onBg },
         pressed && { opacity: 0.8 },
       ]}
@@ -351,7 +351,7 @@ export function Tag({ text, tone = 'neutral' }: { text: string; tone?: 'neutral'
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)', ...shadowCard },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.pill },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   roundBadge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },

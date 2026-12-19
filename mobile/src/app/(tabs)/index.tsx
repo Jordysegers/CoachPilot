@@ -80,7 +80,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 4 }}>
-          <Hero kicker={today()} title="Coachpilot" lead={<PSign size={40} />} right={<><ProPill /><Bell /></>}>
+          <Hero kicker={today()} title="BusConnect" lead={<PSign size={40} />} right={<><ProPill /><Bell /></>}>
             <HeroSearch label="Zoek in vragen, naslag en parkings" onPress={() => router.push('/search')} />
           </Hero>
 
@@ -235,7 +235,7 @@ function FeedItem({ item }: { item: Item }) {
   );
 }
 
-const hair = { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', borderCurve: 'continuous' as const, ...shadowCard };
+const hair = { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)', borderCurve: 'continuous' as const, ...shadowCard };
 const DAYS = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 function today() {

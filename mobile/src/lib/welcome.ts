@@ -5,7 +5,7 @@ export type Slide = { title: string; text: string };
 
 export const WELCOME_DEFAULT: Slide[] = [
   {
-    title: 'Welkom bij Coachpilot',
+    title: 'Welkom bij BusConnect',
     text: 'De app van en voor touringcarchauffeurs. Hier help je elkaar onderweg: met vragen, tips en plekken waar je met de bus terechtkunt.',
   },
   {

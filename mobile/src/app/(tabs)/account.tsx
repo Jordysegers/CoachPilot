@@ -139,7 +139,7 @@ function Profile() {
         style: 'destructive',
         onPress: () =>
           Linking.openURL(
-            `mailto:info@coachpilot.app?subject=${encodeURIComponent('Account verwijderen')}&body=${encodeURIComponent('Verwijder mijn Coachpilot-account. Account-id: ' + uid)}`,
+            `mailto:info@coachpilot.app?subject=${encodeURIComponent('Account verwijderen')}&body=${encodeURIComponent('Verwijder mijn BusConnect-account. Account-id: ' + uid)}`,
           ),
       },
     ]);
@@ -188,7 +188,7 @@ function Profile() {
         <Banner id={uid} height={insets.top + 148}>
           <View style={[st.bannerTop, { paddingTop: insets.top + 8 }]}>
             <Text style={[T.title, { color: hasBanner ? C.white : C.ink, flex: 1 }]}>Profiel</Text>
-            <Pressable onPress={bannerMenu} style={({ pressed }) => [st.glass, !hasBanner && { backgroundColor: 'rgba(20,22,31,0.06)' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
+            <Pressable onPress={bannerMenu} style={({ pressed }) => [st.glass, !hasBanner && { backgroundColor: 'rgba(16,24,40,0.06)' }, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel="Banner wijzigen" hitSlop={6}>
               {bannerBusy ? <ActivityIndicator size="small" color={hasBanner ? C.white : C.ink} /> : <Icon name="image-outline" size={20} color={hasBanner ? C.white : C.ink} />}
             </Pressable>
             <Bell onTone={hasBanner} />
@@ -240,7 +240,7 @@ function Profile() {
         <Row icon="people" color={GREEN} label="Vrienden" onPress={() => router.push('/friends')} />
         <Row icon="chatbubbles" color={C.accent} label="Berichten" onPress={() => router.push('/messages')} />
         <Row icon="business" color={NAVY} label="Bedrijven" onPress={() => router.push('/companies')} last={!isMod && !isProId(uid!)} />
-        {(isMod || isProId(uid!)) && <Row icon="star" color={GOLDI} label="Coachpilot Pro" sub={isMod ? 'Inbegrepen als beheerder' : 'Je bent Pro'} onPress={() => router.push('/pro')} last />}
+        {(isMod || isProId(uid!)) && <Row icon="star" color={GOLDI} label="BusConnect Pro" sub={isMod ? 'Inbegrepen als beheerder' : 'Je bent Pro'} onPress={() => router.push('/pro')} last />}
       </Group>
 
       <MySubs />
@@ -340,7 +340,7 @@ const st = StyleSheet.create({
   rowIc: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14 },
   rowSep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
-  group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)' },
+  group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)' },
   groupT: { fontFamily: FONT.sb, fontSize: 13, lineHeight: 18, color: C.ink2, marginLeft: 4 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

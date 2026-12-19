@@ -97,8 +97,8 @@ function Row({ a, first }: { a: WikiArticle; first: boolean }) {
 const st = StyleSheet.create({
   catHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   catIc: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#E7EAF3', alignItems: 'center', justifyContent: 'center' },
-  group: { backgroundColor: C.card, borderRadius: R.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)', overflow: 'hidden' },
+  group: { backgroundColor: C.card, borderRadius: R.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.10)', overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64 },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(20,22,31,0.10)' },
+  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(16,24,40,0.10)' },
   title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
 });

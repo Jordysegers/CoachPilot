@@ -62,7 +62,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 18, gap: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 18, gap: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)', ...shadowCard },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },

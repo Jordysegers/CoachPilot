@@ -105,6 +105,6 @@ export default function Community() {
 }
 
 const st = StyleSheet.create({
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 22, borderCurve: 'continuous', paddingLeft: 14, paddingRight: 10, height: 64, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.06)', ...shadowCard },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: 22, borderCurve: 'continuous', paddingLeft: 14, paddingRight: 10, height: 64, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)', ...shadowCard },
   askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
 });

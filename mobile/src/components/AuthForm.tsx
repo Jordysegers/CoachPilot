@@ -47,7 +47,7 @@ export function AuthForm({ intro }: { intro?: string }) {
     <View style={{ gap: 16 }}>
       <View style={st.brand}>
         <PSign size={48} />
-        <Text style={T.title}>Coachpilot</Text>
+        <Text style={T.title}>BusConnect</Text>
         <Text style={[T.small, { textAlign: 'center' }]}>{intro || 'Busparkings, collega’s en nieuws voor touringcarchauffeurs'}</Text>
       </View>
 

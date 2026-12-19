@@ -98,11 +98,11 @@ export default function NewsTab() {
 }
 
 const st = StyleSheet.create({
-  lead: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(20,22,31,0.10)', marginBottom: 8 },
+  lead: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.10)', marginBottom: 8 },
   leadPhoto: { width: '100%', aspectRatio: 16 / 9, backgroundColor: TONE.news },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
   leadTitle: { fontFamily: FONT.sb, fontSize: 22, lineHeight: 28, color: C.ink, letterSpacing: -0.2 },
-  row2: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(20,22,31,0.12)' },
+  row2: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(16,24,40,0.12)' },
   first: { borderTopWidth: 0 },
   title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },

@@ -107,7 +107,7 @@ export default function BusScreen() {
             onChangeText={(v) => setPlate(v.toUpperCase())}
             onSubmitEditing={look}
             placeholder="BX-123-Z"
-            placeholderTextColor="rgba(20,22,31,0.35)"
+            placeholderTextColor="rgba(16,24,40,0.35)"
             autoCapitalize="characters"
             autoCorrect={false}
             returnKeyType="search"
@@ -175,10 +175,10 @@ export default function BusScreen() {
 }
 
 const st = StyleSheet.create({
-  plate: { flexDirection: 'row', height: 60, borderRadius: 10, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#F5C400', borderWidth: 2, borderColor: '#14161F' },
+  plate: { flexDirection: 'row', height: 60, borderRadius: 10, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#F5C400', borderWidth: 2, borderColor: '#101828' },
   eu: { width: 36, backgroundColor: '#1F3E9E', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 },
   euTxt: { fontFamily: FONT.sb, fontSize: 13, color: C.white },
-  plateInput: { flex: 1, fontFamily: FONT.sb, fontSize: 24, letterSpacing: 1, color: '#14161F', textAlign: 'center', paddingHorizontal: 8 },
+  plateInput: { flex: 1, fontFamily: FONT.sb, fontSize: 24, letterSpacing: 1, color: '#101828', textAlign: 'center', paddingHorizontal: 8 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E8F6EC', borderRadius: R.tag, paddingHorizontal: 10, paddingVertical: 8 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   two: { flexDirection: 'row', gap: 12 },

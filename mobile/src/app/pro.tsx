@@ -1,4 +1,4 @@
-// Coachpilot Pro: voordelen, prijzen en je eigen abonnement.
+// BusConnect Pro: voordelen, prijzen en je eigen abonnement.
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Icon, Tag, type IconName } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -33,7 +33,7 @@ export default function Pro() {
         <View style={st.hero}>
           <Icon name="star" size={28} color={C.accentText} />
         </View>
-        <Text style={T.title}>Coachpilot Pro</Text>
+        <Text style={T.title}>BusConnect Pro</Text>
         <Text style={[T.body, { textAlign: 'center', color: C.ink2 }]}>Voor chauffeurs die de app elke rit gebruiken. Zonder advertenties, met een ster bij je naam, en je helpt de app groeien.</Text>
       </View>
 

@@ -50,7 +50,7 @@ export default function ParkingEdit() {
 
   async function here() {
     const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return Alert.alert('Geen toegang tot je locatie', 'Zet locatie aan voor Coachpilot in Instellingen, of sleep de kaart.');
+    if (status !== 'granted') return Alert.alert('Geen toegang tot je locatie', 'Zet locatie aan voor BusConnect in Instellingen, of sleep de kaart.');
     const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     const l = { lat: pos.coords.latitude, lon: pos.coords.longitude };
     setLoc(l);
@@ -278,5 +278,5 @@ const st = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ph: { width: 80, height: 80, borderRadius: R.control, backgroundColor: C.raised },
   phAdd: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, borderStyle: 'dashed' },
-  phX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(20,22,31,0.7)', alignItems: 'center', justifyContent: 'center' },
+  phX: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(16,24,40,0.7)', alignItems: 'center', justifyContent: 'center' },
 });
