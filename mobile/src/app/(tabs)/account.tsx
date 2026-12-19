@@ -14,6 +14,7 @@ import { useTabOverlap } from '../../lib/tabbar';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { busLine, plateFmt, useBus } from '../../lib/bus';
 import { useCompanies } from '../../lib/companies';
 import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
@@ -38,6 +39,7 @@ export default function Account() {
 
 function Profile() {
   const { uid, me, session, isMod, isProId, saveProfile, signOut, nameOf } = useAuth();
+  const { bus } = useBus();
   const { blocked, unblock } = useBlocks();
   const { request } = useCompanies();
   const { roles } = useSettings();
@@ -230,7 +232,8 @@ function Profile() {
         <Row icon="create" color={C.accent} label="Profiel bewerken" sub="Naam, functie, bedrijf en standplaats" onPress={() => setEdit(true)} />
         <Row icon="person" color={C.sign} label="Bekijk je openbare profiel" sub="Zo zien collega’s je" onPress={() => router.push(`/user/${uid}`)} />
         <Row icon="camera" color={GREY} label="Profielfoto" sub={me?.photo ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={photoMenu} />
-        <Row icon="image" color={GREY} label="Banner" sub={me?.banner ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={bannerMenu} last />
+        <Row icon="image" color={GREY} label="Banner" sub={me?.banner ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={bannerMenu} />
+        <Row icon="bus" color={C.sign} label="Mijn bus" sub={bus ? [bus.plate ? plateFmt(bus.plate) : '', busLine(bus)].filter(Boolean).join(' · ') : 'Kenteken en afmetingen voor route en kaart'} onPress={() => router.push('/bus')} last />
       </Group>
 
       <Group title="Collega’s">

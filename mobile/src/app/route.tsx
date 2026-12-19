@@ -1,0 +1,247 @@
+// Busroute: TomTom rekent de route uit met de afmetingen en het gewicht van jouw bus, inclusief actueel verkeer.
+// Daarna controleren we de route op milieuzones en verkeersborden (NDW) en tonen we files en afsluitingen.
+import * as Location from 'expo-location';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker, Polygon, Polyline } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LimitSign } from '../components/LimitSign';
+import { Button, Icon, PSign, type IconName } from '../components/ui';
+import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../lib/bus';
+import { openNavigation } from '../lib/nav';
+import { distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
+import { useSettings } from '../lib/settings';
+import { C, FONT, R, T } from '../lib/theme';
+import { busRoute, fmtClock, fmtDist, fmtDur, type Route, type TrafficPart } from '../lib/tomtom';
+
+const KIND: Record<TrafficPart['kind'], [string, IconName]> = {
+  JAM: ['File', 'car'],
+  ROAD_WORK: ['Wegwerkzaamheden', 'construct'],
+  ROAD_CLOSURE: ['Afsluiting', 'close-circle'],
+  OTHER: ['Vertraging', 'time'],
+};
+
+export default function RouteScreen() {
+  const insets = useSafeAreaInsets();
+  const { lat, lon, name } = useLocalSearchParams<{ lat: string; lon: string; name?: string }>();
+  const to = useMemo(() => ({ latitude: Number(lat), longitude: Number(lon) }), [lat, lon]);
+  const { tomtomKey } = useSettings();
+  const { bus, ready } = useBus();
+  const map = useRef<MapView>(null);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [step, setStep] = useState('Je locatie bepalen…');
+  const [zones, setZones] = useState<Zone[]>([]);
+  const [limits, setLimits] = useState<Limit[]>([]);
+  const [run, setRun] = useState(0);
+
+  useEffect(() => {
+    loadZones().then(setZones).catch(() => {});
+    loadLimits().then(setLimits).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!ready || !tomtomKey) return;
+    let live = true;
+    setErr(null);
+    setRoute(null);
+    (async () => {
+      try {
+        setStep('Je locatie bepalen…');
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') throw new Error('Geef de app toegang tot je locatie om een route te berekenen');
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (!live) return;
+        setStep('Route berekenen voor jouw bus…');
+        const r = await busRoute(tomtomKey, { latitude: pos.coords.latitude, longitude: pos.coords.longitude }, to, bus);
+        if (!live) return;
+        setRoute(r);
+        setTimeout(() => map.current?.fitToCoordinates(r.points, { edgePadding: { top: 48, left: 40, right: 40, bottom: 48 }, animated: true }), 300);
+      } catch (e: any) {
+        if (live) setErr(e?.message || 'Route berekenen lukte niet');
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [ready, tomtomKey, to, run]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Controles op de route: milieuzones en borden die voor jouw bus gelden.
+  const check = useMemo(() => {
+    if (!route) return null;
+    const pts = route.points;
+    const crossed = zones.filter((z) => pts.some((p, i) => i % 3 === 0 && inZone(p, z)));
+    const b = bus || BUS_DEFAULT;
+    const box = pts.reduce((a, p) => [Math.min(a[0], p.latitude), Math.min(a[1], p.longitude), Math.max(a[2], p.latitude), Math.max(a[3], p.longitude)], [90, 180, -90, -180]);
+    const near = limits.filter((it) => limitHits(it, b) && it[0] > box[0] - 0.001 && it[0] < box[2] + 0.001 && it[1] > box[1] - 0.001 && it[1] < box[3] + 0.001);
+    const signs = near.filter((it) => {
+      const p = { latitude: it[0], longitude: it[1] };
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], c = pts[i];
+        if (Math.abs(a.latitude - p.latitude) > 0.01 && Math.abs(c.latitude - p.latitude) > 0.01) continue;
+        if (distToSeg(p, a, c) < 12) return true;
+      }
+      return false;
+    });
+    return { crossed, signs };
+  }, [route, zones, limits, bus]);
+
+  const traffic = (route?.traffic || []).filter((x) => x.delay >= 60 || x.kind === 'ROAD_CLOSURE');
+
+  if (!tomtomKey)
+    return (
+      <View style={[st.center, { paddingBottom: insets.bottom + 24 }]}>
+        <Icon name="map-outline" size={32} color={C.muted} />
+        <Text style={[T.h3, { textAlign: 'center' }]}>TomTom is nog niet gekoppeld</Text>
+        <Text style={[T.small, { textAlign: 'center' }]}>Een beheerder voegt de TomTom-sleutel toe in Beheer › Koppelingen. Tot die tijd kun je navigeren met een andere app.</Text>
+        <Button title="Navigeer met andere app" icon="navigate" onPress={() => openNavigation(to.latitude, to.longitude)} />
+      </View>
+    );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <MapView ref={map} style={{ flex: 1 }} initialRegion={{ ...to, latitudeDelta: 1.2, longitudeDelta: 1.2 }} showsUserLocation showsPointsOfInterests={false} showsTraffic={false}>
+        {check?.crossed.map((z) =>
+          z.polys.map((p, i) => (
+            <Polygon key={z.id + i} coordinates={p.outer} holes={p.holes} fillColor="rgba(124,58,237,0.14)" strokeColor="rgba(109,40,217,0.8)" strokeWidth={1.5} />
+          )),
+        )}
+        {route && <Polyline coordinates={route.points} strokeColor={C.accent} strokeWidth={6} lineCap="round" lineJoin="round" />}
+        {route &&
+          traffic.map((x, i) => (
+            <Polyline key={i} coordinates={route.points.slice(x.from, x.to + 1)} strokeColor={x.kind === 'ROAD_CLOSURE' ? '#7F1D1D' : C.danger} strokeWidth={6} lineCap="round" zIndex={2} />
+          ))}
+        {check?.signs.map((it, i) => (
+          <Marker key={'s' + i} coordinate={{ latitude: it[0], longitude: it[1] }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+            <LimitSign it={it} size={30} />
+          </Marker>
+        ))}
+        <Marker coordinate={to} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={5}>
+          <PSign size={32} />
+        </Marker>
+      </MapView>
+
+      <ScrollView style={st.sheet} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
+        {!!name && (
+          <Text style={T.meta} numberOfLines={1}>
+            Naar {name}
+          </Text>
+        )}
+        {err ? (
+          <View style={{ gap: 12 }}>
+            <View style={st.warn}>
+              <Icon name="alert-circle" size={18} color={C.danger} />
+              <Text style={[T.small, { flex: 1, color: C.ink }]}>{err}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button title="Opnieuw" kind="soft" onPress={() => setRun((n) => n + 1)} style={{ flex: 1 }} />
+              <Button title="Andere app" icon="navigate" onPress={() => openNavigation(to.latitude, to.longitude)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        ) : !route ? (
+          <View style={st.loading}>
+            <ActivityIndicator color={C.accent} />
+            <Text style={T.small}>{step}</Text>
+          </View>
+        ) : (
+          <>
+            <View style={st.sumRow}>
+              <Text style={st.big}>{fmtDur(route.seconds)}</Text>
+              <Text style={[T.body, { color: C.ink2 }]}>
+                {fmtDist(route.meters)} · aankomst {fmtClock(route.arrival)}
+              </Text>
+            </View>
+            {route.delay >= 60 ? (
+              <Text style={[T.smallM, { color: C.danger }]}>{fmtDur(route.delay)} vertraging door verkeer, al meegerekend</Text>
+            ) : (
+              <Text style={[T.small, { color: C.ok }]}>Geen noemenswaardige vertraging</Text>
+            )}
+
+            <Pressable onPress={() => router.push('/bus')} style={({ pressed }) => [st.busRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+              <Icon name="bus" size={16} color={C.sign} />
+              <Text style={[T.small, { flex: 1 }]} numberOfLines={2}>
+                {bus ? 'Berekend voor jouw bus: ' + busLine(bus) : 'Berekend voor een gewone touringcar (' + busLine(BUS_DEFAULT) + '). Vul Mijn bus in.'}
+              </Text>
+              <Icon name="chevron-forward" size={16} color={C.muted} />
+            </Pressable>
+
+            {/* milieuzones */}
+            {check?.crossed.map((z) => {
+              const ok = zoneOk(z, bus);
+              return (
+                <Item
+                  key={z.id}
+                  icon="leaf"
+                  tone={ok === false ? 'bad' : ok ? 'ok' : 'warn'}
+                  title={`Milieuzone ${z.town}`}
+                  text={
+                    ok === false
+                      ? `Dieselbussen vanaf Euro ${z.min}. Jouw bus (${euroLabel(bus?.euro)}) heeft een ontheffing nodig.`
+                      : ok
+                        ? `Jouw bus (${euroLabel(bus?.euro)}) mag erin.`
+                        : `Dieselbussen vanaf Euro ${z.min}. Vul je euroklasse in bij Mijn bus om dit te controleren.`
+                  }
+                />
+              );
+            })}
+
+            {/* files en afsluitingen */}
+            {traffic.map((x, i) => (
+              <Item
+                key={'t' + i}
+                icon={KIND[x.kind][1]}
+                tone={x.kind === 'ROAD_CLOSURE' ? 'bad' : 'warn'}
+                title={KIND[x.kind][0] + (x.delay >= 60 ? ` · +${fmtDur(x.delay)}` : '')}
+                text={x.speed ? `Gemiddeld ${Math.round(x.speed)} km/u op dit stuk` : 'Op je route'}
+              />
+            ))}
+
+            {/* borden */}
+            {!!check?.signs.length && (
+              <Item
+                icon="warning"
+                tone="warn"
+                title={`${check.signs.length} ${check.signs.length === 1 ? 'bord' : 'borden'} vlak bij je route`}
+                text={
+                  check.signs
+                    .slice(0, 3)
+                    .map((it) => `${LIMIT_NL[it[2]]} ${fmtLimit(it)}${it[4] ? ' (' + it[4] + ')' : ''}`)
+                    .join(', ') + '. TomTom houdt rekening met je bus, maar let hier extra op: het bord kan ook op een zijweg staan.'
+                }
+              />
+            )}
+
+            <Button title="Navigeer met andere app" icon="navigate" onPress={() => openNavigation(to.latitude, to.longitude)} />
+            <Text style={T.meta}>Apple Kaarten, Google Maps en Waze rekenen met een personenauto. Volg bij twijfel de route op deze kaart. Route en verkeer: TomTom. Zones en borden: NDW.</Text>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Item({ icon, tone, title, text }: { icon: IconName; tone: 'ok' | 'warn' | 'bad'; title: string; text: string }) {
+  const c = tone === 'ok' ? C.ok : tone === 'bad' ? C.danger : C.gold;
+  const bg = tone === 'ok' ? '#E8F6EC' : tone === 'bad' ? C.dangerSoft : C.goldSoft;
+  return (
+    <View style={[st.item, { backgroundColor: bg }]}>
+      <Icon name={icon} size={18} color={c} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={T.smallM}>{title}</Text>
+        <Text style={T.small}>{text}</Text>
+      </View>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32, backgroundColor: C.bg },
+  sheet: { maxHeight: '50%', backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, marginTop: -16 },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  sumRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
+  big: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
+  busRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.tag, paddingHorizontal: 12, paddingVertical: 10 },
+  warn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.dangerSoft, borderRadius: R.tag, padding: 12 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: R.tag, padding: 12 },
+});

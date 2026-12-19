@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useLightbox } from '../../components/Lightbox';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Chip, ErrorText, Field, Icon, PSign, Stars, Tag, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -11,6 +11,7 @@ import { setDoc } from '../../lib/db';
 import { approveClosure, rejectClosure, reopenClosure, saveClosure, saveParkingDoc } from '../../lib/modActions';
 import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER, type Closure } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
+import { openNavigation } from '../../lib/nav';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
 import { AdSlot } from '../../components/Ad';
@@ -58,25 +59,7 @@ export default function ParkingScreen() {
       .catch(() => Alert.alert('Street View openen lukte niet'));
   }
 
-  function navigate() {
-    const apple = `http://maps.apple.com/?daddr=${p!.lat},${p!.lon}&dirflg=d`;
-    if (Platform.OS !== 'ios') return Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p!.lat},${p!.lon}`);
-    const apps = [
-      ['Apple Kaarten', apple],
-      // Universele links: openen de app als die er is, anders de website. iOS laat Expo Go niet
-      // controleren of comgooglemaps:// of waze:// bestaat, daarom geen canOpenURL meer.
-      ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${p!.lat},${p!.lon}&travelmode=driving`],
-      ['Waze', `https://waze.com/ul?ll=${p!.lat},${p!.lon}&navigate=yes`],
-    ];
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: [...apps.map((a) => a[0]), 'Annuleer'], cancelButtonIndex: apps.length, title: 'Navigeer met' },
-      async (i) => {
-        const url = apps[i]?.[1];
-        if (!url) return;
-        Linking.openURL(url).catch(() => Alert.alert(`${apps[i][0]} openen lukte niet`));
-      },
-    );
-  }
+  const navigate = () => openNavigation(p!.lat, p!.lon);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -106,7 +89,7 @@ export default function ParkingScreen() {
           {closure && <ClosureBox pid={p.id} closure={{ ...closureDoc(p.id), ...closure }} />}
 
           <View style={st.acts}>
-            <Act icon="navigate" label="Navigeer" primary onPress={navigate} />
+            <Act icon="navigate" label="Busroute" primary onPress={() => router.push({ pathname: '/route', params: { lat: String(p.lat), lon: String(p.lon), name: p.name } })} />
             <Act icon="walk-outline" label="Street View" onPress={streetView} />
             <Act
               icon="share-outline"

@@ -8,7 +8,7 @@ import { Bell } from '../../components/Bell';
 import { useTabOverlap } from '../../lib/tabbar';
 import { CompanyLogo } from '../../components/Company';
 import { Hero } from '../../components/Hero';
-import { ModAdsLink, ModCats, ModFac, ModParkings, ModPro, ModPush, ModRoles, ModWelcome } from '../../components/ModTabs';
+import { ModAdsLink, ModCats, ModFac, ModLinks, ModParkings, ModPro, ModPush, ModRoles, ModWelcome } from '../../components/ModTabs';
 import { Avatar, Button, Card, Chip, Empty, Field, Icon, ON, Plate, TabTitle, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ckey, matches, useCompanies } from '../../lib/companies';
@@ -30,7 +30,7 @@ import {
 import { useParkings } from '../../lib/parkings';
 import { C, FONT, R, T } from '../../lib/theme';
 
-type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads' | 'welkom' | 'roles';
+type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads' | 'welkom' | 'roles' | 'links';
 
 export default function ModerationRoute() {
   return <Moderation />;
@@ -80,6 +80,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
             ['ads', 'Advertenties'],
             ['welkom', 'Welkom'],
             ['roles', 'Functies'],
+            ['links', 'Koppelingen'],
             ['bans', 'Geblokkeerd'],
           ] as [Tab, string][]
         ).map(([k, t]) => (
@@ -98,6 +99,7 @@ export function Moderation({ inTab }: { inTab?: boolean }) {
       {tab === 'ads' && <ModAdsLink />}
       {tab === 'welkom' && <ModWelcome />}
       {tab === 'roles' && <ModRoles />}
+      {tab === 'links' && <ModLinks />}
     </ScrollView>
   );
 }

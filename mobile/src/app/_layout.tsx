@@ -58,6 +58,8 @@ export default function RootLayout() {
             <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
             <Stack.Screen name="login" options={{ title: 'Inloggen', presentation: 'modal' }} />
             <Stack.Screen name="pro" options={{ title: 'Pro' }} />
+            <Stack.Screen name="bus" options={{ title: 'Mijn bus', presentation: 'modal' }} />
+            <Stack.Screen name="route" options={{ title: 'Busroute', presentation: 'modal' }} />
             <Stack.Screen name="mod/ads" options={{ title: 'Advertenties' }} />
             <Stack.Screen name="mod/ad" options={{ title: 'Advertentie', presentation: 'modal' }} />
             <Stack.Screen name="mod/fac" options={{ title: 'Voorziening', presentation: 'modal' }} />

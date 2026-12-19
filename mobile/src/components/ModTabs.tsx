@@ -1,7 +1,7 @@
 // Extra beheerstabbladen: parkings, categorieën, Pro, push, voorzieningen en advertenties.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { useCats, type Cat } from '../lib/cats';
 import { getCollection, setDoc, useCollection } from '../lib/db';
@@ -11,7 +11,8 @@ import { sendPush } from '../lib/notify';
 import { useParkings } from '../lib/parkings';
 import { euro, FAC_ICONS, SVC_BASE, useSettings, type ProSettings } from '../lib/settings';
 import { C, R, T } from '../lib/theme';
-import { Avatar, Button, Card, Chip, Empty, ErrorText, Field, Icon } from './ui';
+import { testKey } from '../lib/tomtom';
+import { Avatar, Button, Card, Chip, Empty, ErrorText, Field, Icon, Tag } from './ui';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -481,6 +482,62 @@ export function ModRoles() {
         <Button title="Voeg toe" kind="soft" icon="add" onPress={add} disabled={!nu.trim()} />
       </View>
       <Button title="Opslaan" icon="checkmark" busy={busy} disabled={!dirty} onPress={save} />
+    </View>
+  );
+}
+
+/* ---------- koppelingen: TomTom, NDW, RDW ---------- */
+export function ModLinks() {
+  const { tomtomKey } = useSettings();
+  const [key, setKey] = useState(tomtomKey);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+
+  async function save() {
+    const k = key.trim();
+    setBusy(true);
+    setMsg(null);
+    try {
+      if (k) await testKey(k);
+      await setDoc('settings/tomtom', { key: k });
+      setMsg({ ok: true, t: k ? 'Opgeslagen en getest: de sleutel werkt' : 'Sleutel verwijderd' });
+    } catch (e: any) {
+      setMsg({ ok: false, t: e?.message || 'Opslaan lukte niet' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Card style={{ gap: 12 }}>
+        <View style={st.row2}>
+          <Text style={[T.bodyM, { flex: 1 }]}>TomTom</Text>
+          <Tag text={tomtomKey ? 'Gekoppeld' : 'Niet gekoppeld'} tone={tomtomKey ? 'accent' : 'neutral'} />
+        </View>
+        <Text style={T.small}>Voor de busroute, ‘Waar kom ik nog?’ en verkeersmeldingen op de kaart. Maak gratis een sleutel aan op developer.tomtom.com en plak die hier.</Text>
+        <Field value={key} onChangeText={setKey} placeholder="TomTom API-sleutel" autoCapitalize="none" autoCorrect={false} />
+        {msg && <Text style={[T.small, { color: msg.ok ? C.ok : C.danger }]}>{msg.t}</Text>}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button title="Testen en opslaan" busy={busy} onPress={save} style={{ flex: 1 }} />
+          <Button kind="soft" title="Sleutel aanmaken" onPress={() => Linking.openURL('https://developer.tomtom.com/user/register')} />
+        </View>
+        <Text style={T.meta}>Iedereen die de app gebruikt kan de sleutel uitlezen. Gebruik daarom het gratis abonnement zonder betaalkaart: dan stopt TomTom bij de daglimiet in plaats van te factureren.</Text>
+      </Card>
+      <Card style={{ gap: 6 }}>
+        <View style={st.row2}>
+          <Text style={[T.bodyM, { flex: 1 }]}>NDW</Text>
+          <Tag text="Altijd aan" tone="accent" />
+        </View>
+        <Text style={T.small}>Milieuzones en verkeersborden voor doorrijhoogte, gewicht en lengte. Open data via de website, geen sleutel nodig.</Text>
+      </Card>
+      <Card style={{ gap: 6 }}>
+        <View style={st.row2}>
+          <Text style={[T.bodyM, { flex: 1 }]}>RDW</Text>
+          <Tag text="Altijd aan" tone="accent" />
+        </View>
+        <Text style={T.small}>Kentekengegevens voor Mijn bus: lengte, breedte, gewicht en euroklasse. Open data, geen sleutel nodig.</Text>
+      </Card>
     </View>
   );
 }

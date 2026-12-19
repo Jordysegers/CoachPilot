@@ -52,6 +52,8 @@ type Ctx = {
   roles: string[];
   /** Telt mee als versie, zodat schermen die SVC gebruiken opnieuw tekenen. */
   svcVersion: string;
+  /** Sleutel voor TomTom (route, bereik, verkeer); leeg als die nog niet is gekoppeld. */
+  tomtomKey: string;
 };
 const SetCtx = createContext<Ctx | null>(null);
 
@@ -89,6 +91,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       roles: Array.isArray(s.roles?.list) && s.roles.list.length ? s.roles.list : ROLES,
       welcome: WELCOME_DEFAULT.map((d, i) => ({ title: s.welcome?.slides?.[i]?.title || d.title, text: s.welcome?.slides?.[i]?.text || d.text })),
       svcVersion: Object.keys(SVC).join() + JSON.stringify(facDocs),
+      tomtomKey: String(s.tomtom?.key || '').trim(),
     };
   }, [settings, ads, facs]);
 
