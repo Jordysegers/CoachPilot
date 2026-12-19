@@ -4,6 +4,7 @@ import { useLightbox } from '../../components/Lightbox';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Chip, ErrorText, Field, Icon, PSign, Stars, Tag, type IconName } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -63,6 +64,11 @@ export default function ParkingScreen() {
   }
 
   const navigate = () => openNavigation(p!.lat, p!.lon);
+  // Naar de grote kaart, met deze parking geselecteerd.
+  const showOnMap = () => {
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate({ pathname: '/kaart', params: { p: p!.id } });
+  };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -118,6 +124,29 @@ export default function ParkingScreen() {
             <Act icon="chatbubble-outline" label="Stel vraag" onPress={() => router.push({ pathname: '/post/new', params: { place: p.id, cat: 'parkeren' } })} />
           </View>
         </View>
+
+        <Pressable onPress={showOnMap} style={({ pressed }) => [st.mini, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel="Toon op de kaart">
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <MapView
+              style={StyleSheet.absoluteFill}
+              initialRegion={{ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              toolbarEnabled={false}
+              showsPointsOfInterests={false}
+            >
+              <Marker coordinate={{ latitude: p.lat, longitude: p.lon }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+                <PSign size={32} stop={isStop(p)} closed={!!closure} />
+              </Marker>
+            </MapView>
+          </View>
+          <View style={st.miniTag}>
+            <Icon name="map-outline" size={15} color={C.ink} />
+            <Text style={T.smallM}>Op de kaart</Text>
+          </View>
+        </Pressable>
 
         {photos.length === 1 && (
           <Pressable onPress={() => lightbox(photos, 0)} accessibilityRole="imagebutton">
@@ -507,6 +536,8 @@ const st = StyleSheet.create({
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   closed: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: R.control, backgroundColor: C.dangerSoft },
   acts: { flexDirection: 'row', gap: 8 },
+  mini: { height: 152, borderRadius: R.card, overflow: 'hidden', backgroundColor: C.raised },
+  miniTag: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)' },
   act: { flex: 1, height: 64, backgroundColor: C.raised, borderRadius: R.control, alignItems: 'center', justifyContent: 'center', gap: 4 },
   photo: { width: '100%', height: 184, borderRadius: R.card, backgroundColor: C.raised },
   photoSm: { width: 240, height: 160, borderRadius: R.card, backgroundColor: C.raised },

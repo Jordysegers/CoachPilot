@@ -1,7 +1,7 @@
 // Parkeren: kaart met alle busparkings als P-borden, zoeken, filters, eigen locatie
 // en onderaan de parkings die nu in beeld zijn.
 import * as Location from 'expo-location';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline, type Region } from 'react-native-maps';
@@ -82,6 +82,49 @@ export default function MapScreen() {
     if (nearAms) setAmsSeen(true);
   }, [nearAms]);
   const s100 = useNdw(amsSeen, loadS100);
+
+  // Van buiten de kaart: ?p=<parking> of ?zone=<zone-id|s100> toont die plek.
+  const params = useLocalSearchParams<{ p?: string; zone?: string }>();
+  const [wantZone, setWantZone] = useState<string | null>(null);
+  useEffect(() => {
+    if (params.p) {
+      const pk = parkings.find((x) => x.id === params.p);
+      if (!pk) return;
+      router.setParams({ p: undefined });
+      setTimeout(() => goTo(pk), 350);
+    }
+  }, [params.p, parkings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!params.zone) return;
+    setWantZone(params.zone);
+    router.setParams({ zone: undefined });
+    if (params.zone === 's100') setAmsSeen(true);
+    else setZonesOn(true);
+  }, [params.zone]);
+  useEffect(() => {
+    if (!wantZone) return;
+    const show = (latitude: number, longitude: number, d: number) =>
+      setTimeout(() => map.current?.animateToRegion({ latitude, longitude, latitudeDelta: d, longitudeDelta: d }, 400), 350);
+    setSel(null);
+    setSelInc(null);
+    setSelWc(null);
+    setPlace(null);
+    setPanel(false);
+    if (wantZone === 's100') {
+      setWantZone(null);
+      setSelZone(null);
+      setSelS100(true);
+      show(52.372, 4.9, 0.07);
+      return;
+    }
+    const z = zones.data?.find((x) => x.id === wantZone);
+    if (!z) return;
+    setWantZone(null);
+    setSelS100(false);
+    setSelZone(z);
+    const d = Math.max(z.box[2] - z.box[0], (z.box[3] - z.box[1]) * 0.6) * 1.6 + 0.01;
+    show((z.box[0] + z.box[2]) / 2, (z.box[1] + z.box[3]) / 2, d);
+  }, [wantZone, zones.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = useMemo(
     () =>
@@ -524,6 +567,10 @@ export default function MapScreen() {
                 <LayerRow icon="earth-outline" label="Satelliet" on={sat} onChange={setSat} />
                 <LayerRow icon="car-outline" label="Verkeer" sub={tomtomKey ? 'Drukte en meldingen' : 'Drukte'} on={traffic} onChange={setTraffic} />
                 <LayerRow icon="leaf-outline" label="Milieuzones" sub={zones.err ? 'Laden lukte niet' : 'Paarse zones voor bussen'} on={zonesOn} onChange={setZonesOn} />
+                <Pressable onPress={() => router.push('/zones')} hitSlop={6} style={st.listLink} accessibilityRole="button">
+                  <Icon name="list-outline" size={16} color={C.accentText} />
+                  <Text style={[T.smallM, { color: C.accentText }]}>Alle zones als lijst</Text>
+                </Pressable>
                 <LayerRow icon="warning-outline" label="Borden voor mijn bus" sub={limits.err ? 'Laden lukte niet' : 'Hoogte, gewicht en lengte'} on={signsOn} onChange={setSignsOn} />
                 <Pressable onPress={() => setAskReach(true)} style={({ pressed }) => [st.reachBtn, pressed && { opacity: 0.85 }]} accessibilityRole="button">
                   <Icon name="timer-outline" size={18} color={C.white} />
@@ -1136,6 +1183,7 @@ const st = StyleSheet.create({
   panelPos: { position: 'absolute', right: 16, width: 268 },
   panel: { borderRadius: R.card, borderCurve: 'continuous', padding: 12, gap: 4 },
   lrow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  listLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 28, paddingBottom: 6, marginTop: -2 },
   reachBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 20, backgroundColor: C.accent, marginTop: 6 },
   busLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, paddingHorizontal: 2 },
   minWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
