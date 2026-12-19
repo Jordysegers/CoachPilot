@@ -20,6 +20,11 @@ export function addRecent(p: Place) {
   subs.forEach((f) => f(list));
   AsyncStorage.setItem(KEY, JSON.stringify(list)).catch(() => {});
 }
+export function removeRecent(p: Place) {
+  list = list.filter((x) => Math.abs(x.lat - p.lat) > 1e-4 || Math.abs(x.lon - p.lon) > 1e-4);
+  subs.forEach((f) => f(list));
+  AsyncStorage.setItem(KEY, JSON.stringify(list)).catch(() => {});
+}
 export function clearRecent() {
   list = [];
   subs.forEach((f) => f(list));

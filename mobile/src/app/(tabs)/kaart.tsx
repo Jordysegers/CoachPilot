@@ -12,7 +12,8 @@ import { Chip, Glass, Icon, PSign, type IconName } from '../../components/ui';
 import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../../lib/bus';
 import { fmtLimit, inPolygon, LIMIT_NL, limitHits, loadLimits, loadZones, useNdw, zoneEnds, zoneFuture, zoneOk, type LatLng, type Zone } from '../../lib/ndw';
 import { fmtDur, incidents as loadIncidents, INCIDENT, reach as loadReach, searchPlaces, type Incident, type Place } from '../../lib/tomtom';
-import { useRecent } from '../../lib/recent';
+import { clearRecent, removeRecent, useRecent } from '../../lib/recent';
+import { toggleFav, useFavs, type Fav } from '../../lib/favorites';
 import { accessText, openText, TOILET_CREDIT, toiletsIn, walkUrl, type Toilet } from '../../lib/toilets';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
@@ -52,7 +53,6 @@ export default function MapScreen() {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeOpen, setPlaceOpen] = useState(false);
   const recent = useRecent();
-  const [wcOn, setWcOn] = useState(false);
   const [wcs, setWcs] = useState<Toilet[]>([]);
   const [selWc, setSelWc] = useState<Toilet | null>(null);
   const zones = useNdw(zonesOn, loadZones);
@@ -62,6 +62,9 @@ export default function MapScreen() {
   const [q, setQ] = useState('');
   const [focus, setFocus] = useState(false);
   const [filters, setFilters] = useState<string[]>([]);
+  // Het filter 'Toilet' toont ook de openbare toiletten, zodat er één knop voor is.
+  const wcOn = filters.includes('wc');
+  const { favs, has: hasFav } = useFavs();
   const [sel, setSel] = useState<string | null>(null);
   const [region, setRegion] = useState<Region>(START);
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
@@ -256,14 +259,36 @@ export default function MapScreen() {
   }
 
   const toggle = (k: string) => setFilters((f) => (f.includes(k) ? f.filter((x) => x !== k) : [...f, k]));
-  const showResults = focus && (q.trim().length > 0 || recent.length > 0);
-  type Row = { k: string; park?: Parking; place?: Place; head?: string };
+  const showResults = focus && (q.trim().length > 0 || recent.length > 0 || favs.length > 0);
+  type Row = { k: string; park?: Parking; place?: Place; fav?: Fav; head?: string; act?: () => void };
   const rows: Row[] = q.trim()
     ? [
         ...hits.map((p) => ({ k: 'p' + p.id, park: p })),
         ...(places.length ? [{ k: 'h-pl', head: 'Adressen en plekken' }, ...places.map((x) => ({ k: 'x' + x.id + x.lat, place: x }))] : []),
       ]
-    : [{ k: 'h-rec', head: 'Recente bestemmingen' }, ...recent.map((x) => ({ k: 'r' + x.lat + x.lon, place: x }))];
+    : [
+        ...(favs.length ? [{ k: 'h-fav', head: 'Favorieten' }, ...favs.map((x) => ({ k: 'f' + (x.pid || x.lat + ',' + x.lon), fav: x }))] : []),
+        ...(recent.length
+          ? [
+              {
+                k: 'h-rec',
+                head: 'Recente bestemmingen',
+                act: () =>
+                  Alert.alert('Recente bestemmingen wissen?', 'De lijst wordt alleen op deze telefoon gewist.', [
+                    { text: 'Annuleren', style: 'cancel' },
+                    { text: 'Wissen', style: 'destructive', onPress: clearRecent },
+                  ]),
+              },
+              ...recent.map((x) => ({ k: 'r' + x.lat + x.lon, place: x })),
+            ]
+          : []),
+      ];
+  const openFav = (f: Fav) => {
+    const pk = f.pid ? parkings.find((x) => x.id === f.pid) : undefined;
+    if (pk) goTo(pk);
+    else pickPlace(f);
+  };
+  const favPlaces = favs.filter((f) => !f.pid);
 
   return (
     <View style={{ flex: 1 }} onLayout={tab.onLayout}>
@@ -289,6 +314,24 @@ export default function MapScreen() {
         onLongPress={(e) => dropPin(e.nativeEvent.coordinate)}
         mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || selWc || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
       >
+        {favPlaces.map((f) => (
+          <Marker
+            key={'fv' + f.lat + f.lon}
+            coordinate={{ latitude: f.lat, longitude: f.lon }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            zIndex={5}
+            onPress={(e) => {
+              e.stopPropagation();
+              pickPlace(f);
+            }}
+            accessibilityLabel={'Favoriet: ' + f.name}
+          >
+            <View style={st.favPin}>
+              <Icon name="star" size={13} color={C.white} />
+            </View>
+          </Marker>
+        ))}
         {place && <Marker coordinate={{ latitude: place.lat, longitude: place.lon }} pinColor={C.accent} zIndex={20} onPress={(e) => { e.stopPropagation(); setPlaceOpen(true); }} />}
         {reach && <Polygon coordinates={reach.poly} fillColor="rgba(191,85,33,0.10)" strokeColor="rgba(191,85,33,0.85)" strokeWidth={2} />}
         {zonesOn &&
@@ -438,7 +481,6 @@ export default function MapScreen() {
                 <LayerRow icon="earth-outline" label="Satelliet" on={sat} onChange={setSat} />
                 <LayerRow icon="car-outline" label="Verkeer" sub={tomtomKey ? 'Drukte en meldingen' : 'Drukte'} on={traffic} onChange={setTraffic} />
                 <LayerRow icon="leaf-outline" label="Milieuzones" sub={zones.err ? 'Laden lukte niet' : 'Paarse zones voor bussen'} on={zonesOn} onChange={setZonesOn} />
-                <LayerRow icon="male-female-outline" label="Openbare toiletten" sub="Bron: OpenStreetMap via wcway" on={wcOn} onChange={setWcOn} />
                 <LayerRow icon="warning-outline" label="Borden voor mijn bus" sub={limits.err ? 'Laden lukte niet' : 'Hoogte, gewicht en lengte'} on={signsOn} onChange={setSignsOn} />
                 <Pressable onPress={() => setAskReach(true)} style={({ pressed }) => [st.reachBtn, pressed && { opacity: 0.85 }]} accessibilityRole="button">
                   <Icon name="timer-outline" size={18} color={C.white} />
@@ -503,14 +545,49 @@ export default function MapScreen() {
 
         {showResults ? (
           <View style={st.results}>
-            {rows.length > (q.trim() ? 0 : 1) ? (
+            {rows.length > 0 ? (
               <FlatList
                 keyboardShouldPersistTaps="handled"
                 data={rows}
                 keyExtractor={(r) => r.k}
                 renderItem={({ item: r, index }) =>
                   r.head ? (
-                    <Text style={[T.label, { paddingHorizontal: 16, paddingTop: index ? 12 : 10, paddingBottom: 4 }]}>{r.head}</Text>
+                    <View style={[st.headRow, { paddingTop: index ? 12 : 10 }]}>
+                      <Text style={[T.label, { flex: 1 }]}>{r.head}</Text>
+                      {r.act && (
+                        <Pressable onPress={r.act} hitSlop={12} accessibilityRole="button" accessibilityLabel="Recente bestemmingen wissen">
+                          <Text style={[T.smallM, { color: C.accent }]}>Wissen</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  ) : r.fav ? (
+                    <Pressable style={({ pressed }) => [st.hit, index > 0 && !rows[index - 1].head && st.hitSep, pressed && { backgroundColor: C.raised }]} onPress={() => openFav(r.fav!)}>
+                      {r.fav.pid ? (
+                        <PSign size={28} />
+                      ) : (
+                        <View style={st.placeIc}>
+                          <Icon name="star" size={15} color={C.star} />
+                        </View>
+                      )}
+                      <View style={{ flex: 1 }}>
+                        <Text style={T.bodyM} numberOfLines={1}>{r.fav.name}</Text>
+                        {!!r.fav.sub && <Text style={T.meta} numberOfLines={1}>{r.fav.sub}</Text>}
+                      </View>
+                      <Pressable
+                        onPress={() =>
+                          Alert.alert('Uit favorieten halen?', r.fav!.name, [
+                            { text: 'Annuleren', style: 'cancel' },
+                            { text: 'Weghalen', style: 'destructive', onPress: () => toggleFav(r.fav!) },
+                          ])
+                        }
+                        hitSlop={12}
+                        style={st.rowX}
+                        accessibilityRole="button"
+                        accessibilityLabel={'Haal ' + r.fav.name + ' uit favorieten'}
+                      >
+                        <Icon name="star" size={18} color={C.star} />
+                      </Pressable>
+                    </Pressable>
                   ) : r.park ? (
                     <Pressable style={({ pressed }) => [st.hit, index > 0 && st.hitSep, pressed && { backgroundColor: C.raised }]} onPress={() => goTo(r.park!)}>
                       <PSign size={28} stop={isStop(r.park)} closed={!!closureOf(r.park)} />
@@ -530,6 +607,11 @@ export default function MapScreen() {
                         <Text style={T.bodyM} numberOfLines={1}>{r.place!.name}</Text>
                         {!!r.place!.sub && <Text style={T.meta} numberOfLines={1}>{r.place!.sub}</Text>}
                       </View>
+                      {r.k.startsWith('r') && (
+                        <Pressable onPress={() => removeRecent(r.place!)} hitSlop={12} style={st.rowX} accessibilityRole="button" accessibilityLabel={'Verwijder ' + r.place!.name + ' uit recent'}>
+                          <Icon name="close" size={18} color={C.muted} />
+                        </Pressable>
+                      )}
                     </Pressable>
                   )
                 }
@@ -571,7 +653,7 @@ export default function MapScreen() {
         {!focus && !reach && wcOn && region.latitudeDelta > 0.2 && !(signsOn && limits.data) && (
           <Glass style={st.banner} float>
             <Icon name="search-outline" size={16} color={C.ink2} />
-            <Text style={[T.small, { flex: 1 }]}>Zoom verder in om de toiletten te zien</Text>
+            <Text style={[T.small, { flex: 1 }]}>Zoom in om ook openbare toiletten te zien</Text>
           </Glass>
         )}
         {!focus && !reach && signsOn && limits.data && region.latitudeDelta > 0.12 && (
@@ -691,6 +773,22 @@ export default function MapScreen() {
     );
   }
 
+  function FavBtn({ f }: { f: Fav }) {
+    const on = hasFav(f);
+    return (
+      <Pressable
+        onPress={() => toggleFav(f)}
+        hitSlop={10}
+        style={st.close}
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={on ? 'Uit favorieten halen' : 'Bewaar als favoriet'}
+      >
+        <Icon name={on ? 'star' : 'star-outline'} size={18} color={on ? C.star : C.ink2} />
+      </Pressable>
+    );
+  }
+
   function PlaceCard({ p }: { p: Place }) {
     return (
       <View style={[st.cardPos, { bottom: tab.overlap + 10 }]}>
@@ -705,6 +803,7 @@ export default function MapScreen() {
                 {[p.sub, me ? fmtKm(km(me, p)) : ''].filter(Boolean).join(' · ')}
               </Text>
             </View>
+            <FavBtn f={p} />
             <Pressable onPress={() => setPlace(null)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
               <Icon name="close" size={18} color={C.ink2} />
             </Pressable>
@@ -874,6 +973,7 @@ export default function MapScreen() {
                 </View>
               )}
             </View>
+            <FavBtn f={{ id: 'p' + p.id, pid: p.id, name: p.name, sub: [p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', '), lat: p.lat, lon: p.lon }} />
             <Pressable onPress={() => setSel(null)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
               <Icon name="close" size={18} color={C.ink2} />
             </Pressable>
@@ -967,6 +1067,9 @@ const st = StyleSheet.create({
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', maxHeight: 360, overflow: 'hidden', ...shadowFloat },
   hitSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  headRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 4 },
+  rowX: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  favPin: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.star, borderWidth: 2, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   placeIc: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: 56 },

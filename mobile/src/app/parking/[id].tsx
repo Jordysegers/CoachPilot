@@ -12,6 +12,7 @@ import { approveClosure, rejectClosure, reopenClosure, saveClosure, saveParkingD
 import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, SVC, SVC_KEYS_ORDER, type Closure } from '../../lib/domain';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { openNavigation } from '../../lib/nav';
+import { toggleFav, useFavs } from '../../lib/favorites';
 import { accessText, nearestToilet, openText, TOILET_CREDIT, walkUrl, type Toilet } from '../../lib/toilets';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
@@ -28,6 +29,7 @@ export default function ParkingScreen() {
   useSettings(); // tekent opnieuw als beheerders voorzieningen aanpassen
   const menu = useContentMenu();
   const lightbox = useLightbox();
+  const { has: hasFav } = useFavs();
   const p = byId(String(id));
 
   if (!p) {
@@ -74,6 +76,22 @@ export default function ParkingScreen() {
               <Text style={T.h2}>{p.name}</Text>
               <Text style={T.small}>{kindOf(p)}{p.city ? ' · ' + p.city : ''}</Text>
             </View>
+            {(() => {
+              const f = { id: 'p' + p.id, pid: p.id, name: p.name, sub: [p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', '), lat: p.lat, lon: p.lon };
+              const on = hasFav(f);
+              return (
+                <Pressable
+                  style={st.close}
+                  onPress={() => toggleFav(f)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={on ? 'Uit favorieten halen' : 'Bewaar als favoriet'}
+                  hitSlop={8}
+                >
+                  <Icon name={on ? 'star' : 'star-outline'} color={on ? C.star : C.ink} />
+                </Pressable>
+              );
+            })()}
             <Pressable style={st.close} onPress={() => router.back()} accessibilityLabel="Sluiten" accessibilityRole="button" hitSlop={8}>
               <Icon name="close" color={C.ink} />
             </Pressable>

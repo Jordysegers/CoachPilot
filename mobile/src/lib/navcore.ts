@@ -89,3 +89,42 @@ export function bearing(a: LatLng, b: LatLng) {
   const x = Math.cos(a.latitude * r) * Math.sin(b.latitude * r) - Math.sin(a.latitude * r) * Math.cos(b.latitude * r) * Math.cos((b.longitude - a.longitude) * r);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
+
+/** Punt `m` meter vanaf p in richting `deg`. */
+export function offset(p: LatLng, deg: number, m: number): LatLng {
+  const r = (deg * Math.PI) / 180;
+  return {
+    latitude: p.latitude + (Math.cos(r) * m) / 110570,
+    longitude: p.longitude + (Math.sin(r) * m) / (111320 * Math.cos((p.latitude * Math.PI) / 180)),
+  };
+}
+
+/** Het stuk route tussen `from` en `to` meter (voor het oplichten van de volgende afslag). */
+export function between(r: Route, from: number, to: number): LatLng[] {
+  const out: LatLng[] = [];
+  const at = (d: number) => {
+    let i = r.cum.findIndex((c) => c >= d);
+    if (i <= 0) return r.points[Math.max(0, i)];
+    const a = r.points[i - 1], b = r.points[i];
+    const t = (d - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1);
+    return { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t };
+  };
+  const total = r.cum[r.cum.length - 1] || 0;
+  from = Math.max(0, from);
+  to = Math.min(total, to);
+  if (to <= from) return out;
+  out.push(at(from));
+  r.cum.forEach((c, i) => c > from && c < to && out.push(r.points[i]));
+  out.push(at(to));
+  return out;
+}
+
+/**
+ * Camera zoals bij een navigatie-app: schuin, in je rijrichting, met jou in het onderste deel van het scherm.
+ * Apple Kaarten gebruikt `altitude` (meters boven de grond) in plaats van zoom.
+ */
+export function navCamera(p: LatLng, heading: number, speedKmh: number) {
+  const altitude = speedKmh > 80 ? 700 : speedKmh > 50 ? 450 : speedKmh > 20 ? 300 : 220;
+  const ahead = speedKmh > 80 ? 140 : speedKmh > 50 ? 90 : 55;
+  return { center: offset(p, heading, ahead), heading, pitch: 60, altitude, zoom: speedKmh > 80 ? 16 : speedKmh > 50 ? 16.8 : 17.6 };
+}

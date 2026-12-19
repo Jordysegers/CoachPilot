@@ -12,7 +12,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, PSign } from '../components/ui';
 import { useBus } from '../lib/bus';
-import { bearing, cue, maneuverIcon, nextStep, sayDist, showDist, snap } from '../lib/navcore';
+import { bearing, between, cue, maneuverIcon, navCamera, nextStep, sayDist, showDist, snap } from '../lib/navcore';
 import type { LatLng } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
@@ -146,10 +146,7 @@ export default function Navigate() {
         }
 
         if (L.follow)
-          map.current?.animateCamera(
-            { center: p, heading: L.heading, pitch: 50, zoom: speed > 70 ? 15.5 : speed > 40 ? 16.3 : 17 },
-            { duration: 900 },
-          );
+          map.current?.animateCamera(navCamera(p, L.heading, speed), { duration: 900 });
       });
     })();
     return () => sub?.remove();
@@ -172,7 +169,7 @@ export default function Navigate() {
   }
   function recenter() {
     setFollow(true);
-    if (pos) map.current?.animateCamera({ center: pos, heading: live.current.heading, pitch: 50, zoom: 17 }, { duration: 500 });
+    if (pos) map.current?.animateCamera(navCamera(pos, live.current.heading, st8.speed), { duration: 500 });
   }
 
   const total = route ? route.cum[route.cum.length - 1] || 1 : 1;
@@ -181,6 +178,8 @@ export default function Navigate() {
   const n = route ? nextStep(route, st8.along) : null;
   const ahead = route ? [...(pos && st8.off < 50 ? [pos] : []), ...route.points.slice(st8.idx)] : [];
   const behind = route ? route.points.slice(0, st8.idx) : [];
+  // De volgende afslag oplichten: 35 m ervoor tot 35 m erna, donker met een witte rand.
+  const turn = route && n && n.dist < 1500 && !/ARRIVE|STRAIGHT|FOLLOW/.test(n.step.maneuver) ? between(route, n.step.at - 35, n.step.at + 35) : [];
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -197,7 +196,14 @@ export default function Navigate() {
         onPanDrag={() => follow && setFollow(false)}
       >
         {behind.length > 1 && <Polyline coordinates={behind} strokeColor="rgba(20,22,31,0.25)" strokeWidth={7} lineCap="round" />}
-        {ahead.length > 1 && <Polyline coordinates={ahead} strokeColor={C.accent} strokeWidth={9} lineCap="round" lineJoin="round" />}
+        {ahead.length > 1 && <Polyline coordinates={ahead} strokeColor={C.accent} strokeWidth={10} lineCap="round" lineJoin="round" />}
+        {turn.length > 1 && <Polyline coordinates={turn} strokeColor={C.white} strokeWidth={16} lineCap="round" lineJoin="round" zIndex={3} />}
+        {turn.length > 1 && <Polyline coordinates={turn} strokeColor={DARK} strokeWidth={9} lineCap="round" lineJoin="round" zIndex={4} />}
+        {turn.length > 1 && (
+          <Marker coordinate={turn[turn.length - 1]} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={5}>
+            <View style={st.turnEnd} />
+          </Marker>
+        )}
         {to &&
           (isPlace ? (
             <Marker coordinate={to} pinColor={C.accent} />
@@ -282,6 +288,7 @@ const st = StyleSheet.create({
   dist: { fontFamily: FONT.sb, fontSize: 30, lineHeight: 36, color: C.white, fontVariant: ['tabular-nums'] },
   instrTxt: { fontFamily: FONT.m, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.85)' },
   offBanner: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.danger, borderRadius: 16, paddingHorizontal: 12, height: 32 },
+  turnEnd: { width: 14, height: 14, borderRadius: 7, backgroundColor: DARK, borderWidth: 3, borderColor: C.white },
   side: { position: 'absolute', right: 12, gap: 10 },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, paddingHorizontal: 20, paddingTop: 14, borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
