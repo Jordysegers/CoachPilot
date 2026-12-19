@@ -13,7 +13,7 @@ import { openNavigation } from '../lib/nav';
 import { distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
-import { busRoute, fmtClock, fmtDist, fmtDur, type Route, type TrafficPart } from '../lib/tomtom';
+import { busRoute, fmtClock, fmtDist, fmtDur, navHandoff, type Route, type TrafficPart } from '../lib/tomtom';
 
 const KIND: Record<TrafficPart['kind'], [string, IconName]> = {
   JAM: ['File', 'car'],
@@ -212,8 +212,18 @@ export default function RouteScreen() {
               />
             )}
 
-            <Button title="Navigeer met andere app" icon="navigate" onPress={() => openNavigation(to.latitude, to.longitude)} />
-            <Text style={T.meta}>Apple Kaarten, Google Maps en Waze rekenen met een personenauto. Volg bij twijfel de route op deze kaart. Route en verkeer: TomTom. Zones en borden: NDW.</Text>
+            <Button
+              title="Start navigatie"
+              icon="navigate"
+              onPress={() => {
+                navHandoff.route = route;
+                navHandoff.to = to;
+                navHandoff.name = name || '';
+                router.push('/navigate');
+              }}
+            />
+            <Button title="Navigeer met andere app" kind="soft" onPress={() => openNavigation(to.latitude, to.longitude)} />
+            <Text style={T.meta}>De navigatie werkt alleen met de app open; het scherm blijft aan. Apple Kaarten, Google Maps en Waze rekenen met een personenauto. Route en verkeer: TomTom. Zones en borden: NDW.</Text>
           </>
         )}
       </ScrollView>

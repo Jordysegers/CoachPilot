@@ -1,0 +1,91 @@
+// Rekenwerk voor de navigatie: je positie op de route leggen, de volgende aanwijzing vinden en uitspreken.
+import { distToSeg, type LatLng } from './ndw';
+import type { Route, Step } from './tomtom';
+import type { IconName } from '../components/ui';
+
+/**
+ * Leg een GPS-positie op de route. Zoekt vanaf het vorige stuk vooruit (en een klein beetje terug),
+ * zodat een weg die vlak naast de route ligt je niet terugzet.
+ */
+export function snap(r: Route, p: LatLng, from = 0) {
+  const pts = r.points;
+  let best = Infinity, bi = Math.max(1, from), bt = 0;
+  const start = Math.max(1, from - 5), end = Math.min(pts.length - 1, from + 400);
+  for (let i = start; i <= end; i++) {
+    const d = distToSeg(p, pts[i - 1], pts[i]);
+    if (d < best) {
+      best = d;
+      bi = i;
+    }
+  }
+  // Te ver weg vanaf het vorige stuk: dan de hele route doorzoeken (bijv. na een tunnel).
+  if (best > 80 && (start > 1 || end < pts.length - 1)) {
+    for (let i = 1; i < pts.length; i++) {
+      const d = distToSeg(p, pts[i - 1], pts[i]);
+      if (d < best) {
+        best = d;
+        bi = i;
+      }
+    }
+  }
+  const a = pts[bi - 1], b = pts[bi];
+  const seg = r.cum[bi] - r.cum[bi - 1];
+  if (seg > 0) {
+    const k = Math.cos((p.latitude * Math.PI) / 180);
+    const ax = (b.longitude - a.longitude) * k, ay = b.latitude - a.latitude;
+    const px = (p.longitude - a.longitude) * k, py = p.latitude - a.latitude;
+    bt = Math.max(0, Math.min(1, (px * ax + py * ay) / (ax * ax + ay * ay || 1e-12)));
+  }
+  return { idx: bi, along: r.cum[bi - 1] + bt * seg, off: best };
+}
+
+/** De eerstvolgende aanwijzing na `along` meter. */
+export function nextStep(r: Route, along: number): { step: Step; i: number; dist: number } | null {
+  const i = r.steps.findIndex((s) => s.at > along + 8 && s.maneuver !== 'DEPART');
+  if (i < 0) return null;
+  return { step: r.steps[i], i, dist: r.steps[i].at - along };
+}
+
+/** Afstand zoals je die hardop zegt: 400 meter, 1,5 kilometer. */
+export function sayDist(m: number) {
+  if (m >= 950) return `${(Math.round(m / 500) / 2).toString().replace('.', ',')} kilometer`;
+  if (m >= 100) return `${Math.round(m / 50) * 50} meter`;
+  return `${Math.max(10, Math.round(m / 10) * 10)} meter`;
+}
+/** Afstand op het scherm: 400 m, 1,5 km. */
+export function showDist(m: number) {
+  if (m >= 1000) return `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
+  return `${m >= 100 ? Math.round(m / 50) * 50 : Math.max(10, Math.round(m / 10) * 10)} m`;
+}
+
+/**
+ * Momenten om een aanwijzing uit te spreken: ver van tevoren (op snelheid), vlak ervoor en bij de afslag.
+ * Geeft de drempel terug die je nu passeert, of null.
+ */
+export function cue(dist: number, speedKmh: number, said: Set<number>): number | null {
+  const far = speedKmh > 70 ? 1500 : speedKmh > 40 ? 600 : 300;
+  const marks = [far, far > 300 ? 300 : 150, 40];
+  for (const m of marks) if (dist <= m && !said.has(m)) {
+    // Ben je in één keer voorbij meerdere drempels, dan alleen de kleinste.
+    marks.filter((x) => x >= m).forEach((x) => said.add(x));
+    return m;
+  }
+  return null;
+}
+
+export function maneuverIcon(m: string): IconName {
+  if (/ARRIVE/.test(m)) return 'flag';
+  if (/ROUNDABOUT/.test(m)) return 'sync';
+  if (/MAKE_UTURN|U_TURN/.test(m)) return 'arrow-undo';
+  if (/LEFT/.test(m)) return 'return-up-back';
+  if (/RIGHT/.test(m)) return 'return-up-forward';
+  return 'arrow-up';
+}
+
+/** Richting van a naar b in graden (0 = noord). */
+export function bearing(a: LatLng, b: LatLng) {
+  const r = Math.PI / 180;
+  const y = Math.sin((b.longitude - a.longitude) * r) * Math.cos(b.latitude * r);
+  const x = Math.cos(a.latitude * r) * Math.sin(b.latitude * r) - Math.sin(a.latitude * r) * Math.cos(b.latitude * r) * Math.cos((b.longitude - a.longitude) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}

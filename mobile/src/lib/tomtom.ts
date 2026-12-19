@@ -40,11 +40,24 @@ async function call(url: string) {
   }
 }
 
+/** Afstand in meters tussen twee punten. */
+export function meters(a: LatLng, b: LatLng) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * r, dLon = (b.longitude - a.longitude) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 const ll = (p: LatLng) => `${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`;
 
 export type TrafficPart = { from: number; to: number; kind: 'JAM' | 'ROAD_WORK' | 'ROAD_CLOSURE' | 'OTHER'; delay: number; speed?: number };
+/** Een aanwijzing onderweg (afslag, rotonde, aankomst). */
+export type Step = { at: number; point: LatLng; text: string; maneuver: string; road: string; exit?: string };
 export type Route = {
   points: LatLng[];
+  /** Afstand langs de route tot elk punt, in meters. */
+  cum: number[];
+  steps: Step[];
   meters: number;
   seconds: number;
   delay: number;
@@ -53,14 +66,28 @@ export type Route = {
 };
 
 export async function busRoute(key: string, from: LatLng, to: LatLng, bus: Bus | null): Promise<Route> {
-  const q = `${vehicle(bus)}&traffic=true&routeType=fastest&sectionType=traffic&departAt=now&key=${encodeURIComponent(key)}`;
+  const q = `${vehicle(bus)}&traffic=true&routeType=fastest&sectionType=traffic&departAt=now&instructionsType=text&language=nl-NL&key=${encodeURIComponent(key)}`;
   const js = await call(`${BASE}/routing/1/calculateRoute/${ll(from)}:${ll(to)}/json?${q}`);
   const r = js.routes?.[0];
   if (!r) throw new Error('Geen route gevonden die geschikt is voor jouw bus');
   const points: LatLng[] = (r.legs || []).flatMap((l: any) => (l.points || []).map((p: any) => ({ latitude: p.latitude, longitude: p.longitude })));
   const s = r.summary || {};
+  const cum = [0];
+  for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + meters(points[i - 1], points[i]));
+  const steps: Step[] = (r.guidance?.instructions || [])
+    .filter((x: any) => x.message || x.maneuver)
+    .map((x: any) => ({
+      at: Number(x.routeOffsetInMeters) || 0,
+      point: { latitude: x.point?.latitude, longitude: x.point?.longitude },
+      text: String(x.message || x.combinedMessage || '').replace(/<[^>]+>/g, ''),
+      maneuver: String(x.maneuver || ''),
+      road: [...(x.roadNumbers || []), x.street].filter(Boolean).join(' · ') || x.signpostText || '',
+      exit: x.exitNumber || undefined,
+    }));
   return {
     points,
+    cum,
+    steps,
     meters: s.lengthInMeters || 0,
     seconds: s.travelTimeInSeconds || 0,
     delay: s.trafficDelayInSeconds || 0,
@@ -151,3 +178,6 @@ export const fmtDur = (sec: number) => {
 };
 export const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
 export const fmtClock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Route die het routescherm doorgeeft aan het navigatiescherm (zo hoeft er geen nieuw verzoek naar TomTom). */
+export const navHandoff: { route: Route | null; to: LatLng | null; name: string } = { route: null, to: null, name: '' };
