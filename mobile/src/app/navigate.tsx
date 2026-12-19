@@ -29,6 +29,7 @@ export default function Navigate() {
   const map = useRef<MapView>(null);
   const to = useRef<LatLng | null>(navHandoff.to).current;
   const name = navHandoff.name;
+  const isPlace = useRef(!!navHandoff.place).current;
   const [route, setRoute] = useState<Route | null>(navHandoff.route);
   const [pos, setPos] = useState<LatLng | null>(null);
   const [st8, setSt8] = useState({ idx: 1, along: 0, off: 0, speed: 0 });
@@ -197,11 +198,14 @@ export default function Navigate() {
       >
         {behind.length > 1 && <Polyline coordinates={behind} strokeColor="rgba(20,22,31,0.25)" strokeWidth={7} lineCap="round" />}
         {ahead.length > 1 && <Polyline coordinates={ahead} strokeColor={C.accent} strokeWidth={9} lineCap="round" lineJoin="round" />}
-        {to && (
-          <Marker coordinate={to} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-            <PSign size={34} />
-          </Marker>
-        )}
+        {to &&
+          (isPlace ? (
+            <Marker coordinate={to} pinColor={C.accent} />
+          ) : (
+            <Marker coordinate={to} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+              <PSign size={34} />
+            </Marker>
+          ))}
       </MapView>
 
       {/* aanwijzing */}

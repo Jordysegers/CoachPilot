@@ -11,7 +11,8 @@ import { LimitSign } from '../../components/LimitSign';
 import { Chip, Glass, Icon, PSign, type IconName } from '../../components/ui';
 import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../../lib/bus';
 import { fmtLimit, inPolygon, LIMIT_NL, limitHits, loadLimits, loadZones, useNdw, zoneEnds, zoneFuture, zoneOk, type LatLng, type Zone } from '../../lib/ndw';
-import { fmtDur, incidents as loadIncidents, INCIDENT, reach as loadReach, type Incident } from '../../lib/tomtom';
+import { fmtDur, incidents as loadIncidents, INCIDENT, reach as loadReach, searchPlaces, type Incident, type Place } from '../../lib/tomtom';
+import { useRecent } from '../../lib/recent';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
@@ -44,6 +45,12 @@ export default function MapScreen() {
   const [selZone, setSelZone] = useState<Zone | null>(null);
   const [selInc, setSelInc] = useState<Incident | null>(null);
   const [incs, setIncs] = useState<Incident[]>([]);
+  // Elke bestemming: gezocht adres of plek, of lang drukken op de kaart.
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [placesBusy, setPlacesBusy] = useState(false);
+  const [place, setPlace] = useState<Place | null>(null);
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const recent = useRecent();
   const zones = useNdw(zonesOn, loadZones);
   // Een tik op een zone kan ook als tik op de kaart doorkomen; die negeren we even.
   const overlayTap = useRef(0);
@@ -125,13 +132,71 @@ export default function MapScreen() {
       return shown.map((p) => ({ p, d: km(from, p) })).sort((a, b) => a.d - b.d).slice(0, 30);
     }
     if (region.latitudeDelta > 3) return [];
-    const from = me || { lat: region.latitude, lon: region.longitude };
+    const from = place || me || { lat: region.latitude, lon: region.longitude };
     return shown
       .filter((p) => Math.abs(p.lat - region.latitude) < region.latitudeDelta / 2 && Math.abs(p.lon - region.longitude) < region.longitudeDelta / 2)
       .map((p) => ({ p, d: km(from, p) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, 20);
-  }, [shown, region, me, reach]);
+  }, [shown, region, me, reach, place]);
+
+  // Adressen en plekken zoeken: TomTom als die gekoppeld is, anders de (gratis) zoekfunctie van iOS.
+  useEffect(() => {
+    const term = q.trim();
+    if (!focus || term.length < 3) {
+      setPlaces([]);
+      return;
+    }
+    let live = true;
+    const t = setTimeout(async () => {
+      setPlacesBusy(true);
+      try {
+        const near = me ? { latitude: me.lat, longitude: me.lon } : { latitude: region.latitude, longitude: region.longitude };
+        let list: Place[];
+        if (tomtomKey) list = await searchPlaces(tomtomKey, term, near);
+        else {
+          const g = await Location.geocodeAsync(term);
+          list = g.slice(0, 3).map((x, i) => ({ id: 'g' + i, name: term, sub: 'Adres', lat: x.latitude, lon: x.longitude, kind: 'address' as const }));
+        }
+        if (live) setPlaces(list);
+      } catch {
+        if (live) setPlaces([]);
+      } finally {
+        if (live) setPlacesBusy(false);
+      }
+    }, 450);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, focus, tomtomKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function pickPlace(p: Place) {
+    closeSearch();
+    setSel(null);
+    setSelZone(null);
+    setSelInc(null);
+    setPlace(p);
+    setPlaceOpen(true);
+    const d = p.kind === 'area' ? 0.12 : 0.03;
+    map.current?.animateToRegion({ latitude: p.lat, longitude: p.lon, latitudeDelta: d, longitudeDelta: d }, 400);
+  }
+
+  async function dropPin(c: { latitude: number; longitude: number }) {
+    const p: Place = { id: 'pin', name: 'Gekozen punt', sub: '', lat: c.latitude, lon: c.longitude, kind: 'address' };
+    pickPlace(p);
+    try {
+      const [a] = await Location.reverseGeocodeAsync(c);
+      if (a) {
+        const name = [a.street, a.streetNumber].filter(Boolean).join(' ') || a.name || 'Gekozen punt';
+        setPlace((cur) => (cur && cur.id === 'pin' && cur.lat === p.lat ? { ...cur, name, sub: [a.postalCode, a.city, a.country].filter(Boolean).join(' ') } : cur));
+      }
+    } catch {}
+  }
+
+  function routeTo(p: { lat: number; lon: number; name: string }, isPlace: boolean) {
+    router.push({ pathname: '/route', params: { lat: String(p.lat), lon: String(p.lon), name: p.name, ...(isPlace ? { place: '1' } : {}) } });
+  }
 
   const hits = useMemo(() => {
     const n = norm(q.trim());
@@ -165,7 +230,14 @@ export default function MapScreen() {
   }
 
   const toggle = (k: string) => setFilters((f) => (f.includes(k) ? f.filter((x) => x !== k) : [...f, k]));
-  const showResults = focus && q.trim().length > 0;
+  const showResults = focus && (q.trim().length > 0 || recent.length > 0);
+  type Row = { k: string; park?: Parking; place?: Place; head?: string };
+  const rows: Row[] = q.trim()
+    ? [
+        ...hits.map((p) => ({ k: 'p' + p.id, park: p })),
+        ...(places.length ? [{ k: 'h-pl', head: 'Adressen en plekken' }, ...places.map((x) => ({ k: 'x' + x.id + x.lat, place: x }))] : []),
+      ]
+    : [{ k: 'h-rec', head: 'Recente bestemmingen' }, ...recent.map((x) => ({ k: 'r' + x.lat + x.lon, place: x }))];
 
   return (
     <View style={{ flex: 1 }} onLayout={tab.onLayout}>
@@ -184,10 +256,13 @@ export default function MapScreen() {
           setSelZone(null);
           setSelInc(null);
           setPanel(false);
+          setPlace(null);
         }}
         onRegionChangeComplete={setRegion}
-        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc ? 260 : 96), left: 0, right: 0 }}
+        onLongPress={(e) => dropPin(e.nativeEvent.coordinate)}
+        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
       >
+        {place && <Marker coordinate={{ latitude: place.lat, longitude: place.lon }} pinColor={C.accent} zIndex={20} onPress={(e) => { e.stopPropagation(); setPlaceOpen(true); }} />}
         {reach && <Polygon coordinates={reach.poly} fillColor="rgba(191,85,33,0.10)" strokeColor="rgba(191,85,33,0.85)" strokeWidth={2} />}
         {zonesOn &&
           zones.data?.map((z) =>
@@ -338,12 +413,12 @@ export default function MapScreen() {
               value={q}
               onChangeText={setQ}
               onFocus={() => setFocus(true)}
-              placeholder="Zoek parking of plaats"
+              placeholder="Zoek parking, adres of plek"
               placeholderTextColor={C.muted}
               style={st.searchInput}
               returnKeyType="search"
               clearButtonMode="while-editing"
-              accessibilityLabel="Zoek parking of plaats"
+              accessibilityLabel="Zoek parking, adres of plek"
             />
             {focus && (
               <Pressable onPress={closeSearch} hitSlop={8} accessibilityRole="button">
@@ -375,28 +450,50 @@ export default function MapScreen() {
 
         {showResults ? (
           <View style={st.results}>
-            {hits.length ? (
+            {rows.length > (q.trim() ? 0 : 1) ? (
               <FlatList
                 keyboardShouldPersistTaps="handled"
-                data={hits}
-                keyExtractor={(p) => p.id}
-                ItemSeparatorComponent={() => <View style={st.sep} />}
-                renderItem={({ item: p }) => (
-                  <Pressable style={({ pressed }) => [st.hit, pressed && { backgroundColor: C.raised }]} onPress={() => goTo(p)}>
-                    <PSign size={28} stop={isStop(p)} closed={!!closureOf(p)} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={T.bodyM} numberOfLines={1}>{p.name}</Text>
-                      <Text style={T.meta} numberOfLines={1}>
-                        {[p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', ')}
-                      </Text>
-                    </View>
-                  </Pressable>
-                )}
+                data={rows}
+                keyExtractor={(r) => r.k}
+                renderItem={({ item: r, index }) =>
+                  r.head ? (
+                    <Text style={[T.label, { paddingHorizontal: 16, paddingTop: index ? 12 : 10, paddingBottom: 4 }]}>{r.head}</Text>
+                  ) : r.park ? (
+                    <Pressable style={({ pressed }) => [st.hit, index > 0 && st.hitSep, pressed && { backgroundColor: C.raised }]} onPress={() => goTo(r.park!)}>
+                      <PSign size={28} stop={isStop(r.park)} closed={!!closureOf(r.park)} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={T.bodyM} numberOfLines={1}>{r.park.name}</Text>
+                        <Text style={T.meta} numberOfLines={1}>
+                          {[r.park.city, COUNTRIES_NL[r.park.country || ''] || r.park.country].filter(Boolean).join(', ')}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ) : (
+                    <Pressable style={({ pressed }) => [st.hit, index > 0 && !rows[index - 1].head && st.hitSep, pressed && { backgroundColor: C.raised }]} onPress={() => pickPlace(r.place!)}>
+                      <View style={st.placeIc}>
+                        <Icon name={r.k.startsWith('r') ? 'time-outline' : r.place!.kind === 'poi' ? 'business-outline' : r.place!.kind === 'area' ? 'map-outline' : 'location-outline'} size={16} color={C.ink2} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={T.bodyM} numberOfLines={1}>{r.place!.name}</Text>
+                        {!!r.place!.sub && <Text style={T.meta} numberOfLines={1}>{r.place!.sub}</Text>}
+                      </View>
+                    </Pressable>
+                  )
+                }
               />
             ) : (
               <View style={{ padding: 16, gap: 4 }}>
-                <Text style={T.bodyM}>Geen parkings gevonden</Text>
-                <Text style={T.small}>Probeer een plaatsnaam, zoals Utrecht of Praag</Text>
+                {placesBusy || (q.trim().length >= 3 && !places.length && !hits.length) ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    {placesBusy && <ActivityIndicator color={C.accent} />}
+                    <Text style={T.small}>{placesBusy ? 'Zoeken…' : 'Niets gevonden'}</Text>
+                  </View>
+                ) : (
+                  <>
+                    <Text style={T.bodyM}>Zoek een parking, adres of plek</Text>
+                    <Text style={T.small}>Bijvoorbeeld Keukenhof, Damrak 1 Amsterdam of Praag. Of druk lang op de kaart.</Text>
+                  </>
+                )}
               </View>
             )}
           </View>
@@ -428,7 +525,9 @@ export default function MapScreen() {
 
       {/* onderkant: geselecteerde parking, of de parkings in beeld */}
       {!focus &&
-        (selZone ? (
+        (place && placeOpen ? (
+          <PlaceCard p={place} />
+        ) : selZone ? (
           <ZoneCard z={selZone} />
         ) : selInc ? (
           <IncidentCard x={selInc} />
@@ -481,6 +580,46 @@ export default function MapScreen() {
         ))}
     </View>
   );
+
+  function PlaceCard({ p }: { p: Place }) {
+    return (
+      <View style={[st.cardPos, { bottom: tab.overlap + 10 }]}>
+        <Glass style={st.card} float>
+          <View style={st.cardTop}>
+            <View style={[st.zIcon, { backgroundColor: C.accent }]}>
+              <Icon name={p.kind === 'poi' ? 'business' : p.kind === 'area' ? 'map' : 'location'} size={22} color={C.white} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{p.name}</Text>
+              <Text style={T.meta} numberOfLines={1}>
+                {[p.sub, me ? fmtKm(km(me, p)) : ''].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            <Pressable onPress={() => setPlace(null)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
+              <Icon name="close" size={18} color={C.ink2} />
+            </Pressable>
+          </View>
+          <View style={st.acts}>
+            <Pressable onPress={() => routeTo(p, true)} style={({ pressed }) => [st.act, st.actMain, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+              <Icon name="navigate" size={16} color={C.white} />
+              <Text style={[T.smallM, { color: C.white }]}>Busroute</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setPlaceOpen(false);
+                map.current?.animateToRegion({ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.06, longitudeDelta: 0.06 }, 400);
+              }}
+              style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+            >
+              <PSign size={18} />
+              <Text style={T.smallM}>Parkings hier</Text>
+            </Pressable>
+          </View>
+        </Glass>
+      </View>
+    );
+  }
 
   function ZoneCard({ z }: { z: Zone }) {
     const ok = zoneOk(z, bus);
@@ -598,7 +737,7 @@ export default function MapScreen() {
       ['cash-outline', p.price || ''],
       ['time-outline', p.hours || ''],
     ] as const).filter(([, t]) => !!t);
-    const route = () => router.push({ pathname: '/route', params: { lat: String(p.lat), lon: String(p.lon), name: p.name } });
+    const route = () => routeTo(p, false);
     const street = () =>
       Linking.openURL(`comgooglemaps://?center=${p.lat},${p.lon}&mapmode=streetview`).catch(() =>
         Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`).catch(() => {}),
@@ -715,6 +854,8 @@ const st = StyleSheet.create({
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', maxHeight: 360, overflow: 'hidden', ...shadowFloat },
+  hitSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  placeIc: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: 56 },
   bottom: { position: 'absolute', left: 0, right: 0 },

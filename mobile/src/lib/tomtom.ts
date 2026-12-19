@@ -180,4 +180,26 @@ export const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m /
 export const fmtClock = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /** Route die het routescherm doorgeeft aan het navigatiescherm (zo hoeft er geen nieuw verzoek naar TomTom). */
-export const navHandoff: { route: Route | null; to: LatLng | null; name: string } = { route: null, to: null, name: '' };
+export const navHandoff: { route: Route | null; to: LatLng | null; name: string; place?: boolean } = { route: null, to: null, name: '' };
+
+export type Place = { id: string; name: string; sub: string; lat: number; lon: number; kind?: 'poi' | 'address' | 'area' };
+
+/** Adressen, plaatsen en bezienswaardigheden zoeken (TomTom Search). Dichtbij `near` eerst. */
+export async function searchPlaces(key: string, q: string, near?: LatLng | null): Promise<Place[]> {
+  const p = new URLSearchParams({ key, typeahead: 'true', limit: '6', language: 'nl-NL' });
+  if (near) {
+    p.set('lat', near.latitude.toFixed(4));
+    p.set('lon', near.longitude.toFixed(4));
+  }
+  const js = await call(`${BASE}/search/2/search/${encodeURIComponent(q.trim())}.json?${p}`);
+  return (js.results || [])
+    .filter((r: any) => r.position)
+    .map((r: any): Place => {
+      const a = r.address || {};
+      const poi = r.poi?.name;
+      const street = [a.streetName, a.streetNumber].filter(Boolean).join(' ');
+      const name = poi || (r.type === 'Geography' ? a.municipality || a.countrySubdivision || a.country : street || a.freeformAddress) || q;
+      const sub = poi ? a.freeformAddress : r.type === 'Geography' ? a.country : [a.municipality, a.country].filter(Boolean).join(', ');
+      return { id: String(r.id || name), name, sub: sub || '', lat: r.position.lat, lon: r.position.lon, kind: poi ? 'poi' : r.type === 'Geography' ? 'area' : 'address' };
+    });
+}

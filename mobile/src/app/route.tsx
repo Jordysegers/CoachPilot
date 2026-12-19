@@ -10,6 +10,7 @@ import { LimitSign } from '../components/LimitSign';
 import { Button, Icon, PSign, type IconName } from '../components/ui';
 import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../lib/bus';
 import { openNavigation } from '../lib/nav';
+import { addRecent } from '../lib/recent';
 import { distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
@@ -24,7 +25,7 @@ const KIND: Record<TrafficPart['kind'], [string, IconName]> = {
 
 export default function RouteScreen() {
   const insets = useSafeAreaInsets();
-  const { lat, lon, name } = useLocalSearchParams<{ lat: string; lon: string; name?: string }>();
+  const { lat, lon, name, place } = useLocalSearchParams<{ lat: string; lon: string; name?: string; place?: string }>();
   const to = useMemo(() => ({ latitude: Number(lat), longitude: Number(lon) }), [lat, lon]);
   const { tomtomKey } = useSettings();
   const { bus, ready } = useBus();
@@ -37,6 +38,7 @@ export default function RouteScreen() {
   const [run, setRun] = useState(0);
 
   useEffect(() => {
+    if (name) addRecent({ id: lat + ',' + lon, name, sub: place ? '' : 'Parking', lat: Number(lat), lon: Number(lon), kind: place ? 'address' : 'poi' });
     loadZones().then(setZones).catch(() => {});
     loadLimits().then(setLimits).catch(() => {});
   }, []);
@@ -117,9 +119,13 @@ export default function RouteScreen() {
             <LimitSign it={it} size={30} />
           </Marker>
         ))}
-        <Marker coordinate={to} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={5}>
-          <PSign size={32} />
-        </Marker>
+        {place ? (
+          <Marker coordinate={to} pinColor={C.accent} zIndex={5} />
+        ) : (
+          <Marker coordinate={to} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={5}>
+            <PSign size={32} />
+          </Marker>
+        )}
       </MapView>
 
       <ScrollView style={st.sheet} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
@@ -219,6 +225,7 @@ export default function RouteScreen() {
                 navHandoff.route = route;
                 navHandoff.to = to;
                 navHandoff.name = name || '';
+                navHandoff.place = !!place;
                 router.push('/navigate');
               }}
             />
