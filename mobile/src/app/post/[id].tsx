@@ -242,7 +242,17 @@ export default function Thread() {
                   {post.locked && <Tag text="Gesloten" tone="danger" />}
                 </View>
               )}
-              <Text style={st.title}>{post.title}</Text>
+              {post.author === uid && !post.likes?.length ? (
+                // Eigen vraag zonder 'nuttig': geen lege voetregel, de opties staan naast de titel.
+                <View style={[st.row, { alignItems: 'flex-start' }]}>
+                  <Text style={[st.title, { flex: 1 }]}>{post.title}</Text>
+                  <Pressable hitSlop={12} style={[st.more, { marginRight: -6 }]} accessibilityLabel="Meer opties" onPress={postMenu}>
+                    <Icon name="ellipsis-horizontal" size={20} />
+                  </Pressable>
+                </View>
+              ) : (
+                <Text style={st.title}>{post.title}</Text>
+              )}
               <Author id={post.author} at={post.createdAt} size={28} mod={isModId(post.author)} />
               {!!(post.body || post.bodyHtml) && <RichText html={post.bodyHtml} text={post.body} mentions={post.mentions} />}
               <Photos urls={post.photos} big />
@@ -254,6 +264,7 @@ export default function Thread() {
                   <Icon name="chevron-forward" size={16} />
                 </Pressable>
               )}
+              {!(post.author === uid && !post.likes?.length) && (
               <View style={[st.row, st.postFoot]}>
                 {post.author === uid ? (
                   <Likes n={post.likes?.length || 0} word />
@@ -264,6 +275,7 @@ export default function Thread() {
                   <Icon name="ellipsis-horizontal" size={20} />
                 </Pressable>
               </View>
+              )}
             </View>
             {n > 0 && <Text style={st.count}>{plural(n, 'reactie', 'reacties')}</Text>}
           </View>
