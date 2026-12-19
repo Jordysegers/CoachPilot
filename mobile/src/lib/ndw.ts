@@ -304,3 +304,46 @@ export function routeUsesRoad(route: LatLng[], road: Road, at?: LatLng) {
   if (at && total < 20) return routeUsesRoad(route, road); // bord ver van zijn wegvak: dan het hele wegvak
   return total > 0 && (hit / total >= 0.6 || hit >= 150);
 }
+
+// ---------- Amsterdam: binnen de S100 geen touringcars zwaarder dan 7,5 ton ----------
+export type S100 = { ring: LatLng[][]; corridor: LatLng[][]; hull: LatLng[] };
+/** Boete voor inrijden zonder ontheffing (gemeente Amsterdam, 2025). */
+export const S100_FINE = '€ 1.160';
+
+function hullOf(pts: LatLng[]) {
+  const p = [...pts].sort((a, b) => a.longitude - b.longitude || a.latitude - b.latitude);
+  const cross = (o: LatLng, a: LatLng, b: LatLng) =>
+    (a.longitude - o.longitude) * (b.latitude - o.latitude) - (a.latitude - o.latitude) * (b.longitude - o.longitude);
+  const lo: LatLng[] = [], up: LatLng[] = [];
+  for (const x of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], x) <= 0) lo.pop();
+    lo.push(x);
+  }
+  for (const x of p.reverse()) {
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], x) <= 0) up.pop();
+    up.push(x);
+  }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)];
+}
+
+export const loadS100 = () =>
+  cached('cp-ams-s100-v1', 7 * 864e5, async () => {
+    const js = await getJson('/api/amsterdam');
+    const ring: LatLng[][] = [], corridor: LatLng[][] = [];
+    for (const f of js.features || []) {
+      const c = f?.geometry?.coordinates;
+      if (!Array.isArray(c) || c.length < 2) continue;
+      const line = c.map(([lon, lat]: number[]) => ({ latitude: lat, longitude: lon }));
+      (f.properties?.kind === 'corridor' ? corridor : ring).push(line);
+    }
+    if (!ring.length) throw new Error('S100 niet gevonden');
+    return { ring, corridor, hull: hullOf(ring.flat()) } as S100;
+  });
+
+const nearLines = (p: LatLng, lines: LatLng[][], m: number) =>
+  lines.some((l) => l.some((a, i) => i > 0 && distToSeg(p, l[i - 1], a) < m));
+
+/** Ligt dit punt binnen de S100 (en niet op de ring zelf of op de vrije corridor)? */
+export function insideS100(p: LatLng, s: S100) {
+  return inPolygon(p, s.hull) && !nearLines(p, s.ring, 35) && !nearLines(p, s.corridor, 35);
+}

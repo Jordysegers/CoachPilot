@@ -13,7 +13,7 @@ import { ago, CLOSE_REASONS, COUNTRIES_NL, isStop, kindOf, plural, REVIEW_TAGS, 
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { openNavigation } from '../../lib/nav';
 import { toggleFav, useFavs } from '../../lib/favorites';
-import { accessText, nearestToilet, openText, TOILET_CREDIT, walkUrl, type Toilet } from '../../lib/toilets';
+import { accessText, nearestToilet, openText, walkUrl, type Toilet } from '../../lib/toilets';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
 import { AdSlot } from '../../components/Ad';
@@ -398,7 +398,6 @@ function NearToilet({ lat, lon }: { lat: number; lon: number }) {
         </View>
         <Icon name="walk-outline" size={18} color={C.accentText} />
       </Pressable>
-      <Text style={T.meta}>{TOILET_CREDIT}</Text>
     </Section>
   );
 }

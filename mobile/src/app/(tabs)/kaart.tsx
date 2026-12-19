@@ -10,15 +10,20 @@ import { useTabOverlap } from '../../lib/tabbar';
 import { LimitSign } from '../../components/LimitSign';
 import { Chip, Glass, Icon, PSign, type IconName } from '../../components/ui';
 import { BUS_DEFAULT, busLine, euroLabel, useBus } from '../../lib/bus';
-import { fmtLimit, inPolygon, LIMIT_NL, limitHits, loadLimits, loadZones, useNdw, zoneEnds, zoneFuture, zoneOk, type LatLng, type Zone } from '../../lib/ndw';
+import { fmtLimit, inPolygon, loadS100, S100_FINE, LIMIT_NL, limitHits, loadLimits, loadZones, useNdw, zoneEnds, zoneFuture, zoneOk, type LatLng, type Zone } from '../../lib/ndw';
 import { fmtDur, incidents as loadIncidents, INCIDENT, reach as loadReach, searchPlaces, type Incident, type Place } from '../../lib/tomtom';
 import { clearRecent, removeRecent, useRecent } from '../../lib/recent';
 import { toggleFav, useFavs, type Fav } from '../../lib/favorites';
-import { accessText, openText, TOILET_CREDIT, toiletsIn, walkUrl, type Toilet } from '../../lib/toilets';
+import { accessText, openText, toiletsIn, walkUrl, type Toilet } from '../../lib/toilets';
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
 import { C, FONT, R, shadowFloat, T } from '../../lib/theme';
+
+const streetView = (lat: number, lon: number) =>
+  Linking.openURL(`comgooglemaps://?center=${lat},${lon}&mapmode=streetview`).catch(() =>
+    Linking.openURL(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`).catch(() => {}),
+  );
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
 
@@ -55,6 +60,7 @@ export default function MapScreen() {
   const recent = useRecent();
   const [wcs, setWcs] = useState<Toilet[]>([]);
   const [selWc, setSelWc] = useState<Toilet | null>(null);
+  const [selS100, setSelS100] = useState(false);
   const zones = useNdw(zonesOn, loadZones);
   // Een tik op een zone kan ook als tik op de kaart doorkomen; die negeren we even.
   const overlayTap = useRef(0);
@@ -69,6 +75,13 @@ export default function MapScreen() {
   const [region, setRegion] = useState<Region>(START);
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  // Amsterdam: de S100-ring verschijnt vanzelf als je in de buurt kijkt.
+  const nearAms = region.latitudeDelta < 0.5 && Math.abs(region.latitude - 52.37) < 0.2 && Math.abs(region.longitude - 4.9) < 0.3;
+  const [amsSeen, setAmsSeen] = useState(false);
+  useEffect(() => {
+    if (nearAms) setAmsSeen(true);
+  }, [nearAms]);
+  const s100 = useNdw(amsSeen, loadS100);
 
   const shown = useMemo(
     () =>
@@ -200,6 +213,7 @@ export default function MapScreen() {
   function pickPlace(p: Place) {
     closeSearch();
     setSelWc(null);
+    setSelS100(false);
     setSel(null);
     setSelZone(null);
     setSelInc(null);
@@ -240,6 +254,7 @@ export default function MapScreen() {
   function goTo(p: Parking) {
     closeSearch();
     setSelWc(null);
+    setSelS100(false);
     setPlace(null);
     setSel(p.id);
     map.current?.animateToRegion({ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
@@ -309,10 +324,11 @@ export default function MapScreen() {
           setPanel(false);
           setPlace(null);
           setSelWc(null);
+          setSelS100(false);
         }}
         onRegionChangeComplete={setRegion}
         onLongPress={(e) => dropPin(e.nativeEvent.coordinate)}
-        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || selWc || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
+        mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || selWc || selS100 || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
       >
         {favPlaces.map((f) => (
           <Marker
@@ -333,6 +349,30 @@ export default function MapScreen() {
           </Marker>
         ))}
         {place && <Marker coordinate={{ latitude: place.lat, longitude: place.lon }} pinColor={C.accent} zIndex={20} onPress={(e) => { e.stopPropagation(); setPlaceOpen(true); }} />}
+        {nearAms &&
+          s100.data?.ring.map((l, i) => (
+            <Polyline
+              key={'s1' + i}
+              coordinates={l}
+              strokeColor={selS100 ? 'rgba(200,40,40,0.95)' : 'rgba(200,40,40,0.55)'}
+              strokeWidth={selS100 ? 5 : 3}
+              lineCap="round"
+              tappable
+              zIndex={2}
+              onPress={(e) => {
+                e.stopPropagation();
+                overlayTap.current = Date.now();
+                setSel(null);
+                setSelZone(null);
+                setSelInc(null);
+                setSelWc(null);
+                setPlace(null);
+                setSelS100(true);
+              }}
+            />
+          ))}
+        {nearAms && selS100 &&
+          s100.data?.corridor.map((l, i) => <Polyline key={'s1c' + i} coordinates={l} strokeColor="rgba(30,140,80,0.85)" strokeWidth={4} lineCap="round" zIndex={2} />)}
         {reach && <Polygon coordinates={reach.poly} fillColor="rgba(191,85,33,0.10)" strokeColor="rgba(191,85,33,0.85)" strokeWidth={2} />}
         {zonesOn &&
           zones.data?.map((z) =>
@@ -349,6 +389,7 @@ export default function MapScreen() {
                   setSelInc(null);
                   setSelZone(z);
                   setSelWc(null);
+                  setSelS100(false);
                 }}
                 fillColor={selZone?.id === z.id ? 'rgba(124,58,237,0.30)' : zoneFuture(z) ? 'rgba(124,58,237,0.08)' : 'rgba(124,58,237,0.18)'}
                 strokeColor="rgba(109,40,217,0.9)"
@@ -369,6 +410,7 @@ export default function MapScreen() {
               setSel(null);
               setSelZone(null);
               setSelWc(null);
+              setSelS100(false);
               setSelInc(x);
             }}
             accessibilityLabel={INCIDENT[x.cat]?.[0]}
@@ -411,7 +453,7 @@ export default function MapScreen() {
               e.stopPropagation();
               Alert.alert(
                 `${LIMIT_NL[it[2]]} ${fmtLimit(it)}`,
-                `Voertuigen ${it[2] === 'h' ? 'hoger' : it[2] === 't' ? 'zwaarder' : 'langer'} dan ${fmtLimit(it)} mogen hier niet door.${it[4] ? '\n' + it[4] : ''}\n\nBron: NDW verkeersborden`,
+                `Voertuigen ${it[2] === 'h' ? 'hoger' : it[2] === 't' ? 'zwaarder' : 'langer'} dan ${fmtLimit(it)} mogen hier niet door.${it[4] ? '\n' + it[4] : ''}`,
               );
             }}
           >
@@ -429,6 +471,7 @@ export default function MapScreen() {
                 e.stopPropagation();
                 closeSearch();
                 setSelWc(null);
+                setSelS100(false);
                 setSel(p.id);
               }}
               tracksViewChanges={false}
@@ -474,7 +517,7 @@ export default function MapScreen() {
                     </Pressable>
                   ))}
                 </View>
-                <Text style={T.meta}>Met actueel verkeer en jouw busafmetingen. Bron: TomTom</Text>
+                <Text style={T.meta}>Met actueel verkeer en jouw busafmetingen</Text>
               </View>
             ) : (
               <>
@@ -670,6 +713,8 @@ export default function MapScreen() {
           <ToiletCard t={selWc} />
         ) : place && placeOpen ? (
           <PlaceCard p={place} />
+        ) : selS100 ? (
+          <S100Card />
         ) : selZone ? (
           <ZoneCard z={selZone} />
         ) : selInc ? (
@@ -762,12 +807,11 @@ export default function MapScreen() {
               <Icon name="walk" size={16} color={C.white} />
               <Text style={[T.smallM, { color: C.white }]}>Loop erheen</Text>
             </Pressable>
-            <Pressable onPress={() => Linking.openURL(t.url).catch(() => {})} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="link">
-              <Text style={T.smallM}>Meer info</Text>
-              <Icon name="open-outline" size={15} color={C.ink} />
+            <Pressable onPress={() => streetView(t.lat, t.lon)} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+              <Icon name="eye-outline" size={16} color={C.ink} />
+              <Text style={T.smallM}>Street View</Text>
             </Pressable>
           </View>
-          <Text style={T.meta}>{TOILET_CREDIT}</Text>
         </Glass>
       </View>
     );
@@ -830,6 +874,52 @@ export default function MapScreen() {
     );
   }
 
+  function S100Card() {
+    const light = bus && bus.t > 0 && bus.t <= 7.5;
+    return (
+      <View style={[st.cardPos, { bottom: tab.overlap + 10 }]}>
+        <Glass style={st.card} float>
+          <View style={st.cardTop}>
+            <View style={[st.zIcon, { backgroundColor: C.danger }]}>
+              <Text style={st.s100Txt}>S100</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[T.bodyM, { fontFamily: FONT.sb }]}>Binnenstad Amsterdam</Text>
+              <Text style={T.meta}>Geen touringcars boven 7,5 ton binnen de S100</Text>
+            </View>
+            <Pressable onPress={() => setSelS100(false)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
+              <Icon name="close" size={18} color={C.ink2} />
+            </Pressable>
+          </View>
+          <View style={[st.verdict, { backgroundColor: light ? '#E8F6EC' : C.dangerSoft }]}>
+            <Icon name={light ? 'checkmark-circle' : 'alert-circle'} size={18} color={light ? C.ok : C.danger} />
+            <Text style={[T.small, { flex: 1, color: C.ink }]}>
+              {light
+                ? 'Jouw bus is lichter dan 7,5 ton en mag erin.'
+                : `Zonder ontheffing erin rijden kost ${S100_FINE} boete. Camera's controleren elk kenteken.`}
+            </Text>
+          </View>
+          <View style={{ gap: 4 }}>
+            <View style={st.rowGap}>
+              <View style={st.corLegend} />
+              <Text style={[T.small, { flex: 1 }]}>Groen: de corridor Weesperstraat – Valkenburgerstraat – Kattenburgerstraat mag wel</Text>
+            </View>
+            <View style={st.rowGap}>
+              <Icon name="document-text-outline" size={15} color={C.ink2} />
+              <Text style={[T.small, { flex: 1 }]}>Ontheffing alleen voor o.a. scholen, ouderen, mensen met een beperking en artiesten</Text>
+            </View>
+          </View>
+          <View style={st.acts}>
+            <Pressable onPress={() => Linking.openURL('https://www.amsterdam.nl/verkeer-vervoer/touringcar/').catch(() => {})} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="link">
+              <Text style={T.smallM}>Regels en ontheffing</Text>
+              <Icon name="open-outline" size={15} color={C.ink} />
+            </Pressable>
+          </View>
+        </Glass>
+      </View>
+    );
+  }
+
   function ZoneCard({ z }: { z: Zone }) {
     const ok = zoneOk(z, bus);
     const ends = zoneEnds(z);
@@ -883,7 +973,6 @@ export default function MapScreen() {
               <Icon name="open-outline" size={15} color={C.ink} />
             </Pressable>
           </View>
-          <Text style={T.meta}>Bron: NDW en milieuzones.nl</Text>
         </Glass>
       </View>
     );
@@ -926,7 +1015,6 @@ export default function MapScreen() {
               </View>
             )}
           </View>
-          <Text style={T.meta}>Bron: TomTom</Text>
         </Glass>
       </View>
     );
@@ -1069,6 +1157,8 @@ const st = StyleSheet.create({
   hitSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   headRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 4 },
   rowX: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  s100Txt: { color: C.white, fontFamily: FONT.sb, fontSize: 11, letterSpacing: 0.2 },
+  corLegend: { width: 15, height: 4, borderRadius: 2, backgroundColor: 'rgba(30,140,80,0.85)' },
   favPin: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.star, borderWidth: 2, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   placeIc: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },

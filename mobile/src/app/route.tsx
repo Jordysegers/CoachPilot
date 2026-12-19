@@ -11,7 +11,7 @@ import { Button, Icon, PSign, type IconName } from '../components/ui';
 import { BUS_DEFAULT, busLine, euroLabel, n1, useBus } from '../lib/bus';
 import { openNavigation } from '../lib/nav';
 import { addRecent } from '../lib/recent';
-import { CLOSURE_NL, loadClosures, loadRoads, routeUsesRoad, type Closure, distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
+import { insideS100, loadS100, S100_FINE, type S100, CLOSURE_NL, loadClosures, loadRoads, routeUsesRoad, type Closure, distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
 import { busRoute, fmtClock, fmtDist, fmtDur, navHandoff, type Route, type TrafficPart } from '../lib/tomtom';
@@ -36,11 +36,13 @@ export default function RouteScreen() {
   const [zones, setZones] = useState<Zone[]>([]);
   const [limits, setLimits] = useState<Limit[]>([]);
   const [run, setRun] = useState(0);
+  const [s100, setS100] = useState<S100 | null>(null);
 
   useEffect(() => {
     if (name) addRecent({ id: lat + ',' + lon, name, sub: place ? '' : 'Parking', lat: Number(lat), lon: Number(lon), kind: place ? 'address' : 'poi' });
     loadZones().then(setZones).catch(() => {});
     loadLimits().then(setLimits).catch(() => {});
+    loadS100().then(setS100).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -86,8 +88,10 @@ export default function RouteScreen() {
       }
       return false;
     });
-    return { crossed, near: signs };
-  }, [route, zones, limits, bus]);
+    // Amsterdam: zware touringcars niet binnen de S100 (de corridor en de ring zelf mogen wel).
+    const ams = !!s100 && b.t > 7.5 && box[0] < 52.4 && box[2] > 52.35 && box[1] < 4.94 && box[3] > 4.87 && pts.some((p) => p.latitude > 52.355 && p.latitude < 52.395 && insideS100(p, s100));
+    return { crossed, near: signs, ams };
+  }, [route, zones, limits, bus, s100]);
 
   // Alleen borden op een weg die je route echt rijdt: koppel elk bord aan zijn wegvak (NWB) en vergelijk.
   // Geslotenverklaringen (C1, C7a, C12) halen we op rond het begin en het eind van de route (daar zitten de steden).
@@ -241,6 +245,15 @@ export default function RouteScreen() {
                 />
               );
             })}
+
+            {check?.ams && (
+              <Item
+                icon="ban"
+                tone="bad"
+                title="Binnen de S100 in Amsterdam"
+                text={`Je route gaat de binnenstad in. Zonder ontheffing is dat verboden voor bussen boven 7,5 ton: ${S100_FINE} boete. Kies een bestemming of parking buiten de ring.`}
+              />
+            )}
 
             {/* files en afsluitingen */}
             {traffic.map((x, i) => (
