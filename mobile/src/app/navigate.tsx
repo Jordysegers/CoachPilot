@@ -53,7 +53,7 @@ export default function Navigate() {
   const [gpsErr, setGpsErr] = useState<string | null>(null);
 
   // Alles wat de GPS-callback nodig heeft, zonder telkens opnieuw te abonneren.
-  const live = useRef({ route, idx: 1, offCount: 0, lastReroute: 0, said: new Map<number, Set<number>>(), muted, follow, arrived, last: null as LatLng | null, heading: 0 });
+  const live = useRef({ route, idx: 1, offCount: 0, lastReroute: 0, said: new Map<number, Set<number>>(), muted, follow, arrived, last: null as LatLng | null, heading: 0, lastSay: null as { i: number; t: number } | null });
   live.current.route = route;
   live.current.muted = muted;
   live.current.follow = follow;
@@ -99,7 +99,9 @@ export default function Navigate() {
       live.current.offCount = 0;
       live.current.said = new Map();
       setRoute(r);
-      say('Nieuwe route berekend');
+      Speech.isSpeakingAsync()
+        .then((busy) => !busy && say('Nieuwe route'))
+        .catch(() => {});
     } catch {
       // Geen bereik of een fout: gewoon later opnieuw proberen.
     } finally {
@@ -201,7 +203,14 @@ export default function Navigate() {
       const set = L.said.get(n.i) || new Set<number>();
       L.said.set(n.i, set);
       const m = cue(n.dist, speed, set);
-      if (m != null) say(m <= 40 ? n.step.text : `Over ${sayDist(n.dist)}, ${lowerFirst(n.step.text)}`, m <= 40);
+      if (m != null) {
+        // Net al gezegd voor deze afslag (minder dan 12 s geleden)? Dan niet nog eens, en nooit een zin afbreken.
+        const recent = L.lastSay && L.lastSay.i === n.i && Date.now() - L.lastSay.t < 12000;
+        if (!(m <= 40 && recent)) {
+          say(m <= 40 ? n.step.text : `Over ${sayDist(n.dist)}, ${lowerFirst(n.step.text)}`);
+          L.lastSay = { i: n.i, t: Date.now() };
+        }
+      }
     }
   }
 

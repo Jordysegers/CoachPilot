@@ -249,6 +249,9 @@ type Road = { c: [number, number][]; t: string };
 const roadCache = new Map<number, Road | null>();
 // Fietspad, voetpad, voetgangerszone, ruiterpad e.d.: daar rijdt een bus toch niet.
 const ROAD_SKIP = /^(FP|VP|VZ|RP|FPR|VPR|BVP|ST)$/i;
+// Parallelwegen, ventwegen en dergelijke liggen vaak maar 5–10 m naast de hoofdweg (die vaak dezelfde naam heeft):
+// daar moet de route er echt óp liggen, niet ernaast.
+const ROAD_SIDE = /^(PAR|VWG|PKP|PKB|PST|BST|TN|CADO|VDF|VDV)$/i;
 
 export async function loadRoads(items: { wvk: number; lat: number; lon: number }[]) {
   const need = items.filter((x) => x.wvk && !roadCache.has(x.wvk));
@@ -266,12 +269,13 @@ export async function loadRoads(items: { wvk: number; lat: number; lon: number }
 
 /**
  * Rijdt de route over dit wegvak? We leggen elke 10 meter een punt op het wegvak en kijken
- * hoeveel daarvan binnen 12 meter van de route liggen. Kruisen of er vlak langs rijden telt niet.
+ * hoeveel daarvan vlak bij de route liggen (hoofdweg 9 m, parallel- of ventweg 4 m). Kruisen of ernaast rijden telt niet.
  */
 export function routeUsesRoad(route: LatLng[], road: Road, at?: LatLng) {
   if (ROAD_SKIP.test(road.t || '')) return false;
   const line = road.c.map(([lon, lat]) => ({ latitude: lat, longitude: lon }));
   if (line.length < 2) return false;
+  const tol = ROAD_SIDE.test(road.t || '') ? 4 : 9;
   let minLat = 90, minLon = 180, maxLat = -90, maxLon = -180;
   line.forEach((p) => {
     minLat = Math.min(minLat, p.latitude); maxLat = Math.max(maxLat, p.latitude);
@@ -298,7 +302,7 @@ export function routeUsesRoad(route: LatLng[], road: Road, at?: LatLng) {
       const p = { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t };
       if (!near(p)) continue;
       total += len / n;
-      if (segs.some(([x, y]) => distToSeg(p, x, y) < 12)) hit += len / n;
+      if (segs.some(([x, y]) => distToSeg(p, x, y) < tol)) hit += len / n;
     }
   }
   if (at && total < 20) return routeUsesRoad(route, road); // bord ver van zijn wegvak: dan het hele wegvak
