@@ -15,7 +15,8 @@ import { useTabOverlap } from '../../lib/tabbar';
 import { CompanyLink, CompanyPicker } from '../../components/Company';
 import { Avatar, Button, Card, Chip, ErrorText, Field, Icon, Tag } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { busLine, plateFmt, useBus } from '../../lib/bus';
+import { busLine, busName, useBus, useBuses } from '../../lib/bus';
+import { useParkings } from '../../lib/parkings';
 import { useCompanies } from '../../lib/companies';
 import { uploadImage, useCollection } from '../../lib/db';
 import { ago, ROLES } from '../../lib/domain';
@@ -43,6 +44,7 @@ export default function Account() {
 function Profile() {
   const { uid, me, session, isMod, isProId, saveProfile, signOut, nameOf } = useAuth();
   const { bus } = useBus();
+  const { list: buses } = useBuses();
   const { blocked, unblock } = useBlocks();
   const { request } = useCompanies();
   const { roles } = useSettings();
@@ -227,6 +229,8 @@ function Profile() {
         )}
       </View>
 
+      <Stats id={uid!} />
+
       <Badges id={uid!} all />
 
       <ProCard />
@@ -236,7 +240,7 @@ function Profile() {
         <Row icon="person" color={C.sign} label="Bekijk je openbare profiel" sub="Zo zien collega’s je" onPress={() => router.push(`/user/${uid}`)} />
         <Row icon="camera" color={GREY} label="Profielfoto" sub={me?.photo ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={photoMenu} />
         <Row icon="image" color={GREY} label="Banner" sub={me?.banner ? 'Wijzigen of verwijderen' : 'Toevoegen'} onPress={bannerMenu} />
-        <Row icon="bus" color={C.sign} label="Mijn bus" sub={bus ? [bus.plate ? plateFmt(bus.plate) : '', busLine(bus)].filter(Boolean).join(' · ') : 'Kenteken en afmetingen voor route en kaart'} onPress={() => router.push('/bus')} last />
+        <Row icon="bus" color={C.sign} label={buses.length > 1 ? `Mijn bussen (${buses.length})` : 'Mijn bus'} sub={bus ? (buses.length > 1 ? 'Nu: ' + busName(bus) : [busName(bus), busLine(bus)].join(' · ')) : 'Kenteken en afmetingen voor route en kaart'} onPress={() => router.push('/bus')} last />
       </Group>
 
       <Group title="Collega’s">
@@ -270,6 +274,29 @@ function Profile() {
         <Text style={[T.meta, { textDecorationLine: 'underline' }]}>Account verwijderen</Text>
       </Pressable>
     </>
+  );
+}
+
+/** Wat je bijdroeg, in drie cijfers. */
+function Stats({ id }: { id: string }) {
+  const { parkings, reviewsOf } = useParkings();
+  const { docs: posts } = useCollection('posts', { where: [['author', id]], limit: 100 });
+  const added = parkings.filter((x: any) => x.addedBy === id).length;
+  const reviews = parkings.reduce((a, x) => a + reviewsOf(x.id).filter((r) => r.author === id).length, 0);
+  const items: [number, string, () => void][] = [
+    [posts.length, posts.length === 1 ? 'Vraag' : 'Vragen', () => router.push(`/user/${id}`)],
+    [added, added === 1 ? 'Parking' : 'Parkings', () => router.push('/parking/edit')],
+    [reviews, reviews === 1 ? 'Ervaring' : 'Ervaringen', () => router.navigate('/kaart')],
+  ];
+  return (
+    <View style={st.stats}>
+      {items.map(([n, label, go], i) => (
+        <Pressable key={label} onPress={go} style={({ pressed }) => [st.stat, i > 0 && st.statSep, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={`${n} ${label}`}>
+          <Text style={st.statN}>{n}</Text>
+          <Text style={T.meta}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -319,8 +346,8 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 function Row({ icon, color, label, sub, onPress, danger, last }: { icon: any; color: string; label: string; sub?: string; onPress?: () => void; danger?: boolean; last?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [st.row, pressed && { backgroundColor: C.raised }]} accessibilityRole={onPress ? 'button' : undefined}>
-      <View style={[st.rowIc, { backgroundColor: color }]}>
-        <Icon name={icon} size={17} color={C.white} />
+      <View style={st.rowIc}>
+        <Icon name={icon} size={17} color={C.accentText} />
       </View>
       <View style={[st.rowMain, !last && st.rowSep]}>
         <View style={{ flex: 1, gap: 1 }}>
@@ -339,12 +366,16 @@ const st = StyleSheet.create({
   glass: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
   idRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -64 },
   ring: { padding: 4, borderRadius: 52, backgroundColor: C.bg },
-  cam: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: TONE.acc, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  rowIc: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  cam: { position: 'absolute', right: 2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
+  rowIc: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: C.accentSoft },
+  stats: { flexDirection: 'row', backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', paddingVertical: 12 },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statSep: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: C.line },
+  statN: { ...F.b, fontSize: 22, lineHeight: 28, color: C.ink, fontVariant: ['tabular-nums'] },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14 },
   rowSep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
-  group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)' },
-  groupT: { ...F.sb, fontSize: 13, lineHeight: 18, color: C.ink2, marginLeft: 4 },
+  group: { backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' },
+  groupT: { ...F.r, fontSize: 13, lineHeight: 18, color: C.muted, marginLeft: 16 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingLeft: 14 },

@@ -8,20 +8,20 @@ import { ago } from '../lib/domain';
 import { useSocial } from '../lib/social';
 import { C, T, TONE } from '../lib/theme';
 
-export function ChatList({ header, bottom = 48 }: { header?: React.ReactElement; bottom?: number }) {
+export function ChatList({ header, bottom = 48, flat }: { header?: React.ReactElement; bottom?: number; flat?: boolean }) {
   const { uid, nameOf } = useAuth();
   const { chats, unreadOf, friends } = useSocial();
   return (
     <FlatList
       data={chats}
       keyExtractor={(c) => c.id}
-      contentContainerStyle={{ padding: 16, paddingBottom: bottom }}
+      contentContainerStyle={flat ? { paddingBottom: bottom } : { padding: 16, paddingBottom: bottom }}
       ListHeaderComponent={header}
       renderItem={({ item: c, index }) => {
         const other = c.users.find((u) => u !== uid) || '';
         const un = unreadOf(c);
         return (
-          <Pressable onPress={() => router.push(`/chat/${other}`)} style={({ pressed }) => [st.row, index > 0 && st.sep, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+          <Pressable onPress={() => router.push(`/chat/${other}`)} style={({ pressed }) => [st.row, flat && st.flatRow, index > 0 && st.sep, pressed && { opacity: 0.6 }]} accessibilityRole="button">
             <Avatar id={other} size={44} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={un ? T.bodyM : T.body} numberOfLines={1}>{nameOf(other)}</Text>
@@ -39,7 +39,7 @@ export function ChatList({ header, bottom = 48 }: { header?: React.ReactElement;
         );
       }}
       ListEmptyComponent={
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 12, padding: flat ? 16 : 0 }}>
           <Empty
             icon="chatbubbles-outline"
             text={friends.length ? 'Nog geen gesprekken. Tik op een vriend om een bericht te sturen.' : 'Nog geen gesprekken. Voeg eerst collega’s toe als vriend, dan kun je ze een bericht sturen.'}
@@ -57,6 +57,7 @@ export default function Messages() {
 
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 8 },
+  flatRow: { backgroundColor: C.card, paddingHorizontal: 16 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: TONE.hang, alignItems: 'center', justifyContent: 'center' },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
 });
