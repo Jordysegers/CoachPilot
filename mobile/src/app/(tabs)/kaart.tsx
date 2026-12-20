@@ -85,7 +85,13 @@ export default function MapScreen() {
   const s100 = useNdw(amsSeen, loadS100);
 
   // Van buiten de kaart: ?p=<parking> of ?zone=<zone-id|s100> toont die plek.
-  const params = useLocalSearchParams<{ p?: string; zone?: string }>();
+  const params = useLocalSearchParams<{ p?: string; zone?: string; zoek?: string }>();
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!params.zoek) return;
+    router.setParams({ zoek: undefined });
+    setTimeout(() => inputRef.current?.focus(), 400);
+  }, [params.zoek]);
   const [wantZone, setWantZone] = useState<string | null>(null);
   useEffect(() => {
     if (params.p) {
@@ -596,6 +602,7 @@ export default function MapScreen() {
           <Glass style={st.search} float>
             <Icon name="search" />
             <TextInput
+              ref={inputRef}
               value={q}
               onChangeText={setQ}
               onFocus={() => setFocus(true)}
