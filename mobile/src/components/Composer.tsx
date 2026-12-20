@@ -1,7 +1,7 @@
 // Invoerbalk onderaan voor reacties en chatberichten: foto's, @vermeldingen en "antwoord aan".
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { uploadImage } from '../lib/db';
@@ -23,6 +23,8 @@ export function Composer({
   onCancelReply,
   rich,
   keepKeyboard,
+  autoFocus,
+  focusKey,
 }: {
   placeholder: string;
   onSend: (text: string, extra: { photos: string[]; mentions: Mention[]; html?: string }) => Promise<string | null>;
@@ -36,6 +38,10 @@ export function Composer({
   rich?: boolean;
   /** Toetsenbord open laten na versturen, zoals in een chat. */
   keepKeyboard?: boolean;
+  /** Meteen het toetsenbord openen (bijvoorbeeld na 'Reageer' in de lijst). */
+  autoFocus?: boolean;
+  /** Verhoog dit getal om het tekstveld te focussen. */
+  focusKey?: number;
 }) {
   const ed = useRef<RichEditorRef>(null);
   const [html, setHtml] = useState('');
@@ -49,6 +55,12 @@ export function Composer({
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const can = (!!text.trim() || photos.length > 0) && !uploading;
+  const plain = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!autoFocus && !replyTo && !focusKey) return;
+    const t = setTimeout(() => (rich ? ed.current?.focus() : plain.current?.focus()), autoFocus && !replyTo && !focusKey ? 700 : 100);
+    return () => clearTimeout(t);
+  }, [autoFocus, replyTo, rich, focusKey]);
 
   const q = allowMentions ? text.match(/(?:^|\s)@([^\s@]{0,20})$/)?.[1] : undefined;
   const sugg =
@@ -166,6 +178,7 @@ export function Composer({
           </View>
         ) : (
           <TextInput
+            ref={plain}
             value={text}
             onChangeText={(v) => {
               setText(v);
