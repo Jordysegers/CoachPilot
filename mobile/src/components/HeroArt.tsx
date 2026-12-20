@@ -2,6 +2,7 @@
 // milieuzone, hotel, rijtijden...). Wit op lage dekking, licht gedraaid, zodat de tekst leesbaar blijft.
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { F } from '../lib/theme';
 
@@ -40,19 +41,21 @@ const ITEMS: [Name, number, number, number, number][] = [
   ['location-outline', 90, 304, 24, -6],
 ];
 
-const INK = 'rgba(255,255,255,0.13)';
+const INK = 'rgba(255,255,255,0.2)';
 
-export function HeroArt() {
+/** colors: verloop van de achtergrond (linksboven naar rechtsonder). */
+export function HeroArt({ colors = ['#F26B1D', '#C2410C', '#9A3412'], ink = INK }: { colors?: [string, string, ...string[]]; ink?: string }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {ITEMS.map(([n, x, y, s, r], i) => (
         <View key={i} style={[st.it, { left: `${x}%`, top: y, transform: [{ rotate: `${r}deg` }] }]}>
           {n === 'P' ? (
-            <View style={[st.p, { width: s, height: s, borderRadius: s * 0.22 }]}>
-              <Text style={[st.pT, { fontSize: s * 0.66, lineHeight: s * 0.86 }]}>P</Text>
+            <View style={[st.p, { width: s, height: s, borderRadius: s * 0.22, borderColor: ink }]}>
+              <Text style={[st.pT, { fontSize: s * 0.66, lineHeight: s * 0.86, color: ink }]}>P</Text>
             </View>
           ) : (
-            <Ionicons name={n} size={s} color={INK} />
+            <Ionicons name={n} size={s} color={ink} />
           )}
         </View>
       ))}
@@ -62,6 +65,6 @@ export function HeroArt() {
 
 const st = StyleSheet.create({
   it: { position: 'absolute', marginLeft: -12 },
-  p: { borderWidth: 2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
-  pT: { ...F.b, color: INK },
+  p: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  pT: { ...F.b },
 });
