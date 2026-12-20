@@ -7,10 +7,10 @@ import type { LatLng } from './ndw';
 
 const BASE = 'https://api.tomtom.com';
 
-function vehicle(b: Bus | null) {
+function vehicle(b: Bus | null, mode: 'truck' | 'bus' = 'truck') {
   const v = b || BUS_DEFAULT;
   return new URLSearchParams({
-    travelMode: 'truck',
+    travelMode: mode,
     vehicleCommercial: 'true',
     vehicleLength: String(v.l),
     vehicleWidth: String(v.w || BUS_DEFAULT.w),
@@ -68,8 +68,19 @@ export type Route = {
 };
 
 export async function busRoute(key: string, from: LatLng, to: LatLng, bus: Bus | null): Promise<Route> {
-  const q = `${vehicle(bus)}&traffic=true&routeType=fastest&sectionType=traffic&sectionType=speedLimit&departAt=now&instructionsType=text&language=nl-NL&key=${encodeURIComponent(key)}`;
-  const js = await call(`${BASE}/routing/1/calculateRoute/${ll(from)}:${ll(to)}/json?${q}`);
+  // Busstand (bij TomTom nog in bèta): busregels en de juiste maximumsnelheid voor bussen (100 op autowegen).
+  // Lukt die niet, dan rekenen we als vrachtwagen met dezelfde afmetingen.
+  const q = (mode: 'truck' | 'bus') =>
+    `${vehicle(bus, mode)}&traffic=true&routeType=fastest&sectionType=traffic&sectionType=speedLimit&departAt=now&instructionsType=text&language=nl-NL&key=${encodeURIComponent(key)}`;
+  const url = (mode: 'truck' | 'bus') => `${BASE}/routing/1/calculateRoute/${ll(from)}:${ll(to)}/json?${q(mode)}`;
+  let js: any;
+  try {
+    js = await call(url('bus'));
+    if (!js.routes?.[0]) throw new Error('geen busroute');
+  } catch (e: any) {
+    if (/sleutel/.test(e?.message || '')) throw e;
+    js = await call(url('truck'));
+  }
   const r = js.routes?.[0];
   if (!r) throw new Error('Geen route gevonden die geschikt is voor jouw bus');
   const points: LatLng[] = (r.legs || []).flatMap((l: any) => (l.points || []).map((p: any) => ({ latitude: p.latitude, longitude: p.longitude })));

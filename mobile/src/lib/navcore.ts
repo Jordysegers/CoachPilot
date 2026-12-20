@@ -162,7 +162,15 @@ export function stepTitle(s: Step) {
  * Apple Kaarten gebruikt `altitude` (meters boven de grond) in plaats van zoom.
  */
 export function navCamera(p: LatLng, heading: number, speedKmh: number) {
-  const altitude = speedKmh > 80 ? 650 : speedKmh > 50 ? 450 : speedKmh > 20 ? 330 : 280;
-  const ahead = speedKmh > 80 ? 150 : speedKmh > 50 ? 100 : 70;
-  return { center: offset(p, heading, ahead), heading, pitch: 50, altitude, zoom: speedKmh > 80 ? 16 : speedKmh > 50 ? 16.6 : 17.2 };
+  // Vloeiend meeschalen met je snelheid: stad dichtbij, snelweg verder vooruit.
+  const v = Math.max(0, Math.min(110, speedKmh));
+  const altitude = 280 + v * 3.8;
+  const ahead = 70 + v * 0.8;
+  return { center: offset(p, heading, ahead), heading, pitch: 50, altitude, zoom: 17.2 - v / 80 };
+}
+
+/** Kortste weg tussen twee hoeken, een fractie `k` opschuiven. */
+export function turnToward(from: number, to: number, k: number) {
+  const d = ((to - from + 540) % 360) - 180;
+  return (from + d * k + 360) % 360;
 }

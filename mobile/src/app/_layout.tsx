@@ -16,6 +16,7 @@ import { CompaniesProvider } from '../lib/companies';
 import { BlockProvider } from '../lib/moderation';
 import { ParkingsProvider } from '../lib/parkings';
 import { C, FONT } from '../lib/theme';
+import '../lib/navgps'; // achtergrondtaak voor de navigatie moet bij het opstarten bestaan
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_400Regular_Italic, PlusJakartaSans_600SemiBold_Italic });

@@ -6,13 +6,14 @@ import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, PSign } from '../components/ui';
 import { useBus } from '../lib/bus';
-import { bearing, between, cue, currentRoad, limitAt, maneuverIcon, navCamera, nextStep, pointAt, routeHeading, sayDist, showDist, snap, stepTitle } from '../lib/navcore';
+import { bearing, between, cue, currentRoad, limitAt, maneuverIcon, navCamera, nextStep, pointAt, routeHeading, sayDist, showDist, snap, stepTitle, turnToward } from '../lib/navcore';
+import { startNavGps } from '../lib/navgps';
 import type { LatLng } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
 import { C, FONT, R, T } from '../lib/theme';
@@ -37,8 +38,13 @@ export default function Navigate() {
   const [route, setRoute] = useState<Route | null>(navHandoff.route);
   const [pos, setPos] = useState<LatLng | null>(null);
   const [st8, setSt8] = useState({ idx: 1, along: 0, off: 0, speed: 0 });
-  const [heading, setHeading] = useState(0);
   const [camHeading, setCamHeading] = useState(0);
+  const [bgOk, setBgOk] = useState<boolean | null>(null);
+  // Vloeiende weergave: de pijl en de camera schuiven 20 keer per seconde mee, tussen de GPS-metingen door.
+  const disp = useRef({ p: null as LatLng | null, along: -1, heading: 0, speed: 0, cam: 0 });
+  const fix = useRef<{ p: LatLng; along: number | null; speed: number; t: number; heading: number } | null>(null);
+  const meSubs = useRef(new Set<(p: LatLng, rot: number) => void>()).current;
+  const voice = useRef<string | undefined>(undefined);
   const [sat, setSat] = useState(false);
   const [follow, setFollow] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -55,11 +61,23 @@ export default function Navigate() {
   const cfg = useRef({ key: tomtomKey, bus });
   cfg.current = { key: tomtomKey, bus };
 
-  function say(text: string) {
+  // Spreken: niet telkens afbreken (dat hapert), alleen voor de aanwijzing vlak bij de afslag.
+  function say(text: string, now = false) {
     if (live.current.muted || !text) return;
-    Speech.stop();
-    Speech.speak(text, { language: 'nl-NL', rate: 1.0 });
+    if (now) Speech.stop();
+    Speech.speak(text, { language: 'nl-NL', voice: voice.current, rate: 1.0, pitch: 1.0 });
   }
+  // De beste Nederlandse stem die op de telefoon staat (Verbeterd/Premium klinkt veel natuurlijker).
+  useEffect(() => {
+    Speech.getAvailableVoicesAsync()
+      .then((vs) => {
+        const nl = vs.filter((v) => /^nl[-_]NL/i.test(v.language));
+        const rank = (q?: string) => (/premium/i.test(q || '') ? 2 : /enhanced/i.test(q || '') ? 1 : 0);
+        nl.sort((a, b) => rank(String(b.quality)) - rank(String(a.quality)));
+        voice.current = nl[0]?.identifier;
+      })
+      .catch(() => {});
+  }, []);
 
   // Geluid ook als de telefoon op stil staat, en muziek even zachter tijdens een aanwijzing.
   useEffect(() => {
@@ -106,7 +124,7 @@ export default function Navigate() {
         const r = live.current.route;
         const h = r ? routeHeading(r, snap(r, p, 1).along) ?? 0 : 0;
         live.current.heading = h;
-        setHeading(h);
+        disp.current = { ...disp.current, p, heading: h, cam: h };
         setCamHeading(h);
         setPos(p);
         map.current?.setCamera(navCamera(p, h, 0));
@@ -123,64 +141,105 @@ export default function Navigate() {
     say(n ? `Route gestart. Over ${sayDist(n.dist)}, ${lowerFirst(n.step.text)}` : 'Route gestart');
   }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // GPS volgen.
+  // GPS volgen (in de eigen app ook met het scherm uit).
   useEffect(() => {
-    let sub: Location.LocationSubscription | null = null;
+    let stopGps: (() => void) | null = null;
+    let dead = false;
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return setGpsErr('Geef de app toegang tot je locatie om te navigeren');
-      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 3 }, (loc) => {
-        const L = live.current;
-        const p = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-        const speed = Math.max(0, (loc.coords.speed || 0) * 3.6);
-        const r = L.route;
-        const s = r && !L.arrived ? snap(r, p, L.idx) : null;
-        // Rijrichting: op de route die van de weg zelf (ook bij stilstand goed), anders van de GPS.
-        const onRoute = !!(r && s && s.off < 30);
-        const rh = onRoute ? routeHeading(r!, s!.along) : null;
-        if (rh != null) L.heading = rh;
-        else if (loc.coords.heading != null && loc.coords.heading >= 0 && speed > 5) L.heading = loc.coords.heading;
-        else if (L.last && meters(L.last, p) > 8) L.heading = bearing(L.last, p);
-        L.last = p;
-        // Op de route zetten we je pijl precies op de lijn.
-        const shown = onRoute ? pointAt(r!, s!.along) : p;
-        setPos(shown);
-        setHeading(L.heading);
-        if (L.follow) {
-          setCamHeading(L.heading);
-          map.current?.animateCamera(navCamera(shown, L.heading, speed), { duration: 900 });
-        }
-        if (!r || !s) return;
-
-        L.idx = s.idx;
-        setSt8({ ...s, speed });
-
-        // Aangekomen?
-        const total = r.cum[r.cum.length - 1] || 0;
-        if (total - s.along < 30 || (to && meters(p, to) < 30)) {
-          setArrived(true);
-          say('Je bent aangekomen' + (navHandoff.name ? ' bij ' + navHandoff.name : ''));
-          return;
-        }
-
-        // Van de route af: na drie metingen op meer dan 50 meter een nieuwe route (hooguit eens per 20 seconden).
-        L.offCount = s.off > 50 ? L.offCount + 1 : 0;
-        if (L.offCount >= 3 && Date.now() - L.lastReroute > 20000) {
-          reroute(p);
-          return;
-        }
-
-        // Aanwijzing uitspreken op het juiste moment.
-        const n = nextStep(r, s.along);
-        if (n && s.off < 50) {
-          const set = L.said.get(n.i) || new Set<number>();
-          L.said.set(n.i, set);
-          const m = cue(n.dist, speed, set);
-          if (m != null) say(m <= 40 ? n.step.text : `Over ${sayDist(n.dist)}, ${lowerFirst(n.step.text)}`);
-        }
-      });
+      const g = await startNavGps(onFix);
+      if (dead) return g.stop();
+      stopGps = g.stop;
+      setBgOk(g.background);
     })();
-    return () => sub?.remove();
+    return () => {
+      dead = true;
+      stopGps?.();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function onFix(loc: Location.LocationObject) {
+    const L = live.current;
+    // Slechte metingen (bijv. tussen hoge gebouwen) overslaan, anders verspringt alles.
+    if (loc.coords.accuracy != null && loc.coords.accuracy > 50 && L.last) return;
+    const p = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+    const speed = Math.max(0, (loc.coords.speed || 0) * 3.6);
+    const r = L.route;
+    const s = r && !L.arrived ? snap(r, p, L.idx) : null;
+    const onRoute = !!(r && s && s.off < 35);
+    const rh = onRoute ? routeHeading(r!, s!.along) : null;
+    if (rh != null) L.heading = rh;
+    else if (loc.coords.heading != null && loc.coords.heading >= 0 && speed > 5) L.heading = loc.coords.heading;
+    else if (L.last && meters(L.last, p) > 8) L.heading = bearing(L.last, p);
+    L.last = p;
+    fix.current = { p, along: onRoute ? s!.along : null, speed, t: Date.now(), heading: L.heading };
+    setPos(onRoute ? pointAt(r!, s!.along) : p);
+    if (!r || !s) return;
+
+    L.idx = s.idx;
+    setSt8({ ...s, speed });
+
+    // Aangekomen?
+    const total = r.cum[r.cum.length - 1] || 0;
+    if (total - s.along < 30 || (to && meters(p, to) < 30)) {
+      setArrived(true);
+      say('Je bent aangekomen' + (navHandoff.name ? ' bij ' + navHandoff.name : ''), true);
+      return;
+    }
+
+    // Van de route af: na vier goede metingen op meer dan 60 meter een nieuwe route (hooguit eens per 20 seconden).
+    L.offCount = s.off > 60 ? L.offCount + 1 : 0;
+    if (L.offCount >= 4 && Date.now() - L.lastReroute > 20000) {
+      reroute(p);
+      return;
+    }
+
+    // Aanwijzing uitspreken op het juiste moment.
+    const n = nextStep(r, s.along);
+    if (n && s.off < 50) {
+      const set = L.said.get(n.i) || new Set<number>();
+      L.said.set(n.i, set);
+      const m = cue(n.dist, speed, set);
+      if (m != null) say(m <= 40 ? n.step.text : `Over ${sayDist(n.dist)}, ${lowerFirst(n.step.text)}`, m <= 40);
+    }
+  }
+
+  // 20 keer per seconde: pijl en camera vloeiend naar de nieuwste positie, en tussen metingen door doorrijden.
+  useEffect(() => {
+    let lastCamState = 0;
+    const id = setInterval(() => {
+      const f = fix.current;
+      const r = live.current.route;
+      const D = disp.current;
+      if (!f) return;
+      let p: LatLng;
+      let h: number;
+      if (r && f.along != null && !live.current.arrived) {
+        const dt = Math.min(Date.now() - f.t, 1500) / 1000;
+        const target = f.along + (f.speed > 4 ? (f.speed / 3.6) * dt : 0);
+        D.along = D.along < 0 || Math.abs(target - D.along) > 150 ? target : D.along + (target - D.along) * 0.2;
+        p = pointAt(r, D.along);
+        h = routeHeading(r, D.along) ?? f.heading;
+      } else {
+        D.along = -1;
+        p = D.p ? { latitude: D.p.latitude + (f.p.latitude - D.p.latitude) * 0.2, longitude: D.p.longitude + (f.p.longitude - D.p.longitude) * 0.2 } : f.p;
+        h = f.heading;
+      }
+      D.p = p;
+      D.heading = turnToward(D.heading, h, 0.15);
+      D.speed += (f.speed - D.speed) * 0.1;
+      if (live.current.follow) {
+        D.cam = D.heading;
+        map.current?.setCamera(navCamera(p, D.heading, D.speed));
+        if (Date.now() - lastCamState > 300) {
+          lastCamState = Date.now();
+          setCamHeading(Math.round(D.heading));
+        }
+      }
+      meSubs.forEach((cb) => cb(p, D.heading - D.cam));
+    }, 50);
+    return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function stop() {
@@ -200,21 +259,27 @@ export default function Navigate() {
   }
   function recenter() {
     setFollow(true);
-    setCamHeading(live.current.heading);
-    if (pos) map.current?.animateCamera(navCamera(pos, live.current.heading, st8.speed), { duration: 500 });
+    const D = disp.current;
+    if (D.p) map.current?.animateCamera(navCamera(D.p, D.heading, D.speed), { duration: 500 });
   }
   // Na zelf schuiven of draaien: weten hoe de kaart nu staat, zodat de pijlen goed blijven wijzen.
   function syncCam() {
     if (follow) return;
-    map.current?.getCamera().then((c) => setCamHeading(c.heading || 0)).catch(() => {});
+    map.current
+      ?.getCamera()
+      .then((c) => {
+        disp.current.cam = c.heading || 0;
+        setCamHeading(c.heading || 0);
+      })
+      .catch(() => {});
   }
 
   const total = route ? route.cum[route.cum.length - 1] || 1 : 1;
   const left = Math.max(0, total - st8.along);
   const leftSec = route ? route.seconds * (left / total) : 0;
   const n = route ? nextStep(route, st8.along) : null;
-  const ahead = route ? [...(pos && st8.off < 30 ? [pos] : []), ...route.points.slice(st8.idx)] : [];
-  const behind = route ? [...route.points.slice(0, st8.idx), ...(pos && st8.off < 30 ? [pos] : [])] : [];
+  const ahead = useMemo(() => (route ? [...(pos && st8.off < 35 ? [pos] : []), ...route.points.slice(st8.idx)] : []), [route, pos, st8.idx, st8.off]);
+  const behind = useMemo(() => (route ? [...route.points.slice(0, st8.idx), ...(pos && st8.off < 35 ? [pos] : [])] : []), [route, pos, st8.idx, st8.off]);
   // De volgende afslag als witte pijl over de route, zoals bij Google Maps.
   const turn = route && n && n.dist < 1000 && !/ARRIVE|STRAIGHT|FOLLOW/.test(n.step.maneuver) ? between(route, n.step.at - 30, n.step.at + 25) : [];
   const turnDeg = turn.length > 1 ? bearing(turn[turn.length - 2], turn[turn.length - 1]) : 0;
@@ -236,6 +301,7 @@ export default function Navigate() {
         initialRegion={to ? { ...to, latitudeDelta: 0.4, longitudeDelta: 0.4 } : undefined}
         mapType={sat ? 'hybrid' : 'standard'}
         showsUserLocation={!pos}
+        followsUserLocation={false}
         showsPointsOfInterests={false}
         showsBuildings={false}
         showsCompass={false}
@@ -257,13 +323,7 @@ export default function Navigate() {
             </View>
           </Marker>
         )}
-        {pos && (
-          <Marker coordinate={pos} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
-            <View style={[st.me, { transform: [{ rotate: rot(heading) }] }]}>
-              <View style={st.meArrow} />
-            </View>
-          </Marker>
-        )}
+        {pos && <Me start={pos} subs={meSubs} />}
         {to &&
           (isPlace ? (
             <Marker coordinate={to} pinColor={C.accent} />
@@ -316,6 +376,12 @@ export default function Navigate() {
           <View style={st.after}>
             <Text style={[T.bodyM, { color: C.white }]}>Daarna</Text>
             <Icon name={maneuverIcon(after.maneuver)} size={20} color={C.white} />
+          </View>
+        )}
+        {bgOk === false && !arrived && (
+          <View style={st.bgHint}>
+            <Icon name="phone-portrait-outline" size={14} color={C.white} />
+            <Text style={[T.meta, { color: C.white }]}>Houd de app open: met scherm uit stopt de navigatie hier</Text>
           </View>
         )}
         {st8.off > 50 && !rerouting && !arrived && (
@@ -387,6 +453,23 @@ export default function Navigate() {
   );
 }
 
+/** Je eigen pijl: wordt los van de rest van het scherm 20 keer per seconde bijgewerkt. */
+const Me = memo(function Me({ start, subs }: { start: LatLng; subs: Set<(p: LatLng, rot: number) => void> }) {
+  const [s, setS] = useState({ p: start, rot: 0 });
+  useEffect(() => {
+    const cb = (p: LatLng, rot: number) => setS({ p, rot });
+    subs.add(cb);
+    return () => void subs.delete(cb);
+  }, [subs]);
+  return (
+    <Marker coordinate={s.p} anchor={{ x: 0.5, y: 0.5 }} zIndex={10}>
+      <View style={[st.me, { transform: [{ rotate: `${s.rot}deg` }] }]}>
+        <View style={st.meArrow} />
+      </View>
+    </Marker>
+  );
+});
+
 const st = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
   instr: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: GREEN, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 18, paddingVertical: 14, minHeight: 96, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
@@ -395,6 +478,7 @@ const st = StyleSheet.create({
   unit: { fontFamily: FONT.m, fontSize: 15, color: 'rgba(255,255,255,0.85)' },
   road: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.white, letterSpacing: -0.3 },
   instrTxt: { fontFamily: FONT.m, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.85)' },
+  bgHint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,24,40,0.75)', borderRadius: 14, paddingHorizontal: 10, height: 28 },
   after: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: GREEN2, borderRadius: 16, paddingHorizontal: 14, height: 40, marginTop: -4 },
   head: { position: 'absolute', left: 3, top: 3, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 14, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: C.white },
   headEdge: { width: 0, height: 0, borderLeftWidth: 11, borderRightWidth: 11, borderBottomWidth: 19, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: BLUE_EDGE },

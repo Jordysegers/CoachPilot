@@ -10,7 +10,11 @@
       "supportsTablet": false,
       "bundleIdentifier": "nl.coachpilot.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "location",
+          "audio"
+        ]
       }
     },
     "android": {
@@ -37,7 +41,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "BusConnect gebruikt je locatie om busparkings bij jou in de buurt te tonen."
+          "locationWhenInUsePermission": "BusConnect gebruikt je locatie om busparkings in de buurt te tonen en om te navigeren.",
+          "locationAlwaysAndWhenInUsePermission": "BusConnect gebruikt je locatie ook met het scherm uit, zodat de navigatie doorloopt.",
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       [
