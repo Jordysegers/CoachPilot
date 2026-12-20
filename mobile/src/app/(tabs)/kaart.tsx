@@ -787,10 +787,15 @@ export default function MapScreen() {
                       <PSign size={32} stop={isStop(p)} closed={!!closureOf(p)} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <Text style={T.smallM} numberOfLines={1}>{p.name}</Text>
-                        <Text style={T.meta} numberOfLines={1}>
-                          {fmtKm(d)}
-                          {r.n ? ` · ★ ${r.avg.toFixed(1).replace('.', ',')}` : ''}
-                        </Text>
+                        <View style={[st.rowGap, { gap: 4 }]}>
+                          <Text style={T.meta} numberOfLines={1}>{fmtKm(d)}</Text>
+                          {r.n > 0 && (
+                            <>
+                              <Icon name="star" size={11} color={C.star} />
+                              <Text style={T.meta}>{r.avg.toFixed(1).replace('.', ',')}</Text>
+                            </>
+                          )}
+                        </View>
                       </View>
                       </Glass>
                     </Pressable>

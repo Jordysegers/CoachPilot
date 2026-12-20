@@ -117,7 +117,7 @@ export default function Home() {
                 <View style={st.liveDot} />
                 <Avatar id={live.author} size={28} />
                 <View style={{ flex: 1 }}>
-                  <Text style={[T.label, { color: TONE.hang }]} numberOfLines={1}>
+                  <Text style={T.label} numberOfLines={1}>
                     {fresh.length > 1 ? `${fresh.length} nieuwe berichten in de Hangout` : `Nieuw in de Hangout · ${ago(live.createdAt)}`}
                   </Text>
                   <Text style={T.body} numberOfLines={1}>{live.text || 'Foto'}</Text>
@@ -156,7 +156,7 @@ export default function Home() {
 function LinkBtn({ icon, label, onPress, n }: { icon: IconName; label: string; onPress: () => void; n?: number }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [st.link, pressed && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} ongelezen` : label}>
-      <Icon name={icon} size={18} color={C.accentText} />
+      <Icon name={icon} size={18} color={C.ink2} />
       <Text style={T.smallM} numberOfLines={1}>{label}</Text>
       {!!n && (
         <View style={st.count}>
@@ -249,7 +249,7 @@ const st = StyleSheet.create({
   links: { flexDirection: 'row', gap: 8 },
   link: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, backgroundColor: C.card, ...hair },
   feedHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 },
-  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   countT: { fontFamily: FONT.sb, fontSize: 11, lineHeight: 14, color: C.white, fontVariant: ['tabular-nums'] },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },

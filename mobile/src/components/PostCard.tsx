@@ -27,7 +27,7 @@ export function PostCard({ p }: { p: WithId<Post> }) {
         ) : (
           <SoftTag text={cat.t} tint={hueTint(hue)} />
         )}
-        {p.pinned && <Icon name="pin" size={14} color={TONE.comm} />}
+        {p.pinned && <Icon name="pin" size={14} color={C.muted} />}
       </View>
       <Text style={st.title}>{p.title}</Text>
       {!!body && <Text style={T.small} numberOfLines={2}>{body}</Text>}
@@ -66,7 +66,7 @@ const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: C.raised },
-  open: { backgroundColor: TINT.amber.bg },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto', height: 24 },
+  open: {},
   solved: { backgroundColor: C.goldSoft },
 });

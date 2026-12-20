@@ -29,12 +29,9 @@ export default function Pro() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
-      <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
-        <View style={st.hero}>
-          <Icon name="star" size={28} color={C.accentText} />
-        </View>
+      <View style={{ gap: 8, paddingTop: 8 }}>
         <Text style={T.title}>BusConnect Pro</Text>
-        <Text style={[T.body, { textAlign: 'center', color: C.ink2 }]}>Voor chauffeurs die de app elke rit gebruiken. Zonder advertenties, met een ster bij je naam, en je helpt de app groeien.</Text>
+        <Text style={[T.body, { color: C.ink2 }]}>Voor chauffeurs die de app elke rit gebruiken. Zonder advertenties, met een ster bij je naam, en je helpt de app groeien.</Text>
       </View>
 
       <Card style={{ gap: 16 }}>

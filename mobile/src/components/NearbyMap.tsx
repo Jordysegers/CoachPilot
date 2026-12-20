@@ -70,8 +70,8 @@ export function NearbyMap() {
         <PSign size={24} />
         <Text style={[T.smallM, { flex: 1 }]} numberOfLines={1}>{label}</Text>
         <View style={st.open}>
-          <Text style={[T.smallM, { color: C.accentText }]}>Kaart</Text>
-          <Icon name="chevron-forward" size={16} color={C.accentText} />
+          <Text style={[T.smallM, { color: C.ink2 }]}>Kaart</Text>
+          <Icon name="chevron-forward" size={16} color={C.ink2} />
         </View>
       </Glass>
     </Pressable>

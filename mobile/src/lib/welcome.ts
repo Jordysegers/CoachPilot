@@ -18,7 +18,6 @@ export const WELCOME_DEFAULT: Slide[] = [
   },
 ];
 
-export const WELCOME_ICONS = ['bus', 'map', 'chatbubbles'] as const;
 
 const key = (uid: string) => 'cp-welcome-' + uid;
 export const welcomeSeen = (uid: string) => AsyncStorage.getItem(key(uid)).then((v) => !!v).catch(() => true);

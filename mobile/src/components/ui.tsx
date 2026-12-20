@@ -107,9 +107,10 @@ export function RoundBtn({ icon, label, onPress, n }: { icon: IconName; label: s
 /** Zacht gekleurd labeltje, bijvoorbeeld een categorie of status. */
 export function SoftTag({ text, tint, icon }: { text: string; tint: { bg: string; fg: string }; icon?: IconName }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: tint.bg, borderRadius: 12, height: 24, paddingHorizontal: 8 }}>
-      {icon ? <Ionicons name={icon} size={13} color={tint.fg} /> : null}
-      <Text style={[T.label, { color: tint.fg }]} numberOfLines={1}>{text}</Text>
+    // Rustig label: een gekleurd stipje (of icoontje) met grijze tekst, geen gekleurd vlak.
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', height: 20 }}>
+      {icon ? <Ionicons name={icon} size={14} color={tint.fg} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tint.fg }} />}
+      <Text style={[T.label, { color: C.ink2 }]} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
@@ -244,8 +245,9 @@ export function Chip({
   /** Zachte aan-stand: lichtblauw vlak met blauwe tekst, voor meerkeuze. */
   soft?: boolean;
 }) {
-  const onBg = soft ? C.accentSoft : tone ? TONE[tone] : C.accentText;
-  const onFg = soft ? C.accentText : C.white;
+  // Zacht = meerkeuze: aan is een rustig donker randje met donkere tekst, geen oranje.
+  const onBg = soft ? C.card : tone ? TONE[tone] : C.accentText;
+  const onFg = soft ? C.ink : C.white;
   return (
     <Pressable
       onPress={onPress}
@@ -255,12 +257,12 @@ export function Chip({
       style={({ pressed }) => [
         s.chip,
         floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowCard] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.12)' },
-        on && { backgroundColor: onBg, borderColor: onBg },
+        on && (soft ? { backgroundColor: onBg, borderColor: C.ink, borderWidth: 1.5 } : { backgroundColor: onBg, borderColor: onBg }),
         pressed && { opacity: 0.8 },
       ]}
     >
       {icon && <Icon name={icon} size={16} color={on ? onFg : C.ink2} />}
-      <Text style={[T.smallM, { color: on ? onFg : C.ink }]}>{label}</Text>
+      <Text style={[T.smallM, { color: on ? onFg : soft ? C.muted : C.ink }]}>{label}</Text>
     </Pressable>
   );
 }
