@@ -63,10 +63,12 @@ export type Route = {
   delay: number;
   arrival: Date;
   traffic: TrafficPart[];
+  /** Maximumsnelheid per stuk route (puntindexen). */
+  limits?: { from: number; to: number; kmh: number }[];
 };
 
 export async function busRoute(key: string, from: LatLng, to: LatLng, bus: Bus | null): Promise<Route> {
-  const q = `${vehicle(bus)}&traffic=true&routeType=fastest&sectionType=traffic&departAt=now&instructionsType=text&language=nl-NL&key=${encodeURIComponent(key)}`;
+  const q = `${vehicle(bus)}&traffic=true&routeType=fastest&sectionType=traffic&sectionType=speedLimit&departAt=now&instructionsType=text&language=nl-NL&key=${encodeURIComponent(key)}`;
   const js = await call(`${BASE}/routing/1/calculateRoute/${ll(from)}:${ll(to)}/json?${q}`);
   const r = js.routes?.[0];
   if (!r) throw new Error('Geen route gevonden die geschikt is voor jouw bus');
@@ -95,6 +97,9 @@ export async function busRoute(key: string, from: LatLng, to: LatLng, bus: Bus |
     traffic: (r.sections || [])
       .filter((x: any) => x.sectionType === 'TRAFFIC')
       .map((x: any) => ({ from: x.startPointIndex, to: x.endPointIndex, kind: x.simpleCategory || 'OTHER', delay: x.delayInSeconds || 0, speed: x.effectiveSpeedInKmh })),
+    limits: (r.sections || [])
+      .filter((x: any) => x.sectionType === 'SPEED_LIMIT' && x.maxSpeedLimitInKmh > 0)
+      .map((x: any) => ({ from: x.startPointIndex, to: x.endPointIndex, kmh: x.maxSpeedLimitInKmh })),
   };
 }
 

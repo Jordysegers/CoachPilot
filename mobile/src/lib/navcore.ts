@@ -119,12 +119,50 @@ export function between(r: Route, from: number, to: number): LatLng[] {
   return out;
 }
 
+/** Richting van de route op `along` meter: van daar naar een punt een stukje verder (stabieler dan GPS bij stilstand). */
+export function routeHeading(r: Route, along: number, ahead = 40) {
+  const total = r.cum[r.cum.length - 1] || 0;
+  const pts = between(r, Math.min(along, total - 1), Math.min(total, along + ahead));
+  return pts.length > 1 ? bearing(pts[0], pts[pts.length - 1]) : null;
+}
+
+/** Punt op de route op `along` meter. */
+export function pointAt(r: Route, along: number): LatLng {
+  const i = r.cum.findIndex((c) => c >= along);
+  if (i <= 0) return r.points[Math.max(0, i < 0 ? r.points.length - 1 : 0)];
+  const a = r.points[i - 1], b = r.points[i];
+  const t = (along - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1] || 1);
+  return { latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t };
+}
+
+/** Maximumsnelheid op dit punt van de route (bussen hooguit 100). */
+export function limitAt(r: Route, idx: number) {
+  const l = r.limits?.find((x) => idx - 1 >= x.from && idx - 1 < x.to + 1);
+  return l ? Math.min(l.kmh, 100) : null;
+}
+
+/** De straat waar je nu op rijdt: de weg van de laatste aanwijzing die je voorbij bent. */
+export function currentRoad(r: Route, along: number) {
+  let road = '';
+  for (const s of r.steps) {
+    if (s.at > along) break;
+    if (s.road) road = s.road;
+  }
+  return road;
+}
+
+/** Korte kop voor de aanwijzing: de straat of richting, anders de hele tekst. */
+export function stepTitle(s: Step) {
+  const m = s.text.match(/richting (.+)$/i);
+  return s.road || (m ? m[1] : '') || s.text;
+}
+
 /**
- * Camera zoals bij een navigatie-app: schuin, in je rijrichting, met jou in het onderste deel van het scherm.
+ * Camera zoals bij Google Maps: schuin, in je rijrichting, met jou in het onderste deel van het scherm.
  * Apple Kaarten gebruikt `altitude` (meters boven de grond) in plaats van zoom.
  */
 export function navCamera(p: LatLng, heading: number, speedKmh: number) {
-  const altitude = speedKmh > 80 ? 700 : speedKmh > 50 ? 450 : speedKmh > 20 ? 300 : 220;
-  const ahead = speedKmh > 80 ? 140 : speedKmh > 50 ? 90 : 55;
-  return { center: offset(p, heading, ahead), heading, pitch: 60, altitude, zoom: speedKmh > 80 ? 16 : speedKmh > 50 ? 16.8 : 17.6 };
+  const altitude = speedKmh > 80 ? 650 : speedKmh > 50 ? 450 : speedKmh > 20 ? 330 : 280;
+  const ahead = speedKmh > 80 ? 150 : speedKmh > 50 ? 100 : 70;
+  return { center: offset(p, heading, ahead), heading, pitch: 50, altitude, zoom: speedKmh > 80 ? 16 : speedKmh > 50 ? 16.6 : 17.2 };
 }
