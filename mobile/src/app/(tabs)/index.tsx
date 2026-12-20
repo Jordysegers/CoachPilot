@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
 import MapView from 'react-native-maps';
+import { HeroArt } from '../../components/HeroArt';
 import { ProPill } from '../../components/ProPill';
 import { PostCard } from '../../components/PostCard';
 import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
@@ -89,6 +90,7 @@ export default function Home() {
       ListHeaderComponent={
         <View>
           <View style={[st.hero, { paddingTop: insets.top + 8 }]}>
+            <HeroArt />
             <View style={st.topBar}>
               <View style={st.brand}>
                 <View style={st.logo}>
@@ -411,7 +413,7 @@ function today() {
   return t[0].toUpperCase() + t.slice(1);
 }
 const st = StyleSheet.create({
-  hero: { backgroundColor: C.accent, paddingHorizontal: 20, paddingBottom: 52, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, borderCurve: 'continuous' },
+  hero: { overflow: 'hidden', backgroundColor: C.accent, paddingHorizontal: 20, paddingBottom: 52, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, borderCurve: 'continuous' },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
