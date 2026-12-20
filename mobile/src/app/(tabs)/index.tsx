@@ -3,17 +3,16 @@ import { Appear } from '../../components/Appear';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
-import MapView, { Marker } from 'react-native-maps';
+import MapView from 'react-native-maps';
 import { ProPill } from '../../components/ProPill';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, Glass, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
-import { euroLabel, n1, useBus } from '../../lib/bus';
+import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
+import { busName, useBus, useBuses } from '../../lib/bus';
 import { loadZones, useNdw, zoneFuture, zoneOk } from '../../lib/ndw';
 import { useAuth } from '../../lib/auth';
 import { useCollection, type WithId } from '../../lib/db';
@@ -89,39 +88,38 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View>
-          <HomeMap me={me} />
-          <View style={[st.topBar, { top: insets.top + 6 }]}>
-            <Glass style={st.brand} interactive>
-              <PSign size={24} />
-              <Text style={st.brandT}>BusConnect</Text>
-            </Glass>
-            <View style={{ flex: 1 }} />
-            <ProPill />
-            <Pressable onPress={() => router.push('/search')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoeken in vragen, naslag en parkings">
-              <Glass style={st.round} interactive>
-                <Icon name="search" size={20} color={C.ink} />
-              </Glass>
-            </Pressable>
-            <Bell />
-          </View>
+          <View style={[st.hero, { paddingTop: insets.top + 8 }]}>
+            <View style={st.topBar}>
+              <View style={st.brand}>
+                <View style={st.logo}>
+                  <Text style={st.logoT}>P</Text>
+                </View>
+                <Text style={st.brandT}>BusConnect</Text>
+              </View>
+              <View style={{ flex: 1 }} />
+              <ProPill />
+              <Pressable onPress={() => router.push('/search')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoeken in vragen, naslag en parkings">
+                <View style={st.round}>
+                  <Icon name="search" size={20} color={C.white} />
+                </View>
+              </Pressable>
+              <Bell onTone />
+            </View>
 
-          <View style={st.head} pointerEvents="box-none">
             <Text style={st.kicker}>{[place, today()].filter(Boolean).join(' · ')}</Text>
             <Text style={st.hello} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{greet()}{uid ? ' ' + nameOf(uid).split(' ')[0] : ''}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, marginTop: 10 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, marginTop: 14 }}>
+              <BusChips />
               {near.length > 0 && (
-                <Pressable onPress={() => router.navigate('/kaart')}>
-                  <Glass style={st.chip} interactive>
-                    <PSign size={16} />
-                    <Text style={st.chipT}>{nearCount(near)}</Text>
-                  </Glass>
+                <Pressable onPress={() => router.navigate('/kaart')} style={({ pressed }) => [st.chip, pressed && st.chipDown]} accessibilityRole="button">
+                  <Icon name="location" size={14} color={C.white} />
+                  <Text style={st.chipT}>{nearCount(near)}</Text>
                 </Pressable>
               )}
-              <BusChip />
             </ScrollView>
           </View>
 
-          <Pressable onPress={() => router.navigate({ pathname: '/kaart', params: { zoek: '1' } })} style={({ pressed }) => [st.where, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Zoek een bestemming voor je busroute">
+          <Pressable onPress={() => router.push('/waar')} style={({ pressed }) => [st.where, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel="Zoek een bestemming voor je busroute">
             <Icon name="search" size={20} color={C.muted} />
             <Text style={[T.body, { flex: 1, color: C.muted }]}>Waar naartoe?</Text>
             <View style={st.routeBtn}>
@@ -223,45 +221,6 @@ function Tile({ icon, label, n, onPress }: { icon: IconName; label: string; n?: 
   );
 }
 
-/** Kaart bovenaan: jouw omgeving met parkings, loopt over in de pagina. */
-function HomeMap({ me }: { me: Pt | null }) {
-  const { parkings, closureOf } = useParkings();
-  const insets = useSafeAreaInsets();
-  const h = 330 + insets.top;
-  const { region, shown } = useMemo(() => {
-    if (!me) return { region: NL, shown: parkings.slice(0, 60) };
-    const near = parkings.map((p) => ({ p, d: km(me, p) })).sort((a, b) => a.d - b.d).slice(0, 30);
-    const delta = 0.09; // ongeveer 10 km breed: je eigen omgeving
-    return { region: { latitude: me.lat - delta * 0.22, longitude: me.lon, latitudeDelta: delta, longitudeDelta: delta }, shown: near.map((x) => x.p) };
-  }, [me, parkings]);
-  return (
-    <Pressable onPress={() => router.navigate('/kaart')} style={{ height: h }} accessibilityRole="button" accessibilityLabel="Open de kaart">
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <MapView
-          key={me ? 'me' : 'nl'}
-          style={StyleSheet.absoluteFill}
-          initialRegion={region}
-          scrollEnabled={false}
-          zoomEnabled={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-          showsPointsOfInterests={false}
-          showsUserLocation={!!me}
-          toolbarEnabled={false}
-          legalLabelInsets={{ top: 0, left: 0, bottom: 150, right: 12 }}
-        >
-          {shown.map((p) => (
-            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lon }} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}>
-              <PSign size={24} stop={isStop(p)} closed={!!closureOf(p)} />
-            </Marker>
-          ))}
-        </MapView>
-      </View>
-      <LinearGradient colors={['rgba(242,242,247,0)', C.bg]} style={st.fade} pointerEvents="none" />
-    </Pressable>
-  );
-}
-
 /** Parking in de buurt: luchtfoto (of de foto van een collega), naam en afstand. */
 function NearCard({ p, d }: { p: Parking; d: number }) {
   const photo = p.photos?.find((u) => /^https?:/.test(u));
@@ -294,28 +253,38 @@ function NearCard({ p, d }: { p: Parking; d: number }) {
   );
 }
 
-/** Chip in de kop: mag mijn bus de milieuzones in? */
-function BusChip() {
+/** Chips in de kop: welke bus je rijdt (tik om te wisselen) en of die de milieuzones in mag. */
+function BusChips() {
   const { bus } = useBus();
+  const { list } = useBuses();
   const zones = useNdw(bus?.euro != null, loadZones);
-  if (!bus || bus.euro == null)
+  if (!bus)
     return (
-      <Pressable onPress={() => router.push('/bus')}>
-        <Glass style={st.chip} interactive>
-          <Icon name="bus-outline" size={15} color={C.accentText} />
-          <Text style={[st.chipT, { color: C.accentText }]}>Mijn bus invullen</Text>
-        </Glass>
+      <Pressable onPress={() => router.push('/bus-edit')} style={({ pressed }) => [st.chip, st.chipSolid, pressed && st.chipDown]} accessibilityRole="button">
+        <Icon name="add" size={16} color={C.accentText} />
+        <Text style={[st.chipT, { color: C.accentText }]}>Mijn bus invullen</Text>
       </Pressable>
     );
   const now = (zones.data || []).filter((z) => !zoneFuture(z));
   const no = now.filter((z) => zoneOk(z, bus) === false).length;
   return (
-    <Pressable onPress={() => router.push('/zones')}>
-      <Glass style={st.chip} interactive>
-        <View style={[st.dot, { backgroundColor: !zones.data ? C.muted : no ? C.danger : C.ok }]} />
-        <Text style={st.chipT}>{!zones.data ? 'Milieuzones' : no ? `${no} ${no === 1 ? 'zone' : 'zones'} niet in` : 'Mag in alle zones'}</Text>
-      </Glass>
-    </Pressable>
+    <>
+      <Pressable onPress={() => router.push('/bus')} style={({ pressed }) => [st.chip, st.chipSolid, pressed && st.chipDown]} accessibilityRole="button" accessibilityLabel={`Je rijdt ${busName(bus)}. ${list.length > 1 ? 'Tik om een andere bus te kiezen' : 'Tik om een bus toe te voegen'}`}>
+        <Icon name="bus" size={15} color={C.accentText} />
+        <Text style={[st.chipT, { color: C.ink }]} numberOfLines={1}>{busName(bus)}</Text>
+        <Icon name={list.length > 1 ? 'chevron-down' : 'add'} size={14} color={C.muted} />
+      </Pressable>
+      {bus.euro == null ? (
+        <Pressable onPress={() => router.push({ pathname: '/bus-edit', params: { id: bus.id! } })} style={({ pressed }) => [st.chip, pressed && st.chipDown]} accessibilityRole="button">
+          <Text style={st.chipT}>Euroklasse invullen</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => router.push('/zones')} style={({ pressed }) => [st.chip, pressed && st.chipDown]} accessibilityRole="button">
+          <View style={[st.dot, { backgroundColor: !zones.data ? 'rgba(255,255,255,0.6)' : no ? '#FFB4A8' : '#7CE0A0' }]} />
+          <Text style={st.chipT}>{!zones.data ? 'Milieuzones' : no ? `${no} ${no === 1 ? 'zone' : 'zones'} niet in` : 'Mag in alle zones'}</Text>
+        </Pressable>
+      )}
+    </>
   );
 }
 
@@ -329,7 +298,6 @@ function greet() {
 }
 
 type Pt = { lat: number; lon: number };
-const NL = { latitude: 52.15, longitude: 5.3, latitudeDelta: 2.6, longitudeDelta: 2.6 };
 const fmtKm = (d: number) => (d < 10 ? d.toFixed(1).replace('.', ',') : String(Math.round(d))) + ' km';
 const SVC: Record<string, string> = { instap: 'instap', toilet: 'toilet', wc: 'toilet', horeca: 'horeca', tanken: 'tanken', douche: 'douche' };
 const svcText = (p: Parking) => (p.svc || []).map((x) => SVC[x]).filter(Boolean).slice(0, 2).join(', ');
@@ -443,20 +411,23 @@ function today() {
   return t[0].toUpperCase() + t.slice(1);
 }
 const st = StyleSheet.create({
-  topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 },
-  head: { paddingHorizontal: 20, marginTop: -128 },
-  kicker: { ...F.m, fontSize: 15, lineHeight: 20, color: C.ink2 },
-  hello: { ...F.b, fontSize: 32, lineHeight: 38, letterSpacing: 0.2, color: C.ink },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 8, paddingRight: 14, borderRadius: 20 },
-  brandT: { ...F.sb, fontSize: 16, color: C.ink },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16 },
-  chipT: { ...F.m, fontSize: 13, color: C.ink },
+  hero: { backgroundColor: C.accent, paddingHorizontal: 20, paddingBottom: 52, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, borderCurve: 'continuous' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 30, height: 30, borderRadius: 8, borderCurve: 'continuous', backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  logoT: { ...F.b, fontSize: 19, lineHeight: 22, color: C.accent },
+  brandT: { ...F.b, fontSize: 18, color: C.white, letterSpacing: 0.2 },
+  kicker: { ...F.m, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.82)' },
+  hello: { ...F.b, fontSize: 32, lineHeight: 38, letterSpacing: 0.2, color: C.white },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', maxWidth: 220 },
+  chipSolid: { backgroundColor: C.white },
+  chipDown: { opacity: 0.8, transform: [{ scale: 0.97 }] },
+  chipT: { ...F.m, fontSize: 14, color: C.white, flexShrink: 1 },
   tiles: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 16 },
   tile: { flex: 1, height: 80, borderRadius: 16, borderCurve: 'continuous', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
   tileT: { ...F.m, fontSize: 13, color: C.ink },
-  where: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 16, height: 56, paddingLeft: 16, paddingRight: 8, backgroundColor: C.card, borderRadius: 16, borderCurve: 'continuous' },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: -28, height: 56, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, paddingLeft: 16, paddingRight: 8, backgroundColor: C.card, borderRadius: 16, borderCurve: 'continuous' },
   routeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 12, borderCurve: 'continuous', backgroundColor: C.accent },
   routeBtnT: { ...F.sb, fontSize: 16, color: C.white },
   busLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10 },

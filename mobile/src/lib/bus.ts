@@ -4,6 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
 export type Bus = {
+  id?: string;
+  /** eigen naam, bijv. "Bus 12" of "De dubbeldekker" */
+  name?: string;
   plate?: string;
   /** lengte in meters */
   l: number;
@@ -26,44 +29,87 @@ export type Bus = {
 /** Als je nog niets invulde: een gewone touringcar. */
 export const BUS_DEFAULT: Bus = { l: 13.5, w: 2.55, h: 3.9, t: 24 };
 
-const KEY = 'cp-bus';
-let value: Bus | null = null;
+// Chauffeurs rijden vaak meerdere bussen per week. We bewaren een lijst en onthouden welke
+// je vandaag rijdt; useBus() geeft altijd die actieve bus, zodat kaart en route niets merken.
+const OLD = 'cp-bus';
+const KEY = 'cp-buses';
+type Store = { list: Bus[]; active?: string };
+let store: Store = { list: [] };
 let loaded = false;
-const subs = new Set<(v: Bus | null) => void>();
+const subs = new Set<(v: Store) => void>();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-AsyncStorage.getItem(KEY)
-  .then((v) => {
-    try {
-      const d = v ? JSON.parse(v) : null;
-      // De web-app bewaart { h, l, t }; vul aan waar nodig.
-      value = d && d.l ? { ...BUS_DEFAULT, ...d } : null;
-    } catch {}
-    loaded = true;
-    subs.forEach((f) => f(value));
-  })
-  .catch(() => (loaded = true));
+(async () => {
+  try {
+    const v = await AsyncStorage.getItem(KEY);
+    if (v) {
+      const d = JSON.parse(v);
+      store = { list: (d.list || []).filter((b: Bus) => b && b.l).map((b: Bus) => ({ ...BUS_DEFAULT, ...b, id: b.id || newId() })), active: d.active };
+    } else {
+      // Oude opslag (één bus) overzetten.
+      const o = await AsyncStorage.getItem(OLD);
+      const d = o ? JSON.parse(o) : null;
+      if (d && d.l) {
+        const b = { ...BUS_DEFAULT, ...d, id: newId() };
+        store = { list: [b], active: b.id };
+        AsyncStorage.setItem(KEY, JSON.stringify(store)).catch(() => {});
+      }
+    }
+  } catch {}
+  if (!store.list.some((b) => b.id === store.active)) store.active = store.list[0]?.id;
+  loaded = true;
+  subs.forEach((f) => f(store));
+})();
 
-export function saveBus(b: Bus | null) {
-  value = b;
-  subs.forEach((f) => f(value));
-  (b ? AsyncStorage.setItem(KEY, JSON.stringify(b)) : AsyncStorage.removeItem(KEY)).catch(() => {});
+function commit(next: Store) {
+  if (!next.list.some((b) => b.id === next.active)) next.active = next.list[0]?.id;
+  store = next;
+  subs.forEach((f) => f(store));
+  AsyncStorage.setItem(KEY, JSON.stringify(store)).catch(() => {});
 }
 
-/** Jouw bus, of null als je die nog niet invulde. */
-export function useBus() {
-  const [v, setV] = useState<Bus | null>(value);
+/** Bewaar een bus. Met id: die bus bijwerken. Zonder id: toevoegen en meteen actief maken. */
+export function saveBus(b: Bus) {
+  if (b.id && store.list.some((x) => x.id === b.id)) commit({ ...store, list: store.list.map((x) => (x.id === b.id ? b : x)) });
+  else {
+    const nb = { ...b, id: newId() };
+    commit({ list: [...store.list, nb], active: nb.id });
+  }
+}
+export function removeBus(id: string) {
+  commit({ ...store, list: store.list.filter((b) => b.id !== id) });
+}
+export function setActiveBus(id: string) {
+  commit({ ...store, active: id });
+}
+
+function useStore() {
+  const [v, setV] = useState<Store>(store);
   const [ready, setReady] = useState(loaded);
   useEffect(() => {
-    const f = (b: Bus | null) => {
-      setV(b);
+    const f = (s: Store) => {
+      setV(s);
       setReady(true);
     };
     subs.add(f);
-    if (loaded) f(value);
+    if (loaded) f(store);
     return () => void subs.delete(f);
   }, []);
-  return { bus: v, ready };
+  return { ...v, ready };
 }
+
+/** De bus die je nu rijdt, of null als je nog niets invulde. */
+export function useBus() {
+  const { list, active, ready } = useStore();
+  return { bus: list.find((b) => b.id === active) || null, ready };
+}
+/** Al je bussen, en welke actief is. */
+export function useBuses() {
+  const { list, active, ready } = useStore();
+  return { list, active, ready };
+}
+/** Korte naam voor een bus: bijnaam, anders kenteken, anders merk. */
+export const busName = (b: Bus) => b.name || (b.plate ? plateFmt(b.plate) : '') || [b.make, b.model].filter(Boolean).join(' ') || 'Mijn bus';
 
 export const n1 = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 export const busLine = (b: Bus) => `${n1(b.l)} m lang · ${n1(b.h)} m hoog · ${n1(b.t)} t`;
