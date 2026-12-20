@@ -44,7 +44,7 @@ const ITEMS: [Name, number, number, number, number][] = [
 const INK = 'rgba(255,255,255,0.2)';
 
 /** colors: verloop van de achtergrond (linksboven naar rechtsonder). */
-export function HeroArt({ colors = ['#F26B1D', '#C2410C', '#9A3412'], ink = INK }: { colors?: [string, string, ...string[]]; ink?: string }) {
+export function HeroArt({ colors = ['#D4541C', '#C2410C', '#A63A0B'], ink = INK }: { colors?: [string, string, ...string[]]; ink?: string }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />

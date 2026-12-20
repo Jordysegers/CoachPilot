@@ -41,9 +41,9 @@ export default function Pro() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: isPro ? 48 : 140 }}>
         <View style={[st.hero, { paddingTop: insets.top + 64 }]}>
-          <HeroArt colors={['#2A1A12', '#5A230B', '#C2410C']} ink="rgba(255,214,140,0.16)" />
+          <HeroArt colors={['#A63A0B', '#C2410C', '#D4541C']} />
           <View style={st.badge}>
-            <Icon name="star" size={30} color="#FFD27A" />
+            <Icon name="star" size={30} color={C.white} />
           </View>
           <Text style={st.title}>BusConnect Pro</Text>
           <Text style={st.sub}>Voor chauffeurs die de app elke rit gebruiken. Geen advertenties, een ster bij je naam, en je helpt de app groeien.</Text>
@@ -54,7 +54,7 @@ export default function Pro() {
           )}
           {isPro && (
             <View style={st.from}>
-              <Icon name="checkmark-circle" size={16} color="#FFD27A" />
+              <Icon name="checkmark-circle" size={16} color={C.white} />
               <Text style={st.fromT}>{isMod ? 'Inbegrepen als beheerder' : 'Je bent Pro'}{!isMod && mine?.until ? ' · tot ' + new Date(mine.until).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</Text>
             </View>
           )}
@@ -141,12 +141,12 @@ function Plan({ label, per, base, price, sale, on, onPress, best, extra }: { lab
 
 const st = StyleSheet.create({
   hero: { overflow: 'hidden', alignItems: 'center', paddingHorizontal: 24, paddingBottom: 56, gap: 10 },
-  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,210,122,0.16)', borderWidth: 1, borderColor: 'rgba(255,210,122,0.5)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   title: { ...F.b, fontSize: 32, lineHeight: 38, color: C.white, textAlign: 'center' },
   sub: { ...F.r, fontSize: 16, lineHeight: 22, color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
   from: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)' },
   fromT: { ...F.sb, fontSize: 14, color: C.white },
-  back: { position: 'absolute', left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.25)', alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: C.card, borderRadius: 16, borderCurve: 'continuous', overflow: 'hidden' },
   ben: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   benLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
