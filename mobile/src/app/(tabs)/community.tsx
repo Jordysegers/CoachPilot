@@ -1,4 +1,5 @@
 import { Bell } from '../../components/Bell';
+import { Appear } from '../../components/Appear';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -45,6 +46,7 @@ export default function Community() {
   const ask = () => (uid ? router.push('/post/new') : router.push('/login'));
 
   return (
+    <Appear style={{ backgroundColor: C.bg }}>
     <FlatList
       style={{ backgroundColor: C.bg }}
       onLayout={tab.onLayout}
@@ -101,6 +103,7 @@ export default function Community() {
         />
       }
     />
+    </Appear>
   );
 }
 

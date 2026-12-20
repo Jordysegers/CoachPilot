@@ -1,5 +1,6 @@
 import type React from 'react';
 // Account: inloggen, of je profiel, geblokkeerde gebruikers en accountbeheer.
+import { Appear } from '../../components/Appear';
 import * as ImagePicker from 'expo-image-picker';
 import { Banner, useBannerImage } from '../../components/Banner';
 import { Bell } from '../../components/Bell';
@@ -29,11 +30,13 @@ export default function Account() {
   const tab = useTabOverlap();
   const { ready, uid } = useAuth();
   return (
+    <Appear style={{ backgroundColor: C.bg }}>
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView onLayout={tab.onLayout} keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16, paddingBottom: tab.overlap + 24 }} keyboardShouldPersistTaps="handled">
         {!ready ? <ActivityIndicator style={{ marginTop: 48 }} color={C.muted} /> : uid ? <Profile /> : <AuthForm />}
       </ScrollView>
     </KeyboardAvoidingView>
+    </Appear>
   );
 }
 

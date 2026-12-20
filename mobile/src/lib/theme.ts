@@ -11,10 +11,10 @@ export const C = {
   ink2: '#3C3C43',
   muted: 'rgba(60,60,67,0.6)',
   line: 'rgba(60,60,67,0.18)', // iOS scheidingslijn
-  accent: '#1A56DB', // merkblauw: knoppen, links, selectie
-  sign: '#1A56DB', // P-bord
-  accentText: '#1A56DB',
-  accentSoft: '#E8EEFC',
+  accent: '#C2410C', // merkoranje: knoppen, links, selectie (wit erop ≥ 4.5)
+  sign: '#3D5AFE', // blauw van het P-bord, alleen voor parkings
+  accentText: '#B23A0A', // oranje als tekst op licht
+  accentSoft: '#FFF1E8',
   gold: '#C98A0B',
   goldSoft: '#FFF6DF',
   select: '#FFC83D',
@@ -31,10 +31,10 @@ export const C = {
  * Alle tonen halen ≥ 4.5 contrast met witte tekst.
  */
 export const TONE = {
-  park: '#1A56DB', // kaart: het P-bord
-  comm: '#1A56DB', // community
+  park: '#3D5AFE', // kaart: het P-bord
+  comm: '#C2410C', // community: merkoranje
   news: '#13265C', // nieuws: nachtblauw
-  hang: '#1A56DB', // chat: eigen berichten
+  hang: '#C2410C', // chat: eigen berichten
   acc: '#1D2939', // account: koel antraciet (standaardbanner)
   mod: '#1D2939', // beheer: koel antraciet
 };
@@ -57,7 +57,7 @@ export type TintName = keyof typeof TINT;
 export const hueTint = (h: number) => ({ bg: `hsl(${h}, 70%, 94%)`, fg: `hsl(${h}, 55%, 32%)` });
 
 // Ronder, zoals iOS 26: concentrische hoeken, knoppen als capsule.
-export const R = { tag: 6, control: 10, card: 12, sheet: 14, pill: 999 };
+export const R = { tag: 8, control: 14, card: 18, sheet: 24, pill: 999 };
 
 /** Ruimte onder de inhoud van een tab, zodat niets achter de zwevende tabbalk verdwijnt. */
 export const tabPad = (bottomInset: number) => Math.max(bottomInset, 16) + 72;

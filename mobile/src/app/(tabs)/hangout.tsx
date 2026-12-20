@@ -1,4 +1,5 @@
 // Hangout: open chat voor iedereen (zelfde collectie "hangout" als de web-app).
+import { Appear } from '../../components/Appear';
 import { Bell } from '../../components/Bell';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -71,6 +72,7 @@ export default function Hangout() {
   }
 
   return (
+    <Appear style={{ backgroundColor: C.bg }}>
     <KeyboardAvoidingView onLayout={tab.onLayout} style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Hero
         title="Chat"
@@ -163,6 +165,7 @@ export default function Hangout() {
       </>
       )}
     </KeyboardAvoidingView>
+    </Appear>
   );
 }
 

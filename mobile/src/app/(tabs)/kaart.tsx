@@ -310,6 +310,21 @@ export default function MapScreen() {
     map.current?.animateToRegion({ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
   }
 
+  // Bij openen meteen naar je eigen plek, net als met de locatieknop (alleen als je al toestemming gaf).
+  useEffect(() => {
+    if (params.p || params.zone) return;
+    (async () => {
+      try {
+        const perm = await Location.getForegroundPermissionsAsync();
+        if (!perm.granted) return;
+        const pos = (await Location.getLastKnownPositionAsync()) || (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        if (!pos) return;
+        setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setTimeout(() => map.current?.animateToRegion({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, latitudeDelta: 0.3, longitudeDelta: 0.3 }, 0), 150);
+      } catch {}
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function locate() {
     setLocating(true);
     try {
