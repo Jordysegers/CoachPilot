@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, FONT } from '../lib/theme';
+import { F, C, FONT } from '../lib/theme';
 import { Icon } from './ui';
 
 type Open = (urls: string[], index?: number) => void;
@@ -68,6 +68,6 @@ function Viewer({ urls, start, onClose }: { urls: string[]; start: number; onClo
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: '#000' },
   top: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  count: { fontFamily: FONT.m, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginLeft: 4 },
+  count: { ...F.m, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginLeft: 4 },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
 });

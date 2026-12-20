@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
-import { C, FONT } from '../lib/theme';
+import { F, C, FONT } from '../lib/theme';
 import { Glass, Icon } from './ui';
 
 export function ProPill() {
@@ -14,12 +14,12 @@ export function ProPill() {
       {mine ? (
         <View style={[pill, { backgroundColor: C.goldSoft, borderWidth: 1, borderColor: '#EFCB72' }]}>
           <Icon name="star" size={14} color={C.gold} />
-          <Text style={{ fontFamily: FONT.sb, fontSize: 13, lineHeight: 16, color: '#8A5E05' }}>Pro</Text>
+          <Text style={{ ...F.sb, fontSize: 13, lineHeight: 16, color: '#8A5E05' }}>Pro</Text>
         </View>
       ) : (
         <Glass interactive style={pill}>
           <Icon name="star" size={14} color={C.star} />
-          <Text style={{ fontFamily: FONT.sb, fontSize: 13, lineHeight: 16, color: C.ink }}>Pro</Text>
+          <Text style={{ ...F.sb, fontSize: 13, lineHeight: 16, color: C.ink }}>Pro</Text>
         </Glass>
       )}
     </Pressable>

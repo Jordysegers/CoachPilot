@@ -28,7 +28,7 @@ import {
   useModQueue,
 } from '../../lib/modActions';
 import { useParkings } from '../../lib/parkings';
-import { C, FONT, R, T } from '../../lib/theme';
+import { F, C, FONT, R, T } from '../../lib/theme';
 
 type Tab = 'acts' | 'users' | 'cos' | 'bans' | 'parks' | 'cats' | 'pro' | 'push' | 'fac' | 'ads' | 'welkom' | 'roles' | 'links';
 
@@ -503,7 +503,7 @@ function Bans() {
 }
 
 const st = StyleSheet.create({
-  big: { fontFamily: FONT.sb, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
+  big: { ...F.sb, fontSize: 40, lineHeight: 44, fontVariant: ['tabular-nums'] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   btns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },

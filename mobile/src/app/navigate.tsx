@@ -16,7 +16,7 @@ import { bearing, between, cue, currentRoad, limitAt, maneuverIcon, navCamera, n
 import { startNavGps } from '../lib/navgps';
 import type { LatLng } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 import { busRoute, fmtClock, fmtDist, fmtDur, meters, navHandoff, type Route } from '../lib/tomtom';
 
 // Kleuren zoals een navigatie-app: groene aanwijzing, blauwe route met donkere rand.
@@ -455,7 +455,7 @@ export default function Navigate() {
           )}
         </View>
         <Pressable onPress={confirmStop} style={({ pressed }) => [st.stop, arrived && { backgroundColor: C.accent }, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-          <Text style={[T.bodyM, { color: C.white, fontFamily: FONT.sb }]}>{arrived ? 'Klaar' : 'Afsluiten'}</Text>
+          <Text style={[T.bodyM, { color: C.white, ...F.sb }]}>{arrived ? 'Klaar' : 'Afsluiten'}</Text>
         </Pressable>
       </View>
     </View>
@@ -483,10 +483,10 @@ const st = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 12, gap: 8 },
   instr: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: GREEN, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 18, paddingVertical: 14, minHeight: 96, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   manCol: { alignItems: 'center', minWidth: 64 },
-  dist: { fontFamily: FONT.sb, fontSize: 24, lineHeight: 28, color: C.white, fontVariant: ['tabular-nums'] },
-  unit: { fontFamily: FONT.m, fontSize: 15, color: 'rgba(255,255,255,0.85)' },
-  road: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.white, letterSpacing: -0.3 },
-  instrTxt: { fontFamily: FONT.m, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.85)' },
+  dist: { ...F.sb, fontSize: 24, lineHeight: 28, color: C.white, fontVariant: ['tabular-nums'] },
+  unit: { ...F.m, fontSize: 15, color: 'rgba(255,255,255,0.85)' },
+  road: { ...F.sb, fontSize: 28, lineHeight: 34, color: C.white, letterSpacing: -0.3 },
+  instrTxt: { ...F.m, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.85)' },
   bgHint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,24,40,0.75)', borderRadius: 14, paddingHorizontal: 10, height: 28 },
   after: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: GREEN2, borderRadius: 16, paddingHorizontal: 14, height: 40, marginTop: -4 },
   head: { position: 'absolute', left: 3, top: 3, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 14, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: C.white },
@@ -495,17 +495,17 @@ const st = StyleSheet.create({
   meArrow: { width: 0, height: 0, marginTop: -3, borderLeftWidth: 9, borderRightWidth: 9, borderBottomWidth: 18, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: BLUE_EDGE },
   speedBox: { position: 'absolute', left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.white, borderRadius: 32, padding: 6, paddingRight: 10, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   limit: { width: 50, height: 50, borderRadius: 25, borderWidth: 5, borderColor: '#D7262E', backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
-  limitTxt: { fontFamily: FONT.sb, fontSize: 19, color: C.ink, fontVariant: ['tabular-nums'] },
-  speed: { fontFamily: FONT.sb, fontSize: 19, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] },
-  kmh: { fontFamily: FONT.m, fontSize: 11, lineHeight: 13, color: C.muted },
+  limitTxt: { ...F.sb, fontSize: 19, color: C.ink, fontVariant: ['tabular-nums'] },
+  speed: { ...F.sb, fontSize: 19, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] },
+  kmh: { ...F.m, fontSize: 11, lineHeight: 13, color: C.muted },
   roadPill: { position: 'absolute', alignSelf: 'center', maxWidth: '50%', backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 14, height: 36, justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
-  roadPillTxt: { fontFamily: FONT.sb, fontSize: 15, color: BLUE_EDGE },
+  roadPillTxt: { ...F.sb, fontSize: 15, color: BLUE_EDGE },
   recenter: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 22, paddingHorizontal: 18, height: 44, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   offBanner: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.danger, borderRadius: 16, paddingHorizontal: 12, height: 32 },
   side: { position: 'absolute', right: 12, gap: 10 },
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, paddingHorizontal: 20, paddingTop: 14, borderTopLeftRadius: R.card, borderTopRightRadius: R.card },
-  eta: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
-  etaSub: { fontFamily: FONT.m, fontSize: 15, lineHeight: 20, color: C.ink2, fontVariant: ['tabular-nums'] },
+  eta: { ...F.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
+  etaSub: { ...F.m, fontSize: 15, lineHeight: 20, color: C.ink2, fontVariant: ['tabular-nums'] },
   stop: { height: 52, paddingHorizontal: 28, borderRadius: 26, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center' },
 });

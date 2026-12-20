@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 
 // De typen van WebView passen niet goed bij deze React-versie; het onderdeel zelf werkt gewoon.
 const WV = WebView as unknown as React.ComponentType<any>;
-import { C, FONT } from '../lib/theme';
+import { F, C, FONT } from '../lib/theme';
 import { Icon } from './ui';
 
 export type RichValue = { html: string; text: string };
@@ -96,8 +96,8 @@ export const RichEditor = forwardRef<
 });
 
 const BTNS: { c: Cmd; label?: string; icon?: any; style?: object; a11y: string }[] = [
-  { c: 'bold', label: 'B', style: { fontFamily: FONT.sb }, a11y: 'Vet' },
-  { c: 'italic', label: 'I', style: { fontFamily: FONT.ri }, a11y: 'Cursief' },
+  { c: 'bold', label: 'B', style: { ...F.sb }, a11y: 'Vet' },
+  { c: 'italic', label: 'I', style: { ...F.ri }, a11y: 'Cursief' },
   { c: 'underline', label: 'U', style: { textDecorationLine: 'underline' }, a11y: 'Onderstrepen' },
   { c: 'strikeThrough', label: 'S', style: { textDecorationLine: 'line-through' }, a11y: 'Doorhalen' },
   { c: 'insertUnorderedList', icon: 'list', a11y: 'Opsomming' },
@@ -135,7 +135,7 @@ const st = StyleSheet.create({
   fieldBar: { padding: 8, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   btn: { width: 36, height: 32, borderRadius: 8, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: C.ink },
-  t: { fontFamily: FONT.m, fontSize: 16, lineHeight: 20, color: C.ink },
+  t: { ...F.m, fontSize: 16, lineHeight: 20, color: C.ink },
 });
 
 /** Invoerveld met label en knoppenbalk, voor formulieren (nieuwe vraag, bewerken). */
@@ -144,7 +144,7 @@ export function RichField({ label, placeholder, initialHtml, onChange, minHeight
   const [fmt, setFmt] = useState<RichState>({});
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: C.ink2 }}>{label}</Text>
+      <Text style={{ ...F.m, fontSize: 13, lineHeight: 18, color: C.ink2 }}>{label}</Text>
       <View style={st.field}>
         <View style={st.fieldBar}>
           <RichToolbar editor={ed} state={fmt} />

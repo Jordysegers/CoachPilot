@@ -1,9 +1,3 @@
-import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
-import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
-import { PlusJakartaSans_400Regular_Italic } from '@expo-google-fonts/plus-jakarta-sans/400Regular_Italic';
-import { PlusJakartaSans_600SemiBold_Italic } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold_Italic';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
@@ -15,13 +9,10 @@ import { CatsProvider } from '../lib/cats';
 import { CompaniesProvider } from '../lib/companies';
 import { BlockProvider } from '../lib/moderation';
 import { ParkingsProvider } from '../lib/parkings';
-import { C, FONT } from '../lib/theme';
+import { F, C, FONT } from '../lib/theme';
 import '../lib/navgps'; // achtergrondtaak voor de navigatie moet bij het opstarten bestaan
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_400Regular_Italic, PlusJakartaSans_600SemiBold_Italic });
-  if (!loaded && !error) return null;
-
   return (
     <AuthProvider>
       <SettingsProvider>
@@ -36,7 +27,7 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerTintColor: C.accentText,
-              headerTitleStyle: { fontFamily: FONT.sb, fontSize: 17, color: C.ink },
+              headerTitleStyle: { ...F.sb, fontSize: 17, color: C.ink },
               headerBackButtonDisplayMode: 'minimal',
               headerShadowVisible: false,
               headerStyle: { backgroundColor: C.bg },

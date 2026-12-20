@@ -1,6 +1,6 @@
 // Toont artikeltekst: "## " is een kop, "- " een opsomming, een lege regel een nieuwe alinea.
 import { StyleSheet, Text, View } from 'react-native';
-import { C, FONT, T } from '../lib/theme';
+import { F, C, FONT, T } from '../lib/theme';
 
 export function WikiText({ text }: { text: string }) {
   const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
@@ -30,7 +30,7 @@ export function WikiText({ text }: { text: string }) {
 }
 
 const st = StyleSheet.create({
-  h: { fontFamily: FONT.sb, fontSize: 18, lineHeight: 24, color: C.ink },
+  h: { ...F.sb, fontSize: 18, lineHeight: 24, color: C.ink },
   li: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingLeft: 4 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.muted, marginTop: 9 },
 });

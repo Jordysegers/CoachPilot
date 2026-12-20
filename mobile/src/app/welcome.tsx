@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, PSign } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { useSettings } from '../lib/settings';
-import { C, FONT, T } from '../lib/theme';
+import { F, C, FONT, T } from '../lib/theme';
 import { markWelcomeSeen } from '../lib/welcome';
 
 export default function Welcome() {
@@ -67,7 +67,7 @@ export default function Welcome() {
         ))}
       </View>
       <Pressable onPress={next} style={({ pressed }) => [st.btn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-        <Text style={[T.bodyM, { color: C.white, fontFamily: FONT.sb }]}>{last ? 'Aan de slag' : 'Volgende'}</Text>
+        <Text style={[T.bodyM, { color: C.white, ...F.sb }]}>{last ? 'Aan de slag' : 'Volgende'}</Text>
       </Pressable>
     </View>
   );
@@ -139,16 +139,16 @@ const st = StyleSheet.create({
   art: { minHeight: 200, justifyContent: 'center', marginBottom: 28 },
   card: { backgroundColor: C.card, borderRadius: 20, borderCurve: 'continuous', padding: 20, gap: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } },
   row: { gap: 2 },
-  big: { fontFamily: FONT.sb, fontSize: 24, lineHeight: 30, color: C.ink },
+  big: { ...F.sb, fontSize: 24, lineHeight: 30, color: C.ink },
   route: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   routeDot: { width: 10, height: 10, borderRadius: 5 },
   routeLine: { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#4A6CFF' },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: C.raised, justifyContent: 'center' },
-  step: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.75)' },
-  title: { fontFamily: FONT.sb, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: C.white },
-  text: { fontFamily: FONT.r, fontSize: 17, lineHeight: 26, color: 'rgba(255,255,255,0.88)' },
+  step: { ...F.m, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.75)' },
+  title: { ...F.sb, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: C.white },
+  text: { ...F.r, fontSize: 17, lineHeight: 26, color: 'rgba(255,255,255,0.88)' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotOn: { width: 24, backgroundColor: C.accent },

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, FONT, shadowCard, T } from '../lib/theme';
+import { F, C, FONT, shadowCard, T } from '../lib/theme';
 import { Glass, Icon, type IconName } from './ui';
 
 export function Hero({
@@ -72,10 +72,10 @@ const st = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  kicker: { fontFamily: FONT.m, fontSize: 13, lineHeight: 18, color: C.ink2 },
-  sub: { fontFamily: FONT.r, fontSize: 14, lineHeight: 20, color: C.ink2, marginTop: -8 },
+  kicker: { ...F.m, fontSize: 13, lineHeight: 18, color: C.ink2 },
+  sub: { ...F.r, fontSize: 14, lineHeight: 20, color: C.ink2, marginTop: -8 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, borderRadius: 24, paddingHorizontal: 16, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.08)', ...shadowCard },
   btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  n: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white },
+  n: { ...F.sb, fontSize: 10, lineHeight: 12, color: C.white },
 });

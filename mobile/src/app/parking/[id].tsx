@@ -18,7 +18,7 @@ import { accessText, nearestToilet, openText, walkUrl, type Toilet } from '../..
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
 import { AdSlot } from '../../components/Ad';
-import { C, R, T } from '../../lib/theme';
+import { C, F, R, T } from '../../lib/theme';
 
 export default function ParkingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,170 +70,125 @@ export default function ParkingScreen() {
     router.navigate({ pathname: '/kaart', params: { p: p!.id } });
   };
 
-  return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={st.grab} />
-      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 40, gap: 24 }} keyboardShouldPersistTaps="handled">
-        {/* kop */}
-        <View style={{ gap: 16 }}>
-          <View style={st.head}>
-            <PSign size={52} stop={isStop(p)} closed={!!closure} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={T.h2}>{p.name}</Text>
-              <Text style={T.small}>{kindOf(p)}{p.city ? ' · ' + p.city : ''}</Text>
-            </View>
-            {(() => {
-              const f = { id: 'p' + p.id, pid: p.id, name: p.name, sub: [p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', '), lat: p.lat, lon: p.lon };
-              const on = hasFav(f);
-              return (
-                <Pressable
-                  style={st.close}
-                  onPress={() => toggleFav(f)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={on ? 'Uit favorieten halen' : 'Bewaar als favoriet'}
-                  hitSlop={8}
-                >
-                  <Icon name={on ? 'star' : 'star-outline'} color={on ? C.star : C.ink} />
-                </Pressable>
-              );
-            })()}
-            <Pressable style={st.close} onPress={() => router.back()} accessibilityLabel="Sluiten" accessibilityRole="button" hitSlop={8}>
-              <Icon name="close" color={C.ink} />
-            </Pressable>
-          </View>
+  const fav = { id: 'p' + p.id, pid: p.id, name: p.name, sub: [p.city, COUNTRIES_NL[p.country || ''] || p.country].filter(Boolean).join(', '), lat: p.lat, lon: p.lon };
+  const isFav = hasFav(fav);
+  const stats = [p.spots ? ['Plekken', String(p.spots)] : null, p.price ? ['Tarief', p.price] : null, p.hours ? ['Open', p.hours] : null].filter(Boolean) as [string, string][];
+  const share = () => Share.share({ message: `${p.name}${p.city ? ', ' + p.city : ''}\nhttps://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}` });
 
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardDismissMode="interactive" contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        {/* kop: foto van een collega, anders de luchtfoto */}
+        <View style={st.hero}>
+          {photos.length ? (
+            <Pressable onPress={() => lightbox(photos, 0)} style={StyleSheet.absoluteFill} accessibilityRole="imagebutton" accessibilityLabel={`Foto van ${p.name}`}>
+              <Image source={{ uri: photos[0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+            </Pressable>
+          ) : (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <MapView
+                style={StyleSheet.absoluteFill}
+                mapType="satellite"
+                initialRegion={{ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.0025, longitudeDelta: 0.0025 }}
+                scrollEnabled={false}
+                zoomEnabled={false}
+                rotateEnabled={false}
+                pitchEnabled={false}
+                toolbarEnabled={false}
+              />
+            </View>
+          )}
+          <View style={st.heroBar}>
+            <HeroBtn icon={isFav ? 'star' : 'star-outline'} label={isFav ? 'Uit favorieten halen' : 'Bewaar als favoriet'} color={isFav ? C.star : C.white} onPress={() => toggleFav(fav)} />
+            <HeroBtn icon="share-outline" label="Deel" onPress={share} />
+            <View style={{ flex: 1 }} />
+            <HeroBtn icon="close" label="Sluiten" onPress={() => router.back()} />
+          </View>
+          <View style={st.heroTag}>
+            <Text style={st.heroTagT}>{photos.length ? (photos.length > 1 ? `${photos.length} foto's` : 'Foto') : 'Luchtfoto'}</Text>
+          </View>
+        </View>
+
+        <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 4 }}>
+          <Text style={st.name}>{p.name}</Text>
+          <Text style={T.small}>{kindOf(p)}{p.city ? ' · ' + p.city : ''}</Text>
           {rating.n > 0 && (
-            <View style={st.row}>
-              <Stars value={rating.avg} size={16} />
+            <View style={[st.row, { marginTop: 4 }]}>
+              <Stars value={rating.avg} size={15} />
               <Text style={T.smallM}>{rating.avg.toFixed(1).replace('.', ',')}</Text>
               <Text style={T.meta}>{plural(rating.n, 'beoordeling', 'beoordelingen')}</Text>
             </View>
           )}
-
-          {closure && <ClosureBox pid={p.id} closure={{ ...closureDoc(p.id), ...closure }} />}
-
-          <View style={st.acts}>
-            <Act icon="navigate" label="Busroute" primary onPress={() => router.push({ pathname: '/route', params: { lat: String(p.lat), lon: String(p.lon), name: p.name } })} />
-            <Act icon="walk-outline" label="Street View" onPress={streetView} />
-            <Act
-              icon="share-outline"
-              label="Deel"
-              onPress={() => Share.share({ message: `${p.name}${p.city ? ', ' + p.city : ''}\nhttps://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}` })}
-            />
-            <Act icon="chatbubble-outline" label="Stel vraag" onPress={() => router.push({ pathname: '/post/new', params: { place: p.id, cat: 'parkeren' } })} />
-          </View>
         </View>
 
-        <Pressable onPress={showOnMap} style={({ pressed }) => [st.mini, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel="Toon op de kaart">
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <MapView
-              style={StyleSheet.absoluteFill}
-              initialRegion={{ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              rotateEnabled={false}
-              pitchEnabled={false}
-              toolbarEnabled={false}
-              showsPointsOfInterests={false}
-            >
-              <Marker coordinate={{ latitude: p.lat, longitude: p.lon }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-                <PSign size={32} stop={isStop(p)} closed={!!closure} />
-              </Marker>
-            </MapView>
+        {closure && (
+          <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
+            <ClosureBox pid={p.id} closure={{ ...closureDoc(p.id), ...closure }} />
           </View>
-          <View style={st.miniTag}>
-            <Icon name="map-outline" size={15} color={C.ink} />
-            <Text style={T.smallM}>Op de kaart</Text>
-          </View>
-        </Pressable>
-
-        {photos.length === 1 && (
-          <Pressable onPress={() => lightbox(photos, 0)} accessibilityRole="imagebutton">
-            <Image source={{ uri: photos[0] }} style={st.photo} contentFit="cover" accessibilityLabel={`Foto van ${p.name}`} />
-          </Pressable>
         )}
+
+        <View style={st.acts}>
+          <Act icon="navigate" label="Busroute" primary onPress={() => router.push({ pathname: '/route', params: { lat: String(p.lat), lon: String(p.lon), name: p.name } })} />
+          <Act icon="walk-outline" label="Street View" onPress={streetView} />
+          <Act icon="map-outline" label="Kaart" onPress={showOnMap} />
+          <Act icon="chatbubble-outline" label="Vraag" onPress={() => router.push({ pathname: '/post/new', params: { place: p.id, cat: 'parkeren' } })} />
+        </View>
+
+        {stats.length > 0 && (
+          <View style={[st.group, st.stats]}>
+            {stats.map(([k, v], i) => (
+              <View key={k} style={[st.stat, i > 0 && st.statSep]}>
+                <Text style={st.statK}>{k}</Text>
+                <Text style={st.statV} numberOfLines={2}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         {photos.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }}>
-            <View style={{ width: 12 }} />
-            {photos.map((u, i) => (
-              <Pressable key={u} onPress={() => lightbox(photos, i)} accessibilityRole="imagebutton">
-                <Image source={{ uri: u }} style={st.photoSm} contentFit="cover" accessibilityLabel={`Foto ${i + 1} van ${p.name}`} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginTop: 12 }}>
+            {photos.slice(1).map((u, i) => (
+              <Pressable key={u} onPress={() => lightbox(photos, i + 1)} accessibilityRole="imagebutton">
+                <Image source={{ uri: u }} style={st.photoSm} contentFit="cover" accessibilityLabel={`Foto ${i + 2} van ${p.name}`} />
               </Pressable>
             ))}
-            <View style={{ width: 12 }} />
           </ScrollView>
         )}
 
-        {/* voorzieningen */}
-        <Section title="Voorzieningen">
-          {svcKeys.some((k) => have.has(k)) ? (
-            <View style={st.svcs}>
-              {svcKeys
-                .filter((k) => have.has(k))
-                .map((k) => (
-                  <View key={k} style={st.svc}>
-                    <Icon name={SVC[k][1]} size={16} color={C.accentText} />
-                    <Text style={T.smallM}>{SVC[k][0]}</Text>
-                  </View>
-                ))}
-            </View>
-          ) : (
-            <Text style={T.small}>Nog geen voorzieningen bekend. Weet jij wat hier is? Geef het hieronder door.</Text>
+        <Head text="Informatie" />
+        <View style={st.group}>
+          {!!addr && (
+            <Pressable onPress={navigate} style={({ pressed }) => [st.cellWrap, pressed && st.pressed]} accessibilityRole="button" accessibilityHint="Navigeer hierheen">
+              <View style={st.cell}>
+                <Text style={[T.body, { width: 92, color: C.ink2 }]}>Adres</Text>
+                <Text style={[T.body, { flex: 1, textAlign: 'right' }]} selectable>{[street || p.address || p.name, [place, country].filter(Boolean).join(', ')].filter(Boolean).join('\n')}</Text>
+              </View>
+            </Pressable>
           )}
-        </Section>
-
-        {/* praktisch */}
-        {(addr || p.price || p.hours || p.spots || p.maxh || p.note) && (
-          <Section title="Praktisch">
-            {!!addr && (
-              <Pressable onPress={navigate} style={({ pressed }) => [st.addr, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint="Navigeer hierheen">
-                <View style={st.addrIc}>
-                  <Icon name="location" size={18} color={C.accentText} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={T.bodyM} selectable>{street || p.address || p.name}</Text>
-                  {!!(place || country) && <Text style={T.small} selectable>{[place, country].filter(Boolean).join(', ')}</Text>}
-                </View>
-                <Icon name="navigate-outline" size={18} color={C.accentText} />
-              </Pressable>
-            )}
-            <View style={st.facts}>
-              {!!p.price && <Fact icon="cash-outline" label="Tarief" value={p.price} />}
-              {!!p.hours && <Fact icon="time-outline" label="Open" value={p.hours} />}
-              {!!p.spots && <Fact icon="grid-outline" label="Plekken" value={String(p.spots)} />}
-              {!!p.maxh && <Fact icon="hourglass-outline" label="Max. duur" value={p.maxh} />}
+          {!!p.maxh && <Cell k="Max. duur" v={p.maxh} />}
+          <Cell
+            k="Voorzieningen"
+            v={svcKeys.some((k) => have.has(k)) ? svcKeys.filter((k) => have.has(k)).map((k) => SVC[k][0]).join(', ') : 'Nog niet bekend'}
+            last={!p.note}
+          />
+          {!!p.note && (
+            <View style={st.cellWrap}>
+              <Text style={[T.body, { color: C.ink2, paddingVertical: 12, paddingRight: 16 }]}>{p.note}</Text>
             </View>
-            {!!p.note && <Text style={[T.body, { color: C.ink2 }]}>{p.note}</Text>}
-          </Section>
-        )}
+          )}
+        </View>
 
         <NearToilet lat={p.lat} lon={p.lon} />
 
-        <AdSlot slot="parking" />
+        <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
+          <AdSlot slot="parking" />
+        </View>
 
-        {/* bijdragen */}
-        <Section title="Klopt er iets niet?">
-          {closeForm ? (
-            <ClosureForm pid={p.id} name={p.name} onDone={() => setCloseForm(false)} />
-          ) : (
-            <View style={{ gap: 8 }}>
-              <Button
-                kind="soft"
-                icon="create-outline"
-                title={isMod ? 'Parking bewerken' : 'Wijziging of foto doorgeven'}
-                onPress={() => (uid ? router.push({ pathname: '/parking/edit', params: { id: p.id } }) : router.push('/login'))}
-              />
-              {!closure && (
-                <Button kind="soft" icon="remove-circle-outline" title="Meld dat deze plek gesloten is" onPress={() => (uid ? setCloseForm(true) : router.push('/login'))} />
-              )}
-            </View>
-          )}
-        </Section>
-
-        {/* beoordelingen */}
-        <Section title="Beoordelingen">
-          <ReviewForm parkingId={p.id} />
+        <Head text="Beoordelingen" />
+        <View style={st.group}>
+          <View style={{ padding: 12 }}>
+            <ReviewForm parkingId={p.id} />
+          </View>
           {reviews.map((r) => (
             <View key={r.id} style={st.review}>
               <View style={st.row}>
@@ -245,27 +200,66 @@ export default function ParkingScreen() {
                     <Text style={T.meta}>{ago(r.createdAt)}</Text>
                   </View>
                 </View>
-                <Pressable
-                  hitSlop={12}
-                  accessibilityLabel="Meer opties"
-                  onPress={() => menu({ author: r.author, excerpt: r.text || '', reviewId: r.id, postTitle: 'Review: ' + p.name })}
-                >
+                <Pressable hitSlop={12} accessibilityLabel="Meer opties" onPress={() => menu({ author: r.author, excerpt: r.text || '', reviewId: r.id, postTitle: 'Review: ' + p.name })}>
                   <Icon name="ellipsis-horizontal" />
                 </Pressable>
               </View>
-              {!!r.tags?.length && (
-                <View style={st.wrap}>
-                  {r.tags.map((t) => (
-                    <Tag key={t} text={t} />
-                  ))}
-                </View>
-              )}
+              {!!r.tags?.length && <Text style={T.small}>{r.tags.join(' · ')}</Text>}
               {!!r.text && <Text style={T.body}>{r.text}</Text>}
             </View>
           ))}
-        </Section>
+        </View>
+
+        <Head text="Klopt er iets niet?" />
+        {closeForm ? (
+          <View style={[st.group, { padding: 12 }]}>
+            <ClosureForm pid={p.id} name={p.name} onDone={() => setCloseForm(false)} />
+          </View>
+        ) : (
+          <View style={st.group}>
+            <LinkCell
+              text={isMod ? 'Parking bewerken' : 'Wijziging of foto doorgeven'}
+              last={!!closure}
+              onPress={() => (uid ? router.push({ pathname: '/parking/edit', params: { id: p.id } }) : router.push('/login'))}
+            />
+            {!closure && <LinkCell text="Meld dat deze plek gesloten is" danger last onPress={() => (uid ? setCloseForm(true) : router.push('/login'))} />}
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function HeroBtn({ icon, label, onPress, color = C.white }: { icon: IconName; label: string; onPress: () => void; color?: string }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [st.heroBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
+      <Icon name={icon} size={19} color={color} />
+    </Pressable>
+  );
+}
+
+function Head({ text }: { text: string }) {
+  return <Text style={st.head}>{text}</Text>;
+}
+
+function Cell({ k, v, last }: { k: string; v: string; last?: boolean }) {
+  return (
+    <View style={st.cellWrap}>
+      <View style={[st.cell, !last && st.sep]}>
+        <Text style={[T.body, { width: 120, color: C.ink2 }]}>{k}</Text>
+        <Text style={[T.body, { flex: 1, textAlign: 'right' }]}>{v}</Text>
+      </View>
+    </View>
+  );
+}
+
+function LinkCell({ text, onPress, danger, last }: { text: string; onPress: () => void; danger?: boolean; last?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [st.cellWrap, pressed && st.pressed]} accessibilityRole="button">
+      <View style={[st.cell, !last && st.sep]}>
+        <Text style={[T.body, { flex: 1, color: danger ? C.danger : C.accent }]}>{text}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -393,8 +387,8 @@ function Act({ icon, label, onPress, primary, disabled }: { icon: IconName; labe
       accessibilityLabel={label}
       style={({ pressed }) => [st.act, primary && { backgroundColor: C.accent }, disabled && { opacity: 0.4 }, pressed && { opacity: 0.8 }]}
     >
-      <Icon name={icon} size={20} color={primary ? C.white : C.accentText} />
-      <Text style={[T.label, { color: primary ? C.white : C.ink }]}>{label}</Text>
+      <Icon name={icon} size={20} color={primary ? C.white : C.accent} />
+      <Text style={[st.actT, { color: primary ? C.white : C.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -414,10 +408,11 @@ function NearToilet({ lat, lon }: { lat: number; lon: number }) {
   if (!t) return null;
   const meta = [accessText(t), openText(t), t.wheelchair === 'yes' ? 'Rolstoeltoegankelijk' : ''].filter(Boolean).join(' · ');
   return (
-    <Section title="Toilet in de buurt">
-      <Pressable onPress={() => Linking.openURL(walkUrl(t)).catch(() => {})} style={({ pressed }) => [st.addr, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint="Looproute in Apple Kaarten">
-        <View style={st.addrIc}>
-          <Icon name="male-female" size={18} color={C.accentText} />
+    <>
+      <Head text="Toilet in de buurt" />
+      <Pressable onPress={() => Linking.openURL(walkUrl(t)).catch(() => {})} style={({ pressed }) => [st.group, st.toilet, pressed && st.pressed]} accessibilityRole="button" accessibilityHint="Looproute in Apple Kaarten">
+        <View style={st.sq}>
+          <Icon name="male-female" size={17} color={C.white} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={T.bodyM}>
@@ -425,9 +420,9 @@ function NearToilet({ lat, lon }: { lat: number; lon: number }) {
           </Text>
           <Text style={T.small}>{meta}</Text>
         </View>
-        <Icon name="walk-outline" size={18} color={C.accentText} />
+        <Icon name="walk-outline" size={18} color={C.accent} />
       </Pressable>
-    </Section>
+    </>
   );
 }
 
@@ -530,25 +525,33 @@ function ReviewForm({ parkingId }: { parkingId: string }) {
 }
 
 const st = StyleSheet.create({
-  grab: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: C.line, marginTop: 8 },
-  head: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  hero: { height: 300, backgroundColor: '#C9CFC4' },
+  heroBar: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', gap: 10 },
+  heroBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
+  heroTag: { position: 'absolute', right: 12, bottom: 12, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
+  heroTagT: { ...F.m, fontSize: 12, color: C.white },
+  name: { ...F.b, fontSize: 28, lineHeight: 34, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
-  closed: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: R.control, backgroundColor: C.dangerSoft },
-  acts: { flexDirection: 'row', gap: 8 },
-  mini: { height: 152, borderRadius: R.card, overflow: 'hidden', backgroundColor: C.raised },
-  miniTag: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.94)' },
-  act: { flex: 1, height: 64, backgroundColor: C.raised, borderRadius: R.control, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  photo: { width: '100%', height: 184, borderRadius: R.card, backgroundColor: C.raised },
-  photoSm: { width: 240, height: 160, borderRadius: R.card, backgroundColor: C.raised },
-  svcs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  svc: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: C.accentSoft },
-  addr: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: R.card, backgroundColor: C.bg },
-  addrIc: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  svcIc: { width: 28, height: 28, borderRadius: R.tag, alignItems: 'center', justifyContent: 'center' },
-  facts: { gap: 12 },
-  review: { gap: 8, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  closed: { flexDirection: 'row', gap: 12, padding: 12, borderRadius: R.card, backgroundColor: C.dangerSoft },
+  acts: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 16 },
+  act: { flex: 1, height: 58, backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  actT: { ...F.sb, fontSize: 13 },
+  group: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' },
+  stats: { flexDirection: 'row', marginTop: 12, paddingVertical: 12 },
+  stat: { flex: 1, paddingHorizontal: 14, gap: 2 },
+  statSep: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: C.line },
+  statK: { ...F.m, fontSize: 12, color: C.muted, textTransform: 'uppercase', letterSpacing: 0.2 },
+  statV: { ...F.sb, fontSize: 17, color: C.ink },
+  head: { ...F.r, fontSize: 13, color: C.muted, paddingHorizontal: 32, paddingTop: 26, paddingBottom: 7 },
+  cellWrap: { paddingLeft: 16 },
+  cell: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingRight: 16 },
+  sep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  pressed: { backgroundColor: '#E5E5EA' },
+  toilet: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16 },
+  sq: { width: 29, height: 29, borderRadius: 7, backgroundColor: C.ok, alignItems: 'center', justifyContent: 'center' },
+  photoSm: { width: 200, height: 130, borderRadius: 12, backgroundColor: C.raised },
+  review: { gap: 8, padding: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  rform: { gap: 12, padding: 16, borderRadius: R.card, backgroundColor: C.bg },
-  tagBtn: { height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.card, justifyContent: 'center' },
+  rform: { gap: 12 },
+  tagBtn: { height: 36, paddingHorizontal: 12, borderRadius: R.control, backgroundColor: C.raised, justifyContent: 'center' },
 });

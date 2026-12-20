@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useCompanies, ckey, matches } from '../lib/companies';
 import { hash } from '../lib/domain';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 import { Icon, s as ui } from './ui';
 
 function initials(name: string) {
@@ -35,7 +35,7 @@ export function CompanyLogo({ name, size = 32, wide }: { name: string; size?: nu
   const h = hash(ckey(name)) % 360;
   return (
     <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: `hsl(${h}, 40%, 92%)`, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: FONT.sb, color: `hsl(${h}, 35%, 32%)`, fontSize: size * 0.38 }}>{initials(name)}</Text>
+      <Text style={{ ...F.sb, color: `hsl(${h}, 35%, 32%)`, fontSize: size * 0.38 }}>{initials(name)}</Text>
     </View>
   );
 }
@@ -133,7 +133,7 @@ export function CompanyPicker({ value, onChange, label = 'Bedrijf' }: { value: s
 const st = StyleSheet.create({
   logoBox: { backgroundColor: C.white, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, fontSize: 16, fontFamily: FONT.r, color: C.ink, minHeight: 48 },
+  input: { flex: 1, fontSize: 16, ...F.r, color: C.ink, minHeight: 48 },
   menu: { backgroundColor: C.card, borderRadius: R.control, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, paddingVertical: 4 },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12 },
   plus: { width: 28, height: 28, borderRadius: 6, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },

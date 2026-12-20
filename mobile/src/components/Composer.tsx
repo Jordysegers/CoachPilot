@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import { uploadImage } from '../lib/db';
 import { keptMentions, type Mention } from '../lib/notify';
 import { RichEditor, RichToolbar, type RichEditorRef, type RichState } from './RichEditor';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 import { Avatar, Icon } from './ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -193,7 +193,7 @@ export function Composer({
 const st = StyleSheet.create({
   wrap: { backgroundColor: C.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, fontFamily: FONT.r, maxHeight: 140, color: C.ink },
+  input: { flex: 1, backgroundColor: C.raised, borderRadius: R.sheet, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, minHeight: 44, fontSize: 16, ...F.r, maxHeight: 140, color: C.ink },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   side: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sugg: { borderRadius: R.control, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, paddingVertical: 4 },

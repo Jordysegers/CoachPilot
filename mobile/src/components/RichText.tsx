@@ -7,7 +7,7 @@ import { useLightbox } from './Lightbox';
 import { parseBB, plainOf, safeUrl, type BBNode } from '../lib/bbcode';
 import { htmlToNodes } from '../lib/html';
 import type { Mention } from '../lib/notify';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 
 /** Opgemaakte tekst (HTML van de editor, of BBCode) met tikbare @vermeldingen, lijsten en citaten. */
 export function RichText({ text, html, mentions, style }: { text?: string; html?: string; mentions?: unknown[]; style?: TextStyle }) {
@@ -80,7 +80,7 @@ function trimBlock(b: BBNode[]) {
 
 type Ctx = { b?: boolean; i?: boolean };
 // Cursief kan alleen met het schuine lettertype; iOS maakt een eigen lettertype niet zelf schuin.
-const face = (c: Ctx) => (c.b ? (c.i ? FONT.sbi : FONT.sb) : c.i ? FONT.ri : undefined);
+const face = (c: Ctx) => (c.b ? (c.i ? F.sbi : F.sb) : c.i ? F.ri : undefined);
 
 function inline(n: BBNode, key: number, ms: Mention[], ctx: Ctx): React.ReactNode {
   if (typeof n === 'string') return withMentions(n, key, ms);
@@ -89,7 +89,7 @@ function inline(n: BBNode, key: number, ms: Mention[], ctx: Ctx): React.ReactNod
   switch (n.tag) {
     case 'b':
     case 'i':
-      return <Text key={key} style={{ fontFamily: face(next) }}>{kids}</Text>;
+      return <Text key={key} style={face(next)}>{kids}</Text>;
     case 'u':
       return <Text key={key} style={{ textDecorationLine: 'underline' }}>{kids}</Text>;
     case 's':
@@ -133,7 +133,7 @@ function withMentions(text: string, key: number, ms: Mention[]): React.ReactNode
         typeof x === 'string' ? (
           x
         ) : (
-          <Text key={i} style={{ color: C.accentText, fontFamily: FONT.m }} onPress={() => router.push(`/user/${x.id}`)} accessibilityRole="link">
+          <Text key={i} style={{ color: C.accentText, ...F.m }} onPress={() => router.push(`/user/${x.id}`)} accessibilityRole="link">
             @{x.name}
           </Text>
         ),

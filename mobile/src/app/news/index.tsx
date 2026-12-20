@@ -9,7 +9,7 @@ import { useSettings } from '../../lib/settings';
 import { useCollection } from '../../lib/db';
 import { markAllNewsRead, useNewsUnread } from '../../lib/seen';
 import { ago, hostOf, htmlToText, type News } from '../../lib/domain';
-import { C, FONT, R, T, TINT, TONE } from '../../lib/theme';
+import { F, C, FONT, R, T, TINT, TONE } from '../../lib/theme';
 
 export default function NewsTab() {
   const { uid } = useAuth();
@@ -101,10 +101,10 @@ const st = StyleSheet.create({
   lead: { backgroundColor: C.card, borderRadius: R.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.10)', marginBottom: 8 },
   leadPhoto: { width: '100%', aspectRatio: 16 / 9, backgroundColor: TONE.news },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  leadTitle: { fontFamily: FONT.sb, fontSize: 22, lineHeight: 28, color: C.ink, letterSpacing: -0.2 },
+  leadTitle: { ...F.sb, fontSize: 22, lineHeight: 28, color: C.ink, letterSpacing: -0.2 },
   row2: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(16,24,40,0.12)' },
   first: { borderTopWidth: 0 },
-  title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
+  title: { ...F.sb, fontSize: 16, lineHeight: 22, color: C.ink },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   thumb: { width: 84, height: 84, borderRadius: R.control + 2, backgroundColor: C.raised },
 });

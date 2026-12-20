@@ -13,7 +13,7 @@ import { openNavigation } from '../lib/nav';
 import { addRecent } from '../lib/recent';
 import { insideS100, loadS100, S100_FINE, type S100, CLOSURE_NL, loadClosures, loadRoads, routeUsesRoad, type Closure, distToSeg, fmtLimit, inZone, LIMIT_NL, limitHits, loadLimits, loadZones, zoneOk, type LatLng, type Limit, type Zone } from '../lib/ndw';
 import { useSettings } from '../lib/settings';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 import { busRoute, fmtClock, fmtDist, fmtDur, navHandoff, type Route, type TrafficPart } from '../lib/tomtom';
 
 const KIND: Record<TrafficPart['kind'], [string, IconName]> = {
@@ -337,7 +337,7 @@ const st = StyleSheet.create({
   sheet: { maxHeight: '50%', backgroundColor: C.card, borderTopLeftRadius: R.card, borderTopRightRadius: R.card, marginTop: -16 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sumRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
-  big: { fontFamily: FONT.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
+  big: { ...F.sb, fontSize: 28, lineHeight: 34, color: C.ink, fontVariant: ['tabular-nums'] },
   busRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.tag, paddingHorizontal: 12, paddingVertical: 10 },
   warn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.dangerSoft, borderRadius: R.tag, padding: 12 },
   c1: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.white, borderWidth: 3.5, borderColor: '#D7262E' },

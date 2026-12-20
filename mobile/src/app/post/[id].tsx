@@ -13,7 +13,7 @@ import { ago, htmlToText, plural, textToHtml, type Post, type Reply } from '../.
 import { useCats } from '../../lib/cats';
 import { useBlocks, useContentMenu } from '../../lib/moderation';
 import { notify } from '../../lib/notify';
-import { C, FONT, R, shadowSm, T } from '../../lib/theme';
+import { F, C, FONT, R, shadowSm, T } from '../../lib/theme';
 
 type P = Post & { locked?: boolean; bestReply?: string | null; editedAt?: number };
 type Rp = WithId<Reply & { editedAt?: number }>;
@@ -390,9 +390,9 @@ function sheet(opts: { label: string; run: () => void; destructive?: boolean }[]
 
 const st = StyleSheet.create({
   post: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, gap: 14, ...shadowSm },
-  title: { fontFamily: FONT.sb, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: C.ink },
+  title: { ...F.sb, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: C.ink },
   postFoot: { marginTop: 2, marginLeft: -8 },
-  count: { fontFamily: FONT.sb, fontSize: 15, lineHeight: 20, color: C.ink2, marginLeft: 4 },
+  count: { ...F.sb, fontSize: 15, lineHeight: 20, color: C.ink2, marginLeft: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.raised, borderRadius: R.control, paddingHorizontal: 12, height: 44 },
   thread: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 16, paddingBottom: 10, gap: 12, ...shadowSm },

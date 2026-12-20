@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polygon, Polyline, type Region } from 'react-native-maps';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabOverlap } from '../../lib/tabbar';
 import { LimitSign } from '../../components/LimitSign';
@@ -18,7 +19,7 @@ import { accessText, openText, toiletsIn, walkUrl, type Toilet } from '../../lib
 import { COUNTRIES_NL, FILTER_SVC, fmtKm, isStop, kindOf, km, SVC, type Parking } from '../../lib/domain';
 import { useParkings } from '../../lib/parkings';
 import { useSettings } from '../../lib/settings';
-import { C, FONT, R, shadowFloat, T } from '../../lib/theme';
+import { F, C, FONT, R, shadowFloat, T } from '../../lib/theme';
 
 const streetView = (lat: number, lon: number) =>
   Linking.openURL(`comgooglemaps://?center=${lat},${lon}&mapmode=streetview`).catch(() =>
@@ -835,7 +836,7 @@ export default function MapScreen() {
               <Icon name="male-female" size={22} color={C.white} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{t.name || 'Openbaar toilet'}</Text>
+              <Text style={[T.bodyM, { ...F.sb }]} numberOfLines={2}>{t.name || 'Openbaar toilet'}</Text>
               <Text style={T.meta} numberOfLines={1}>
                 {accessText(t)} · {fmtKm(km(from, t))}
               </Text>
@@ -894,7 +895,7 @@ export default function MapScreen() {
               <Icon name={p.kind === 'poi' ? 'business' : p.kind === 'area' ? 'map' : 'location'} size={22} color={C.white} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{p.name}</Text>
+              <Text style={[T.bodyM, { ...F.sb }]} numberOfLines={2}>{p.name}</Text>
               <Text style={T.meta} numberOfLines={1}>
                 {[p.sub, me ? fmtKm(km(me, p)) : ''].filter(Boolean).join(' · ')}
               </Text>
@@ -936,7 +937,7 @@ export default function MapScreen() {
               <Text style={st.s100Txt}>S100</Text>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]}>Binnenstad Amsterdam</Text>
+              <Text style={[T.bodyM, { ...F.sb }]}>Binnenstad Amsterdam</Text>
               <Text style={T.meta}>Geen touringcars boven 7,5 ton binnen de S100</Text>
             </View>
             <Pressable onPress={() => setSelS100(false)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
@@ -984,7 +985,7 @@ export default function MapScreen() {
               <Icon name="leaf" size={22} color={C.white} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]}>Milieuzone {z.town}</Text>
+              <Text style={[T.bodyM, { ...F.sb }]}>Milieuzone {z.town}</Text>
               <Text style={T.meta}>{zoneFuture(z) ? 'Gaat in op ' + d(z.from) : 'Paarse zone · nu van kracht'}</Text>
             </View>
             <Pressable onPress={() => setSelZone(null)} hitSlop={10} style={st.close} accessibilityRole="button" accessibilityLabel="Sluiten">
@@ -1040,7 +1041,7 @@ export default function MapScreen() {
               <Icon name={ic as IconName} size={22} color={C.white} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>
+              <Text style={[T.bodyM, { ...F.sb }]} numberOfLines={2}>
                 {x.road ? x.road + ' · ' : ''}
                 {label}
               </Text>
@@ -1095,9 +1096,9 @@ export default function MapScreen() {
       <View style={[st.cardPos, { bottom: tab.overlap + 10 }]}>
         <Glass style={st.card} float>
           <Pressable onPress={() => router.push(`/parking/${p.id}`)} style={st.cardTop} accessibilityRole="button" accessibilityHint="Opent de details">
-            <PSign size={44} stop={isStop(p)} closed={!!c} />
+            <Thumb p={p} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{p.name}</Text>
+              <Text style={[T.bodyM, { ...F.sb }]} numberOfLines={2}>{p.name}</Text>
               <Text style={T.meta} numberOfLines={1}>
                 {kindOf(p)}
                 {p.city ? ' · ' + p.city : ''}
@@ -1157,18 +1158,41 @@ export default function MapScreen() {
               <Text style={[T.smallM, { color: C.white }]}>Route</Text>
             </Pressable>
             <Pressable onPress={street} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-              <Icon name="walk-outline" size={16} color={C.ink} />
-              <Text style={T.smallM}>Street View</Text>
+              <Icon name="walk-outline" size={16} color={C.accent} />
+              <Text style={[T.smallM, { color: C.accent }]}>Street View</Text>
             </Pressable>
             <Pressable onPress={() => router.push(`/parking/${p.id}`)} style={({ pressed }) => [st.act, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-              <Text style={T.smallM}>Details</Text>
-              <Icon name="chevron-forward" size={16} color={C.ink} />
+              <Text style={[T.smallM, { color: C.accent }]}>Details</Text>
+              <Icon name="chevron-forward" size={16} color={C.accent} />
             </Pressable>
           </View>
         </Glass>
       </View>
     );
   }
+}
+
+/** Klein beeld van de parking: foto van een collega, anders de luchtfoto. */
+function Thumb({ p }: { p: Parking }) {
+  const photo = p.photos?.find((u) => /^https?:/.test(u));
+  return (
+    <View style={st.thumb} pointerEvents="none">
+      {photo ? (
+        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : (
+        <MapView
+          style={StyleSheet.absoluteFill}
+          mapType="satellite"
+          initialRegion={{ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.0018, longitudeDelta: 0.0018 }}
+          scrollEnabled={false}
+          zoomEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          toolbarEnabled={false}
+        />
+      )}
+    </View>
+  );
 }
 
 function LayerRow({ icon, label, sub, on, onChange }: { icon: IconName; label: string; sub?: string; on: boolean; onChange: (v: boolean) => void }) {
@@ -1186,48 +1210,49 @@ function LayerRow({ icon, label, sub, on, onChange }: { icon: IconName; label: s
 
 const st = StyleSheet.create({
   panelPos: { position: 'absolute', right: 16, width: 268 },
-  panel: { borderRadius: R.card, borderCurve: 'continuous', padding: 12, gap: 4 },
+  panel: { borderRadius: 14, borderCurve: 'continuous', padding: 12, gap: 4 },
   lrow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   listLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 28, paddingBottom: 6, marginTop: -2 },
-  reachBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 20, backgroundColor: C.accent, marginTop: 6 },
+  reachBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, borderRadius: 10, backgroundColor: C.accent, marginTop: 6 },
   busLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 10, paddingHorizontal: 2 },
   minWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  minBtn: { width: 70, height: 40, borderRadius: 20, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center' },
-  banner: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
+  minBtn: { width: 70, height: 40, borderRadius: 10, backgroundColor: 'rgba(118,118,128,0.12)', alignItems: 'center', justifyContent: 'center' },
+  banner: { marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 14, height: 40 },
   wc: { minWidth: 26, height: 20, borderRadius: 6, paddingHorizontal: 3, backgroundColor: '#0E7490', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.white },
-  wcTxt: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white },
+  wcTxt: { ...F.sb, fontSize: 10, lineHeight: 12, color: C.white },
   inc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.white },
   zIcon: { width: 44, height: 44, borderRadius: 12, borderCurve: 'continuous', backgroundColor: '#6D28D9', alignItems: 'center', justifyContent: 'center' },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   top: { position: 'absolute', left: 0, right: 0, top: 0, gap: 8 },
   searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingHorizontal: 16, height: 48 },
-  searchInput: { flex: 1, height: 48, fontSize: 16, fontFamily: 'PlusJakartaSans_400Regular', color: C.ink },
+  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderCurve: 'continuous', paddingHorizontal: 14, height: 48 },
+  searchInput: { flex: 1, height: 48, fontSize: 16, color: C.ink },
   layer: { position: 'absolute', right: 16 },
-  iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 48, height: 48, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', maxHeight: 360, overflow: 'hidden', ...shadowFloat },
+  results: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: 14, borderCurve: 'continuous', maxHeight: 360, overflow: 'hidden', ...shadowFloat },
   hitSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   headRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 4 },
   rowX: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
-  s100Txt: { color: C.white, fontFamily: FONT.sb, fontSize: 11, letterSpacing: 0.2 },
+  s100Txt: { color: C.white, ...F.sb, fontSize: 11, letterSpacing: 0.2 },
   corLegend: { width: 15, height: 4, borderRadius: 2, backgroundColor: 'rgba(30,140,80,0.85)' },
   favPin: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.star, borderWidth: 2, borderColor: C.white, alignItems: 'center', justifyContent: 'center' },
   placeIc: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   hit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 56 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginLeft: 56 },
   bottom: { position: 'absolute', left: 0, right: 0 },
-  mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 12 },
+  mini: { width: 224, height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderCurve: 'continuous', paddingHorizontal: 12 },
   hint: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 20, paddingHorizontal: 14, height: 40 },
   cardPos: { position: 'absolute', left: 16, right: 16 },
-  card: { gap: 12, borderRadius: R.card, borderCurve: 'continuous', padding: 14 },
+  card: { gap: 12, borderRadius: 14, borderCurve: 'continuous', padding: 14 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  close: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,24,40,0.06)', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
+  close: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(118,118,128,0.12)', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   closed: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FCE8E6', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   svcWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  svc: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 13, backgroundColor: 'rgba(16,24,40,0.06)' },
+  svc: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, paddingHorizontal: 8, borderRadius: 6, backgroundColor: 'rgba(118,118,128,0.12)' },
   acts: { flexDirection: 'row', gap: 8 },
-  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 20, backgroundColor: 'rgba(16,24,40,0.06)' },
+  act: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 10, borderCurve: 'continuous', backgroundColor: 'rgba(118,118,128,0.12)' },
+  thumb: { width: 64, height: 64, borderRadius: 10, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#C9CFC4' },
   actMain: { backgroundColor: C.accent },
   cardRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 8 },

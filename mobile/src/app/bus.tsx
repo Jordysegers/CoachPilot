@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, Icon, type IconName } from '../components/ui';
 import { BUS_DEFAULT, euroLabel, lookupPlate, n1, plateFmt, plateNorm, saveBus, useBus, type Bus } from '../lib/bus';
-import { C, FONT, R, T } from '../lib/theme';
+import { F, C, FONT, R, T } from '../lib/theme';
 
 const num = (s: string) => {
   const n = parseFloat(s.replace(',', '.'));
@@ -177,8 +177,8 @@ export default function BusScreen() {
 const st = StyleSheet.create({
   plate: { flexDirection: 'row', height: 60, borderRadius: 10, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#F5C400', borderWidth: 2, borderColor: '#101828' },
   eu: { width: 36, backgroundColor: '#1F3E9E', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 },
-  euTxt: { fontFamily: FONT.sb, fontSize: 13, color: C.white },
-  plateInput: { flex: 1, fontFamily: FONT.sb, fontSize: 24, letterSpacing: 1, color: '#101828', textAlign: 'center', paddingHorizontal: 8 },
+  euTxt: { ...F.sb, fontSize: 13, color: C.white },
+  plateInput: { flex: 1, ...F.sb, fontSize: 24, letterSpacing: 1, color: '#101828', textAlign: 'center', paddingHorizontal: 8 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#E8F6EC', borderRadius: R.tag, paddingHorizontal: 10, paddingVertical: 8 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   two: { flexDirection: 'row', gap: 12 },

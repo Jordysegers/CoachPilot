@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { euro, useSettings } from '../lib/settings';
-import { C, FONT, R } from '../lib/theme';
+import { F, C, FONT, R } from '../lib/theme';
 import { Icon } from './ui';
 
 const GOLD = '#F2B53A';
@@ -49,13 +49,13 @@ const st = StyleSheet.create({
   card: { backgroundColor: '#1D2939', borderRadius: R.card, borderCurve: 'continuous', padding: 20, gap: 16 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   star: { width: 32, height: 32, borderRadius: 16, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
-  brand: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 22, color: C.white, flex: 1 },
-  sale: { fontFamily: FONT.m, fontSize: 12, lineHeight: 16, color: '#1D2939', backgroundColor: GOLD, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  brand: { ...F.sb, fontSize: 17, lineHeight: 22, color: C.white, flex: 1 },
+  sale: { ...F.m, fontSize: 12, lineHeight: 16, color: '#1D2939', backgroundColor: GOLD, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   perk: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  perkT: { fontFamily: FONT.r, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.86)' },
+  perkT: { ...F.r, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.86)' },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
-  price: { fontFamily: FONT.sb, fontSize: 22, lineHeight: 26, color: C.white, fontVariant: ['tabular-nums'] },
-  per: { fontFamily: FONT.r, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.6)' },
+  price: { ...F.sb, fontSize: 22, lineHeight: 26, color: C.white, fontVariant: ['tabular-nums'] },
+  per: { ...F.r, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.6)' },
   btn: { height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
-  btnT: { fontFamily: FONT.sb, fontSize: 15, lineHeight: 20, color: '#1D2939' },
+  btnT: { ...F.sb, fontSize: 15, lineHeight: 20, color: '#1D2939' },
 });

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { useModQueue } from '../lib/modActions';
 import { useNotifs } from '../lib/notifs';
-import { C, FONT, R } from '../lib/theme';
+import { F, C, FONT, R } from '../lib/theme';
 import { Glass, Icon } from './ui';
 
 export function Bell({ onTone }: { onTone?: boolean }) {
@@ -31,5 +31,5 @@ export function Bell({ onTone }: { onTone?: boolean }) {
 const st = StyleSheet.create({
   bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  n: { fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white, fontVariant: ['tabular-nums'] },
+  n: { ...F.sb, fontSize: 10, lineHeight: 12, color: C.white, fontVariant: ['tabular-nums'] },
 });

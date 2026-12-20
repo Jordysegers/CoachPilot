@@ -6,7 +6,7 @@ import { Field, Icon, TintIcon, type IconName } from '../../components/ui';
 import type { WikiArticle } from '../../data/wiki';
 import { useAuth } from '../../lib/auth';
 import { searchWiki, useWiki } from '../../lib/wiki';
-import { C, FONT, R, T, TINT } from '../../lib/theme';
+import { F, C, FONT, R, T, TINT } from '../../lib/theme';
 
 export const WIKI_TINT: Record<string, { bg: string; fg: string }> = { regels: TINT.violet, tacho: TINT.blue, buitenland: TINT.green, praktisch: TINT.amber };
 
@@ -100,5 +100,5 @@ const st = StyleSheet.create({
   group: { backgroundColor: C.card, borderRadius: R.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.10)', overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(16,24,40,0.10)' },
-  title: { fontFamily: FONT.sb, fontSize: 16, lineHeight: 22, color: C.ink },
+  title: { ...F.sb, fontSize: 16, lineHeight: 22, color: C.ink },
 });

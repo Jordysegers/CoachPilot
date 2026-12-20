@@ -4,25 +4,24 @@
 import type { TextStyle } from 'react-native';
 
 export const C = {
-  bg: '#F6F7F9', // pagina: koel, bijna wit (witte kaarten komen los door schaduw)
-  card: '#FFFFFF', // kaart / sheet
-  raised: '#EFF1F5', // invoerveld, actieve rij, zachte knop
-  ink: '#101828', // primaire tekst
-  ink2: '#475467', // secundaire tekst
-  muted: '#667085', // meta, iconen
-  line: 'rgba(16,24,40,0.07)', // haarlijn
-  accent: '#C2410C', // merkkleur: gedempt oranje, voor de primaire actie en selectie (wit erop ≥ 4.5)
-  sign: '#3D5AFE', // blauw van het P-bord (verkeersbord), alleen voor parkings
-  accentText: '#B23A0A', // oranje als tekst op licht (contrast ≥ 4.5)
-  accentSoft: '#FFF1E8',
-  /** Goud: het gekozen goede antwoord. */
+  bg: '#F2F2F7', // iOS gegroepeerde achtergrond
+  card: '#FFFFFF',
+  raised: 'rgba(118,118,128,0.12)', // iOS zoekveld / zachte knop
+  ink: '#000000',
+  ink2: '#3C3C43',
+  muted: 'rgba(60,60,67,0.6)',
+  line: 'rgba(60,60,67,0.18)', // iOS scheidingslijn
+  accent: '#1A56DB', // merkblauw: knoppen, links, selectie
+  sign: '#1A56DB', // P-bord
+  accentText: '#1A56DB',
+  accentSoft: '#E8EEFC',
   gold: '#C98A0B',
   goldSoft: '#FFF6DF',
-  select: '#FFC83D', // geel: alleen de geselecteerde parking op de kaart
-  danger: '#DC2626',
+  select: '#FFC83D',
+  danger: '#E5484D',
   dangerSoft: '#FDECEC',
-  ok: '#16A34A',
-  star: '#E6A01E',
+  ok: '#34A853',
+  star: '#FF9500',
   white: '#FFFFFF',
 };
 
@@ -32,10 +31,10 @@ export const C = {
  * Alle tonen halen ≥ 4.5 contrast met witte tekst.
  */
 export const TONE = {
-  park: '#3D5AFE', // kaart: het P-bord
-  comm: '#C2410C', // community: merkoranje
+  park: '#1A56DB', // kaart: het P-bord
+  comm: '#1A56DB', // community
   news: '#13265C', // nieuws: nachtblauw
-  hang: '#C2410C', // chat: merkoranje (eigen berichten)
+  hang: '#1A56DB', // chat: eigen berichten
   acc: '#1D2939', // account: koel antraciet (standaardbanner)
   mod: '#1D2939', // beheer: koel antraciet
 };
@@ -58,18 +57,18 @@ export type TintName = keyof typeof TINT;
 export const hueTint = (h: number) => ({ bg: `hsl(${h}, 70%, 94%)`, fg: `hsl(${h}, 55%, 32%)` });
 
 // Ronder, zoals iOS 26: concentrische hoeken, knoppen als capsule.
-export const R = { tag: 8, control: 16, card: 24, sheet: 30, pill: 999 };
+export const R = { tag: 6, control: 10, card: 12, sheet: 14, pill: 999 };
 
 /** Ruimte onder de inhoud van een tab, zodat niets achter de zwevende tabbalk verdwijnt. */
 export const tabPad = (bottomInset: number) => Math.max(bottomInset, 16) + 72;
 
 /** Zachte, zwevende schaduw voor kaarten (geen kleur, alleen diepte). */
 export const shadowCard = {
-  shadowColor: '#101828',
-  shadowOpacity: 0.07,
-  shadowRadius: 24,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 2,
+  shadowColor: '#000',
+  shadowOpacity: 0,
+  shadowRadius: 0,
+  shadowOffset: { width: 0, height: 0 },
+  elevation: 0,
 };
 
 export const SP = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32 };
@@ -89,16 +88,19 @@ export const shadowFloat = {
   elevation: 4,
 };
 
-export const FONT = {
-  r: 'PlusJakartaSans_400Regular',
-  m: 'PlusJakartaSans_500Medium',
-  sb: 'PlusJakartaSans_600SemiBold',
-  ri: 'PlusJakartaSans_400Regular_Italic',
-  sbi: 'PlusJakartaSans_600SemiBold_Italic',
-};
+/** Systeemlettertype (SF Pro op iOS); gewicht via fontWeight. */
+export const FONT = { r: undefined, m: undefined, sb: undefined, ri: undefined, sbi: undefined } as Record<string, string | undefined>;
+export const F = {
+  r: { fontWeight: '400' },
+  m: { fontWeight: '500' },
+  sb: { fontWeight: '600' },
+  b: { fontWeight: '700' },
+  ri: { fontStyle: 'italic' },
+  sbi: { fontWeight: '600', fontStyle: 'italic' },
+} satisfies Record<string, TextStyle>;
 
-const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.ink): TextStyle => ({
-  fontFamily,
+const t = (w: TextStyle, fontSize: number, lineHeight: number, color = C.ink): TextStyle => ({
+  ...w,
   fontSize,
   lineHeight,
   color,
@@ -106,13 +108,13 @@ const t = (fontFamily: string, fontSize: number, lineHeight: number, color = C.i
 
 /** Typeschaal: grootte en kleur geven hiërarchie, gewicht blijft 400–600. */
 export const T = {
-  title: { ...t(FONT.sb, 34, 40), letterSpacing: -0.9 },
-  h2: { ...t(FONT.sb, 22, 28), letterSpacing: -0.3 },
-  h3: t(FONT.sb, 16, 22),
-  body: t(FONT.r, 15, 22),
-  bodyM: t(FONT.m, 15, 22),
-  small: t(FONT.r, 13, 18, C.ink2),
-  smallM: t(FONT.m, 13, 18),
-  meta: { ...t(FONT.r, 12, 16, C.muted), fontVariant: ['tabular-nums'] } as TextStyle,
-  label: t(FONT.m, 12, 16, C.muted),
+  title: { ...t(F.b, 34, 41), letterSpacing: 0.4 },
+  h2: { ...t(F.b, 22, 28), letterSpacing: -0.3 },
+  h3: t(F.sb, 17, 22),
+  body: t(F.r, 17, 22),
+  bodyM: t(F.m, 17, 22),
+  small: t(F.r, 15, 20, C.ink2),
+  smallM: t(F.m, 15, 20),
+  meta: { ...t(F.r, 13, 18, C.muted), fontVariant: ['tabular-nums'] } as TextStyle,
+  label: t(F.r, 13, 18, C.muted),
 };

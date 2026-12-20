@@ -22,7 +22,7 @@ import { useSettings } from '../../lib/settings';
 import { ProCard } from '../../components/ProCard';
 import { useBlocks } from '../../lib/moderation';
 import { subKind, type Submission } from '../../lib/modActions';
-import { C, FONT, R, T, TONE } from '../../lib/theme';
+import { F, C, FONT, R, T, TONE } from '../../lib/theme';
 
 export default function Account() {
   const insets = useSafeAreaInsets();
@@ -341,7 +341,7 @@ const st = StyleSheet.create({
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14 },
   rowSep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)' },
-  groupT: { fontFamily: FONT.sb, fontSize: 13, lineHeight: 18, color: C.ink2, marginLeft: 4 },
+  groupT: { ...F.sb, fontSize: 13, lineHeight: 18, color: C.ink2, marginLeft: 4 },
   editHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44 },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingLeft: 14 },

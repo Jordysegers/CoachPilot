@@ -9,7 +9,7 @@ import { getDoc, searchDocs } from '../lib/db';
 import { ago, htmlToText, isStop, type News, type Post } from '../lib/domain';
 import { useBlocks } from '../lib/moderation';
 import { useParkings } from '../lib/parkings';
-import { C, FONT, hueTint, R, shadowCard, T, TINT } from '../lib/theme';
+import { F, C, FONT, hueTint, R, shadowCard, T, TINT } from '../lib/theme';
 import { searchWiki, useWiki } from '../lib/wiki';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -243,7 +243,7 @@ function Row({ icon, tint, title, text, meta, onPress }: { icon: IconName; tint:
     <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { opacity: 0.8 }]} accessibilityRole="button">
       <TintIcon icon={icon} tint={tint} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[T.bodyM, { fontFamily: FONT.sb }]} numberOfLines={2}>{title}</Text>
+        <Text style={[T.bodyM, { ...F.sb }]} numberOfLines={2}>{title}</Text>
         {!!text && <Text style={T.small} numberOfLines={2}>{text}</Text>}
         {!!meta && <Text style={T.meta} numberOfLines={1}>{meta}</Text>}
       </View>
@@ -254,7 +254,7 @@ function Row({ icon, tint, title, text, meta, onPress }: { icon: IconName; tint:
 const st = StyleSheet.create({
   barWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 25, paddingHorizontal: 16, backgroundColor: C.card, ...shadowCard },
-  input: { flex: 1, height: 50, fontSize: 16, fontFamily: FONT.r, color: C.ink },
+  input: { flex: 1, height: 50, fontSize: 16, ...F.r, color: C.ink },
   sugg: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   suggChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: C.accentSoft },
   group: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', paddingHorizontal: 14, ...shadowCard },

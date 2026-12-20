@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../lib/auth';
 import { hash } from '../lib/domain';
-import { C, FONT, R, shadowCard, shadowFloat, T, TINT, TONE, type Tone } from '../lib/theme';
+import { F, C, FONT, R, shadowCard, shadowSm, shadowFloat, T, TINT, TONE, type Tone } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -97,7 +97,7 @@ export function RoundBtn({ icon, label, onPress, n }: { icon: IconName; label: s
       </Glass>
       {!!n && n > 0 && (
         <View style={s.roundBadge}>
-          <Text style={{ fontFamily: FONT.sb, fontSize: 10, lineHeight: 12, color: C.white }}>{n > 9 ? '9+' : n}</Text>
+          <Text style={{ ...F.sb, fontSize: 10, lineHeight: 12, color: C.white }}>{n > 9 ? '9+' : n}</Text>
         </View>
       )}
     </Pressable>
@@ -171,7 +171,7 @@ export function PSign({ size = 28, stop, closed, ring }: { size?: number; stop?:
       {stop ? (
         <Ionicons name="bus" size={size * 0.5} color={C.white} />
       ) : (
-        <Text style={{ fontFamily: FONT.sb, fontSize: size * 0.58, lineHeight: size * 0.7, color: C.white, includeFontPadding: false }}>P</Text>
+        <Text style={{ ...F.sb, fontSize: size * 0.58, lineHeight: size * 0.7, color: C.white, includeFontPadding: false }}>P</Text>
       )}
       {closed && (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
@@ -205,7 +205,7 @@ export function Button({
   small?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const fg = kind === 'primary' ? C.white : kind === 'danger' ? C.danger : kind === 'ghost' ? C.accentText : C.ink;
+  const fg = kind === 'primary' ? C.white : kind === 'danger' ? C.danger : C.accent;
   const bg = kind === 'primary' ? C.accent : kind === 'danger' ? C.dangerSoft : kind === 'ghost' ? 'transparent' : C.raised;
   return (
     <Pressable
@@ -246,8 +246,8 @@ export function Chip({
   soft?: boolean;
 }) {
   // Zacht = meerkeuze: aan is een rustig donker randje met donkere tekst, geen oranje.
-  const onBg = soft ? C.card : tone ? TONE[tone] : C.accentText;
-  const onFg = soft ? C.ink : C.white;
+  const onBg = soft ? C.ink : tone ? TONE[tone] : C.accent;
+  const onFg = C.white;
   return (
     <Pressable
       onPress={onPress}
@@ -256,13 +256,13 @@ export function Chip({
       hitSlop={4}
       style={({ pressed }) => [
         s.chip,
-        floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowCard] : { backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.12)' },
-        on && (soft ? { backgroundColor: onBg, borderColor: C.ink, borderWidth: 1.5 } : { backgroundColor: onBg, borderColor: onBg }),
+        floating ? [{ backgroundColor: 'rgba(255,255,255,0.96)' }, shadowSm] : { backgroundColor: C.card },
+        on && { backgroundColor: onBg },
         pressed && { opacity: 0.8 },
       ]}
     >
       {icon && <Icon name={icon} size={16} color={on ? onFg : C.ink2} />}
-      <Text style={[T.smallM, { color: on ? onFg : soft ? C.muted : C.ink }]}>{label}</Text>
+      <Text style={[T.smallM, { color: on ? onFg : C.ink }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -290,7 +290,7 @@ export function Avatar({ id, size = 32 }: { id?: string | null; size?: number })
   const h = hash(id || 'x') % 360;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `hsl(${h}, 40%, 92%)`, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontFamily: FONT.sb, color: `hsl(${h}, 35%, 32%)`, fontSize: size * 0.42 }}>{nameOf(id).slice(0, 1).toUpperCase()}</Text>
+      <Text style={{ ...F.sb, color: `hsl(${h}, 35%, 32%)`, fontSize: size * 0.42 }}>{nameOf(id).slice(0, 1).toUpperCase()}</Text>
     </View>
   );
 }
@@ -353,12 +353,12 @@ export function Tag({ text, tone = 'neutral' }: { text: string; tone?: 'neutral'
 }
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: C.card, borderRadius: R.card, borderCurve: 'continuous', padding: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,24,40,0.06)', ...shadowCard },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.pill },
+  card: { backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', padding: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 12, borderCurve: 'continuous' },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   roundBadge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 18, height: 36, paddingHorizontal: 16 },
-  input: { backgroundColor: C.raised, borderRadius: R.control, borderCurve: 'continuous', paddingHorizontal: 12, minHeight: 48, fontSize: 16, fontFamily: FONT.r, color: C.ink },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, height: 32, paddingHorizontal: 14 },
+  input: { backgroundColor: C.raised, borderRadius: R.control, borderCurve: 'continuous', paddingHorizontal: 12, minHeight: 48, fontSize: 16, ...F.r, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 24 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: R.pill, height: 32, paddingHorizontal: 12, backgroundColor: C.raised },

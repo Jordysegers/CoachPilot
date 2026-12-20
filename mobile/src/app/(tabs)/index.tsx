@@ -1,26 +1,29 @@
 // Home: één tijdlijn met wat er speelt onder chauffeurs. Vragen, nieuws en wat collega's over parkings melden.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import * as Location from 'expo-location';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AdSlot } from '../../components/Ad';
 import { Bell } from '../../components/Bell';
-import { Hero, HeroSearch } from '../../components/Hero';
-import { NearbyMap } from '../../components/NearbyMap';
+import MapView, { Marker } from 'react-native-maps';
 import { ProPill } from '../../components/ProPill';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
+import { Avatar, Chip, Empty, Glass, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
+import { euroLabel, n1, useBus } from '../../lib/bus';
+import { loadZones, useNdw, zoneFuture, zoneOk } from '../../lib/ndw';
 import { useAuth } from '../../lib/auth';
 import { useCollection, type WithId } from '../../lib/db';
-import { ago, hostOf, htmlToText, isStop, type Closure, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
+import { ago, hostOf, htmlToText, isStop, km, type Closure, type Parking, type HangoutMsg, type News, type Post, type Review } from '../../lib/domain';
 import { useBlocks } from '../../lib/moderation';
 import { useParkings } from '../../lib/parkings';
 import { markHangoutSeen, useHangoutSeen, useNewsUnread } from '../../lib/seen';
 import { useSettings } from '../../lib/settings';
 import { FEED_KINDS, toggleKind, useFeedPrefs, type FeedKind } from '../../lib/feed';
 import { useTabOverlap } from '../../lib/tabbar';
-import { C, FONT, R, shadowCard, T, TINT, TONE } from '../../lib/theme';
+import { F, C, FONT, R, shadowCard, T, TINT, TONE } from '../../lib/theme';
 
 type Item =
   | { k: 'post'; at: number; id: string; p: WithId<Post> }
@@ -63,6 +66,10 @@ export default function Home() {
   const fresh = seen === null ? [] : hang.filter((m) => !m.deleted && m.author !== uid && !blocked.has(m.author) && m.createdAt > Math.max(seen, mineLast));
   const live = fresh[0];
   const loading = posts.loading || news.loading;
+  const me = useMe();
+  const place = usePlace(me);
+  const { parkings } = useParkings();
+  const near = useMemo(() => (me ? parkings.map((p) => ({ p, d: km(me, p) })).sort((a, b) => a.d - b.d).slice(0, 8) : []), [me, parkings]);
 
   async function refresh() {
     setRefreshing(true);
@@ -74,37 +81,56 @@ export default function Home() {
     <FlatList
       style={{ backgroundColor: C.bg }}
       onLayout={tab.onLayout}
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: tab.overlap + 24 }}
+      contentContainerStyle={{ paddingBottom: tab.overlap + 24 }}
       data={items}
       keyExtractor={(i) => i.id}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
-        <View style={{ gap: 16, marginBottom: 4 }}>
-          <Hero kicker={today()} title="BusConnect" lead={<PSign size={40} />} right={<><ProPill /><Bell /></>}>
-            <HeroSearch label="Zoek in vragen, naslag en parkings" onPress={() => router.push('/search')} />
-          </Hero>
+        <View>
+          <HomeMap me={me} />
+          <View style={[st.topBar, { top: insets.top + 6 }]}>
+            <ProPill />
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={() => router.push('/search')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Zoeken in vragen, naslag en parkings">
+              <Glass style={st.round} interactive>
+                <Icon name="search" size={20} color={C.ink} />
+              </Glass>
+            </Pressable>
+            <Bell />
+          </View>
 
-          <Pressable onPress={() => (uid ? router.push('/post/new') : router.push('/login'))} accessibilityRole="button" style={({ pressed }) => [st.ask, pressed && { opacity: 0.85 }]}>
-            <Avatar id={uid} size={36} />
-            <View style={{ flex: 1 }}>
-              <Text style={T.bodyM} numberOfLines={1}>{uid ? 'Stel een vraag' : 'Log in om mee te doen'}</Text>
-              <Text style={T.meta} numberOfLines={1}>Een vraag, of iets wat collega’s moeten weten</Text>
-            </View>
-            <View style={st.askBtn}>
-              <Icon name="add" size={22} color={C.white} />
+          <View style={st.head}>
+            {!!place && <Text style={st.kicker}>{place}</Text>}
+            <Text style={T.title} accessibilityRole="header">BusConnect</Text>
+          </View>
+
+          <Pressable onPress={() => router.push('/route')} style={({ pressed }) => [st.where, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Busroute plannen">
+            <Icon name="search" size={20} color={C.muted} />
+            <Text style={[T.body, { flex: 1, color: C.muted }]}>Waar naartoe?</Text>
+            <View style={st.routeBtn}>
+              <Icon name="navigate" size={16} color={C.white} />
+              <Text style={st.routeBtnT}>Busroute</Text>
             </View>
           </Pressable>
+          <BusLine />
 
-          <NearbyMap />
+          <Section title="In de buurt" more="Kaart" onMore={() => router.navigate('/kaart')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }} decelerationRate="fast" snapToInterval={242}>
+            {near.map(({ p, d }) => (
+              <NearCard key={p.id} p={p} d={d} />
+            ))}
+          </ScrollView>
 
-          <View style={st.links}>
-            <LinkBtn icon="add-circle-outline" label="Parking" onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
-            <LinkBtn icon="newspaper-outline" label="Nieuws" n={newsN} onPress={() => router.push('/news')} />
-            <LinkBtn icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
+          <View style={[st.group, { marginTop: 28 }]}>
+            <Row icon="leaf" bg="#34C759" label="Milieuzones" onPress={() => router.push('/zones')} />
+            <Row icon="newspaper" bg="#5856D6" label="Nieuws" n={newsN} onPress={() => router.push('/news')} />
+            <Row icon="book" bg="#FF9500" label="Naslag" onPress={() => router.push('/wiki')} />
+            <Row icon="business" bg="#8E8E93" label="Bedrijven" onPress={() => router.push('/companies')} />
+            <Row icon="add" bg={C.accent} label="Parking toevoegen" last onPress={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
           </View>
 
           {live && (
-            <View style={st.live}>
+            <View style={[st.group, st.live, { marginTop: 12 }]}>
               <Pressable
                 onPress={() => {
                   markHangoutSeen(live.createdAt);
@@ -129,42 +155,192 @@ export default function Home() {
             </View>
           )}
 
-          <View style={st.feedHead}>
-            <Text style={T.h2}>Jouw feed</Text>
-            <Text style={T.meta}>Tik aan wat je wilt zien</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ marginHorizontal: -16, marginTop: -8 }}>
+          <Section title="Community" more={uid ? 'Vraag stellen' : 'Inloggen'} onMore={() => (uid ? router.push('/post/new') : router.push('/login'))} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
             {FEED_KINDS.map((f) => {
               const on = prefs.kinds.includes(f.k);
-              return <Chip key={f.k} soft label={f.t} icon={on ? 'checkmark' : f.ic} on={on} onPress={() => toggleKind(f.k)} />;
+              return <Chip key={f.k} soft label={f.t} on={on} onPress={() => toggleKind(f.k)} />;
             })}
           </ScrollView>
         </View>
       }
+      ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       renderItem={({ item, index }) => (
-        <>
+        <View style={{ paddingHorizontal: 16 }}>
           <FeedItem item={item} />
-          {(index + 1) % every === 0 && index < items.length - 1 && <AdSlot slot="community" idx={(index + 1) / every} />}
-        </>
+          {(index + 1) % every === 0 && index < items.length - 1 && <View style={{ marginTop: 12 }}><AdSlot slot="community" idx={(index + 1) / every} /></View>}
+        </View>
       )}
-      ListEmptyComponent={<Empty loading={loading} icon="people-outline" text="Nog niets te zien met deze keuze. Zet meer onderdelen aan, of stel als eerste een vraag." />}
+      ListEmptyComponent={<View style={{ paddingHorizontal: 16 }}><Empty loading={loading} icon="people-outline" text="Nog niets te zien met deze keuze. Zet meer onderdelen aan, of stel als eerste een vraag." /></View>}
     />
   );
 }
 
-/** Kleine knop naar een ander deel van de app. */
-function LinkBtn({ icon, label, onPress, n }: { icon: IconName; label: string; onPress: () => void; n?: number }) {
+/** Kopje boven een blok, iOS-stijl: vet links, link rechts. */
+function Section({ title, more, onMore }: { title: string; more?: string; onMore?: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.link, pressed && { backgroundColor: C.raised }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} ongelezen` : label}>
-      <Icon name={icon} size={18} color={C.ink2} />
-      <Text style={T.smallM} numberOfLines={1}>{label}</Text>
-      {!!n && (
-        <View style={st.count}>
-          <Text style={st.countT}>{n > 9 ? '9+' : n}</Text>
-        </View>
+    <View style={st.sec}>
+      <Text style={T.h2} accessibilityRole="header">{title}</Text>
+      {more && (
+        <Pressable onPress={onMore} hitSlop={8} accessibilityRole="button">
+          <Text style={st.more}>{more}</Text>
+        </Pressable>
       )}
+    </View>
+  );
+}
+
+/** Rij in een gegroepeerde lijst, zoals in Instellingen: gekleurd icoonvierkantje, label, pijltje. */
+function Row({ icon, bg, label, n, last, onPress }: { icon: IconName; bg: string; label: string; n?: number; last?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [st.row, pressed && { backgroundColor: '#E5E5EA' }]} accessibilityRole="button" accessibilityLabel={n ? `${label}, ${n} ongelezen` : label}>
+      <View style={[st.sq, { backgroundColor: bg }]}>
+        <Icon name={icon} size={17} color={C.white} />
+      </View>
+      <View style={[st.rowIn, !last && st.rowSep]}>
+        <Text style={[T.body, { flex: 1 }]}>{label}</Text>
+        {!!n && (
+          <View style={st.count}>
+            <Text style={st.countT}>{n > 9 ? '9+' : n}</Text>
+          </View>
+        )}
+        <Icon name="chevron-forward" size={16} color="#C4C4C7" />
+      </View>
     </Pressable>
   );
+}
+
+/** Kaart bovenaan: jouw omgeving met parkings, loopt over in de pagina. */
+function HomeMap({ me }: { me: Pt | null }) {
+  const { parkings, closureOf } = useParkings();
+  const insets = useSafeAreaInsets();
+  const h = 250 + insets.top;
+  const { region, shown } = useMemo(() => {
+    if (!me) return { region: NL, shown: parkings.slice(0, 60) };
+    const near = parkings.map((p) => ({ p, d: km(me, p) })).sort((a, b) => a.d - b.d).slice(0, 30);
+    const far = Math.min(Math.max(near[Math.min(4, near.length - 1)]?.d || 10, 4), 80);
+    const delta = (far / 111) * 1.6;
+    return { region: { latitude: me.lat - delta * 0.12, longitude: me.lon, latitudeDelta: delta, longitudeDelta: delta }, shown: near.map((x) => x.p) };
+  }, [me, parkings]);
+  return (
+    <Pressable onPress={() => router.navigate('/kaart')} style={{ height: h }} accessibilityRole="button" accessibilityLabel="Open de kaart">
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <MapView
+          key={me ? 'me' : 'nl'}
+          style={StyleSheet.absoluteFill}
+          initialRegion={region}
+          scrollEnabled={false}
+          zoomEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          showsPointsOfInterests={false}
+          showsUserLocation={!!me}
+          toolbarEnabled={false}
+        >
+          {shown.map((p) => (
+            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lon }} tracksViewChanges={false} anchor={{ x: 0.5, y: 0.5 }}>
+              <PSign size={24} stop={isStop(p)} closed={!!closureOf(p)} />
+            </Marker>
+          ))}
+        </MapView>
+      </View>
+      <LinearGradient colors={['rgba(242,242,247,0)', C.bg]} style={st.fade} pointerEvents="none" />
+    </Pressable>
+  );
+}
+
+/** Parking in de buurt: luchtfoto (of de foto van een collega), naam en afstand. */
+function NearCard({ p, d }: { p: Parking; d: number }) {
+  const photo = p.photos?.find((u) => /^https?:/.test(u));
+  return (
+    <Pressable onPress={() => router.push(`/parking/${p.id}`)} style={({ pressed }) => [{ width: 230 }, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${p.name}, ${fmtKm(d)}`}>
+      <View style={st.shot}>
+        {photo ? (
+          <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        ) : (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <MapView
+              style={StyleSheet.absoluteFill}
+              mapType="satellite"
+              initialRegion={{ latitude: p.lat, longitude: p.lon, latitudeDelta: 0.0022, longitudeDelta: 0.0022 }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              toolbarEnabled={false}
+            />
+          </View>
+        )}
+        <View style={st.dist}>
+          <Text style={st.distT}>{fmtKm(d)}</Text>
+        </View>
+      </View>
+      <Text style={[T.h3, { marginTop: 8 }]} numberOfLines={1}>{p.name}</Text>
+      <Text style={T.small} numberOfLines={1}>{[p.city, svcText(p)].filter(Boolean).join(' · ')}</Text>
+    </Pressable>
+  );
+}
+
+/** Regel onder het zoekveld: mag mijn bus de milieuzones in? */
+function BusLine() {
+  const { bus } = useBus();
+  const zones = useNdw(bus?.euro != null, loadZones);
+  if (!bus || bus.euro == null)
+    return (
+      <Pressable onPress={() => router.push('/bus')} style={st.busLine} accessibilityRole="button">
+        <Icon name="bus-outline" size={16} color={C.accent} />
+        <Text style={[T.small, { color: C.accent }]}>Vul Mijn bus in voor milieuzones en doorrijhoogtes</Text>
+      </Pressable>
+    );
+  const now = (zones.data || []).filter((z) => !zoneFuture(z));
+  const no = now.filter((z) => zoneOk(z, bus) === false).length;
+  return (
+    <Pressable onPress={() => router.push('/zones')} style={st.busLine} accessibilityRole="button">
+      <View style={[st.dot, { backgroundColor: !zones.data ? C.muted : no ? C.danger : C.ok }]} />
+      <Text style={T.small} numberOfLines={1}>
+        {!zones.data ? 'Milieuzones laden…' : no ? `Mijn bus mag niet in ${no} ${no === 1 ? 'milieuzone' : 'milieuzones'}` : 'Mijn bus mag in alle milieuzones'}
+        <Text style={{ color: C.muted }}>{` · ${n1(bus.l)} m · ${euroLabel(bus.euro)}`}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
+type Pt = { lat: number; lon: number };
+const NL = { latitude: 52.15, longitude: 5.3, latitudeDelta: 2.6, longitudeDelta: 2.6 };
+const fmtKm = (d: number) => (d < 10 ? d.toFixed(1).replace('.', ',') : String(Math.round(d))) + ' km';
+const SVC: Record<string, string> = { instap: 'instap', toilet: 'toilet', wc: 'toilet', horeca: 'horeca', tanken: 'tanken', douche: 'douche' };
+const svcText = (p: Parking) => (p.svc || []).map((x) => SVC[x]).filter(Boolean).slice(0, 2).join(', ');
+
+/** Je locatie, alleen als je al toestemming gaf: geen vraag op Home. */
+function useMe() {
+  const [me, setMe] = useState<Pt | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const p = await Location.getForegroundPermissionsAsync();
+        if (!p.granted) return;
+        const pos = (await Location.getLastKnownPositionAsync()) || (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
+        if (live && pos) setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      } catch {}
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  return me;
+}
+
+/** Plaatsnaam van je locatie (alleen weergave). */
+function usePlace(me: Pt | null) {
+  const [place, setPlace] = useState('');
+  useEffect(() => {
+    if (!me) return;
+    Location.reverseGeocodeAsync({ latitude: me.lat, longitude: me.lon })
+      .then((r) => setPlace(r[0]?.city || r[0]?.subregion || ''))
+      .catch(() => {});
+  }, [me]);
+  return place;
 }
 
 function FeedItem({ item }: { item: Item }) {
@@ -244,19 +420,39 @@ function today() {
   return t[0].toUpperCase() + t.slice(1);
 }
 const st = StyleSheet.create({
+  topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 90 },
+  head: { paddingHorizontal: 20, marginTop: -40 },
+  kicker: { ...F.r, fontSize: 15, lineHeight: 20, color: C.muted },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginTop: 12, height: 52, paddingLeft: 14, paddingRight: 6, backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous' },
+  routeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 9, borderCurve: 'continuous', backgroundColor: C.accent },
+  routeBtnT: { ...F.sb, fontSize: 16, color: C.white },
+  busLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  sec: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 28, paddingBottom: 10 },
+  more: { ...F.r, fontSize: 17, color: C.accent },
+  shot: { height: 150, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: '#D8DCD3' },
+  dist: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
+  distT: { ...F.sb, fontSize: 13, color: C.white, fontVariant: ['tabular-nums'] },
+  group: { marginHorizontal: 16, backgroundColor: C.card, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  rowIn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, paddingRight: 14, marginLeft: 14 },
+  rowSep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  sq: { width: 29, height: 29, borderRadius: 7, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderRadius: R.card, paddingLeft: 14, paddingRight: 10, height: 68, ...hair },
   askBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   links: { flexDirection: 'row', gap: 8 },
   link: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 22, backgroundColor: C.card, ...hair },
   feedHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 },
-  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  countT: { fontFamily: FONT.sb, fontSize: 11, lineHeight: 14, color: C.white, fontVariant: ['tabular-nums'] },
+  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center' },
+  countT: { ...F.sb, fontSize: 11, lineHeight: 14, color: C.white, fontVariant: ['tabular-nums'] },
   live: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: R.card, ...hair },
   liveMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   liveX: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.ok },
   card: { backgroundColor: C.card, borderRadius: R.card, padding: 18, gap: 10, ...hair },
-  title: { fontFamily: FONT.sb, fontSize: 17, lineHeight: 23, color: C.ink },
+  title: { ...F.sb, fontSize: 17, lineHeight: 23, color: C.ink },
   cover: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.raised },
   parkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },

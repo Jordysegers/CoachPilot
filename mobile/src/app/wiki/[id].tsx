@@ -8,7 +8,7 @@ import { WIKI_TINT } from './index';
 import { useAuth } from '../../lib/auth';
 import { addDoc } from '../../lib/db';
 import { useWiki } from '../../lib/wiki';
-import { C, FONT, R, T, TINT } from '../../lib/theme';
+import { F, C, FONT, R, T, TINT } from '../../lib/theme';
 
 const ASK_CAT: Record<string, string> = { regels: 'rijtijden', tacho: 'rijtijden', buitenland: 'routes' };
 
@@ -107,7 +107,7 @@ export default function WikiArticleScreen() {
 }
 
 const st = StyleSheet.create({
-  h1: { fontFamily: FONT.sb, fontSize: 26, lineHeight: 32, color: C.ink, letterSpacing: -0.3 },
+  h1: { ...F.sb, fontSize: 26, lineHeight: 32, color: C.ink, letterSpacing: -0.3 },
   box: { backgroundColor: C.bg, borderRadius: R.card, padding: 16, gap: 8 },
   src: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
 });
