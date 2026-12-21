@@ -4,7 +4,9 @@ import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import MapView, { Marker, Polygon, Polyline, type Region } from 'react-native-maps';
+import { bordersIn } from '../../lib/borders';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabOverlap } from '../../lib/tabbar';
@@ -27,6 +29,19 @@ const streetView = (lat: number, lon: number) =>
   );
 
 const START: Region = { latitude: 51.9, longitude: 5.3, latitudeDelta: 4.5, longitudeDelta: 4.5 };
+// Laatste kaartbeeld, zodat de kaart niet eerst heel Nederland toont voordat hij naar jou zoomt.
+let lastRegion: Region | null = null;
+AsyncStorage.getItem('cp-map-region')
+  .then((v) => {
+    if (v) lastRegion = JSON.parse(v);
+  })
+  .catch(() => {});
+let saveT: ReturnType<typeof setTimeout> | undefined;
+function saveRegion(r: Region) {
+  lastRegion = r;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => AsyncStorage.setItem('cp-map-region', JSON.stringify(r)).catch(() => {}), 800);
+}
 
 const norm = (s?: string) =>
   String(s || '')
@@ -73,7 +88,8 @@ export default function MapScreen() {
   const wcOn = filters.includes('wc');
   const { favs, has: hasFav } = useFavs();
   const [sel, setSel] = useState<string | null>(null);
-  const [region, setRegion] = useState<Region>(START);
+  const [region, setRegion] = useState<Region>(lastRegion || START);
+  const borders = useMemo(() => (region.latitudeDelta < 25 ? bordersIn(region) : []), [region]);
   const [me, setMe] = useState<{ lat: number; lon: number } | null>(null);
   const [locating, setLocating] = useState(false);
   // Amsterdam: de S100-ring verschijnt vanzelf als je in de buurt kijkt.
@@ -315,12 +331,18 @@ export default function MapScreen() {
     if (params.p || params.zone) return;
     (async () => {
       try {
-        const perm = await Location.getForegroundPermissionsAsync();
+        let perm = await Location.getForegroundPermissionsAsync();
+        // Nog nooit gevraagd? Dan nu: de kaart begint standaard bij jou (straks staat heel Europa erop).
+        if (!perm.granted && perm.canAskAgain && perm.status === 'undetermined') perm = await Location.requestForegroundPermissionsAsync();
         if (!perm.granted) return;
-        const pos = (await Location.getLastKnownPositionAsync()) || (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-        if (!pos) return;
-        setMe({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setTimeout(() => map.current?.animateToRegion({ latitude: pos.coords.latitude, longitude: pos.coords.longitude, latitudeDelta: 0.3, longitudeDelta: 0.3 }, 0), 150);
+        const go = (lat: number, lon: number, ms: number) => {
+          setMe({ lat, lon });
+          setTimeout(() => map.current?.animateToRegion({ latitude: lat, longitude: lon, latitudeDelta: 0.25, longitudeDelta: 0.25 }, ms), 150);
+        };
+        const last = await Location.getLastKnownPositionAsync();
+        if (last) go(last.coords.latitude, last.coords.longitude, 0);
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (pos && (!last || Math.abs(pos.coords.latitude - last.coords.latitude) + Math.abs(pos.coords.longitude - last.coords.longitude) > 0.02)) go(pos.coords.latitude, pos.coords.longitude, 400);
       } catch {}
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -375,7 +397,7 @@ export default function MapScreen() {
       <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
-        initialRegion={START}
+        initialRegion={lastRegion || START}
         showsUserLocation={!!me}
         showsPointsOfInterests={false}
         showsTraffic={traffic}
@@ -391,10 +413,16 @@ export default function MapScreen() {
           setSelWc(null);
           setSelS100(false);
         }}
-        onRegionChangeComplete={setRegion}
+        onRegionChangeComplete={(r) => {
+          setRegion(r);
+          saveRegion(r);
+        }}
         onLongPress={(e) => dropPin(e.nativeEvent.coordinate)}
         mapPadding={{ top: insets.top + 104, bottom: tab.overlap + (selected || selZone || selInc || selWc || selS100 || (place && placeOpen) ? 260 : 96), left: 0, right: 0 }}
       >
+        {borders.map((c, i) => (
+          <Polyline key={'bd' + i} coordinates={c} strokeColor={sat ? 'rgba(255,255,255,0.85)' : 'rgba(70,60,90,0.75)'} strokeWidth={region.latitudeDelta > 3 ? 1.5 : 2.5} lineDashPattern={[8, 5]} zIndex={0} tappable={false} />
+        ))}
         {favPlaces.map((f) => (
           <Marker
             key={'fv' + f.lat + f.lon}
