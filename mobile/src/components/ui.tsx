@@ -161,7 +161,7 @@ export function PSign({ size = 28, stop, closed, ring }: { size?: number; stop?:
         width: size,
         height: size,
         borderRadius: r,
-        backgroundColor: closed ? C.muted : C.sign,
+        backgroundColor: closed ? C.muted : stop ? C.stop : C.sign,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: ring ? 3 : Math.max(1.5, size * 0.07),

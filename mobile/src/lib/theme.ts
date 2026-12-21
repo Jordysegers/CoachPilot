@@ -13,6 +13,7 @@ export const C = {
   line: 'rgba(60,60,67,0.18)', // iOS scheidingslijn
   accent: '#C2410C', // merkoranje: knoppen, links, selectie (wit erop ≥ 4.5)
   sign: '#3D5AFE', // blauw van het P-bord, alleen voor parkings
+  stop: '#0F8A5F', // groen voor stopplaatsen (in- en uitstappen), zodat je ze los van parkings ziet
   accentText: '#B23A0A', // oranje als tekst op licht
   accentSoft: '#FFF1E8',
   gold: '#C98A0B',
