@@ -91,7 +91,8 @@ export default function Home() {
 
   async function refresh() {
     setRefreshing(true);
-    await Promise.all([posts.refetch(), news.refetch()]);
+    // Altijd even laten zien dat er ververst wordt, ook als het razendsnel gaat.
+    await Promise.all([Promise.all([posts.refetch(), news.refetch()]), new Promise((r) => setTimeout(r, 700))]);
     setRefreshing(false);
   }
 
@@ -103,7 +104,7 @@ export default function Home() {
       contentContainerStyle={{ paddingBottom: tab.overlap + 24 }}
       data={items}
       keyExtractor={(i) => i.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.accent} colors={[C.accent]} />}
       ListHeaderComponent={
         <View>
           <View style={[st.hero, { paddingTop: insets.top + 8 }]}>

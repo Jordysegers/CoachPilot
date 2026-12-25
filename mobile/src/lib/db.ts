@@ -36,6 +36,17 @@ export async function getDoc<D = any>(path: string): Promise<WithId<D> | null> {
   return data ? ({ id, ...(data.data as D) } as WithId<D>) : null;
 }
 
+/** Welke van deze ids bestaan nog (en zijn niet verwijderd) in een collectie? */
+export async function liveIds(coll: string, ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.from(T).select('id,data->deleted').eq('coll', coll).in('id', ids.slice(i, i + 100));
+    if (error) throw err(error);
+    for (const r of data as any[]) if (!r.deleted) out.add(r.id);
+  }
+  return out;
+}
+
 export async function setDoc(path: string, data: object) {
   const [coll, id] = split(path);
   const { error } = await supabase

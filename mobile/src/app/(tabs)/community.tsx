@@ -38,7 +38,8 @@ export default function Community() {
 
   async function refresh() {
     setRefreshing(true);
-    await refetch();
+    // Altijd even laten zien dat er ververst wordt, ook als het razendsnel gaat.
+    await Promise.all([refetch(), new Promise((r) => setTimeout(r, 700))]);
     setRefreshing(false);
   }
 
@@ -52,7 +53,7 @@ export default function Community() {
       contentContainerStyle={{ paddingBottom: tab.overlap + 24 }}
       data={list}
       keyExtractor={(p) => p.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.accent} colors={[C.accent]} />}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       ListHeaderComponent={
         <View style={{ marginBottom: 8 }}>
