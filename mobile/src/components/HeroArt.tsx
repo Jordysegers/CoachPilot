@@ -44,11 +44,11 @@ const ITEMS: [Name, number, number, number, number][] = [
 const INK = 'rgba(255,255,255,0.2)';
 
 /** colors: verloop van de achtergrond (linksboven naar rechtsonder). */
-export function HeroArt({ colors = ['#D4541C', '#C2410C', '#A63A0B'], ink = INK }: { colors?: [string, string, ...string[]]; ink?: string }) {
+export function HeroArt({ colors = ['#D4541C', '#C2410C', '#A63A0B'], ink = INK, pattern = true }: { colors?: [string, string, ...string[]]; ink?: string; pattern?: boolean }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {ITEMS.map(([n, x, y, s, r], i) => (
+      {pattern && ITEMS.map(([n, x, y, s, r], i) => (
         <View key={i} style={[st.it, { left: `${x}%`, top: y, transform: [{ rotate: `${r}deg` }] }]}>
           {n === 'P' ? (
             <View style={[st.p, { width: s, height: s, borderRadius: s * 0.22, borderColor: ink }]}>

@@ -12,6 +12,8 @@ import MapView from 'react-native-maps';
 import { HeroArt } from '../../components/HeroArt';
 import { ProPill } from '../../components/ProPill';
 import { PostCard } from '../../components/PostCard';
+import { PhotoCard } from '../../components/PhotoCard';
+import { useSocial } from '../../lib/social';
 import { Avatar, Chip, Empty, Icon, PSign, SoftTag, Stars, type IconName } from '../../components/ui';
 import { busName, useBus, useBuses } from '../../lib/bus';
 import { loadZones, useNdw, zoneFuture, zoneOk } from '../../lib/ndw';
@@ -28,6 +30,7 @@ import { F, C, FONT, R, shadowCard, T, TINT, TONE } from '../../lib/theme';
 
 type Item =
   | { k: 'post'; at: number; id: string; p: WithId<Post> }
+  | { k: 'photo'; at: number; id: string; p: WithId<Post> }
   | { k: 'news'; at: number; id: string; n: WithId<News> }
   | { k: 'closure'; at: number; id: string; c: Closure & { id: string; at: number } }
   | { k: 'review'; at: number; id: string; r: Review & { id: string } };
@@ -37,6 +40,7 @@ export default function Home() {
   const tab = useTabOverlap();
   const { uid, nameOf } = useAuth();
   const { blocked } = useBlocks();
+  const { friends, requests } = useSocial();
   const { adSettings } = useSettings();
   const every = adSettings.every && adSettings.every >= 2 ? adSettings.every : 6;
   const { recentClosures, recentReviews } = useParkings();
@@ -52,15 +56,28 @@ export default function Home() {
   const items = useMemo(() => {
     const on = (k: FeedKind) => prefs.kinds.includes(k);
     const l: Item[] = [];
+    if (on('photo'))
+      posts.docs
+        .filter((p) => p.type === 'photo' && !p.deleted && !blocked.has(p.author) && (p.author === uid || friends.includes(p.author)))
+        .forEach((p) => l.push({ k: 'photo', at: p.createdAt, id: 'f' + p.id, p }));
     if (on('post'))
       posts.docs
-        .filter((p) => !p.deleted && !blocked.has(p.author))
+        .filter((p) => p.type !== 'photo' && !p.deleted && !blocked.has(p.author))
         .forEach((p) => l.push({ k: 'post', at: p.lastAt || p.createdAt, id: 'p' + p.id, p }));
     if (on('news')) news.docs.filter((n) => !n.deleted).forEach((n) => l.push({ k: 'news', at: n.createdAt, id: 'n' + n.id, n }));
     if (on('closure')) recentClosures.forEach((c) => l.push({ k: 'closure', at: c.at, id: 'c' + c.id, c }));
     if (on('review')) recentReviews.filter((r) => !blocked.has(r.author)).forEach((r) => l.push({ k: 'review', at: r.createdAt, id: 'r' + r.id, r }));
     return l.sort((a, b) => b.at - a.at).slice(0, 80);
-  }, [prefs, posts.docs, news.docs, recentClosures, recentReviews, blocked]);
+  }, [prefs, posts.docs, news.docs, recentClosures, recentReviews, blocked, friends, uid]);
+  // Vrienden die de laatste 3 dagen een foto deelden: rondjes in de kop.
+  const stories = useMemo(() => {
+    const since = Date.now() - 3 * 86400000;
+    const seen = new Set<string>();
+    return posts.docs
+      .filter((p) => p.type === 'photo' && !p.deleted && p.createdAt > since && friends.includes(p.author) && !blocked.has(p.author))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .filter((p) => (seen.has(p.author) ? false : (seen.add(p.author), true)));
+  }, [posts.docs, friends, blocked]);
 
   // Alleen nieuwe berichten van anderen, sinds je de Hangout voor het laatst zag. Je eigen bericht telt als gezien.
   const mineLast = hang.find((m) => m.author === uid)?.createdAt || 0;
@@ -90,7 +107,7 @@ export default function Home() {
       ListHeaderComponent={
         <View>
           <View style={[st.hero, { paddingTop: insets.top + 8 }]}>
-            <HeroArt />
+            <HeroArt pattern={false} />
             <View style={st.topBar}>
               <View style={st.brand}>
                 <View style={st.logo}>
@@ -119,6 +136,35 @@ export default function Home() {
                 </Pressable>
               )}
             </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: 20 }} style={{ marginHorizontal: -20, marginTop: 18 }}>
+              <Pressable onPress={() => router.push(uid ? '/foto' : '/login')} style={st.story} accessibilityRole="button" accessibilityLabel="Deel een foto">
+                <View style={[st.ring, st.ringMe]}>
+                  {uid ? <Avatar id={uid} size={54} /> : <View style={st.addCircle}><Icon name="camera" size={22} color={C.white} /></View>}
+                  <View style={st.plus}>
+                    <Icon name="add" size={14} color={C.accent} />
+                  </View>
+                </View>
+                <Text style={st.storyT} numberOfLines={1}>Jouw foto</Text>
+              </Pressable>
+              {stories.map((p) => (
+                <Pressable key={p.id} onPress={() => router.push(`/post/${p.id}`)} style={st.story} accessibilityRole="button" accessibilityLabel={`Foto van ${nameOf(p.author)}`}>
+                  <View style={st.ring}>
+                    <Avatar id={p.author} size={54} />
+                  </View>
+                  <Text style={st.storyT} numberOfLines={1}>{nameOf(p.author).split(' ')[0]}</Text>
+                </Pressable>
+              ))}
+              {stories.length < 3 && !!uid && (
+                <Pressable onPress={() => router.push('/friends')} style={st.story} accessibilityRole="button" accessibilityLabel="Vrienden zoeken">
+                  <View style={[st.ring, st.ringDash]}>
+                    <View style={st.addCircle}>
+                      <Icon name="person-add" size={22} color={C.white} />
+                    </View>
+                  </View>
+                  <Text style={st.storyT} numberOfLines={1}>Vrienden</Text>
+                </Pressable>
+              )}
+            </ScrollView>
           </View>
 
           <Pressable onPress={() => router.push('/waar')} style={({ pressed }) => [st.where, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel="Zoek een bestemming voor je busroute">
@@ -134,7 +180,7 @@ export default function Home() {
             <Tile icon="leaf-outline" label="Zones" onPress={() => router.push('/zones')} />
             <Tile icon="newspaper-outline" label="Nieuws" n={newsN} onPress={() => router.push('/news')} />
             <Tile icon="book-outline" label="Naslag" onPress={() => router.push('/wiki')} />
-            <Tile icon="business-outline" label="Bedrijven" onPress={() => router.push('/companies')} />
+            <Tile icon="people-outline" label="Vrienden" n={requests.length} onPress={() => router.push(uid ? '/friends' : '/login')} />
           </View>
 
           <Section title="In de buurt" more="Toevoegen" onMore={() => (uid ? router.push('/parking/edit') : router.push('/login'))} />
@@ -181,12 +227,12 @@ export default function Home() {
       }
       ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
       renderItem={({ item, index }) => (
-        <View style={{ paddingHorizontal: 16 }}>
+        <View style={{ paddingHorizontal: item.k === 'photo' ? 0 : 16 }}>
           <FeedItem item={item} />
           {(index + 1) % every === 0 && index < items.length - 1 && <View style={{ marginTop: 12 }}><AdSlot slot="community" idx={(index + 1) / every} /></View>}
         </View>
       )}
-      ListEmptyComponent={<View style={{ paddingHorizontal: 16 }}><Empty loading={loading} icon="people-outline" text="Nog niets te zien met deze keuze. Zet meer onderdelen aan, of stel als eerste een vraag." /></View>}
+      ListEmptyComponent={<View style={{ paddingHorizontal: 16 }}><Empty loading={loading} icon="people-outline" text="Nog niets te zien met deze keuze. Zet meer onderdelen aan, deel een foto of stel als eerste een vraag." /></View>}
     />
     </Appear>
   );
@@ -342,6 +388,7 @@ function FeedItem({ item }: { item: Item }) {
   const { byId } = useParkings();
 
   if (item.k === 'post') return <PostCard p={item.p} />;
+  if (item.k === 'photo') return <PhotoCard p={item.p} />;
 
   if (item.k === 'news') {
     const n = item.n;
@@ -426,6 +473,13 @@ const st = StyleSheet.create({
   chipSolid: { backgroundColor: C.white },
   chipDown: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   chipT: { ...F.m, fontSize: 14, color: C.white, flexShrink: 1 },
+  story: { width: 66, alignItems: 'center', gap: 5 },
+  ring: { padding: 2, borderRadius: 32, borderWidth: 2, borderColor: C.white },
+  ringMe: { borderColor: 'rgba(255,255,255,0.45)' },
+  ringDash: { borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.6)' },
+  addCircle: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  plus: { position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  storyT: { ...F.m, fontSize: 12, color: C.white, maxWidth: 66 },
   tiles: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 16 },
   tile: { flex: 1, height: 80, borderRadius: 16, borderCurve: 'continuous', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
   tileT: { ...F.m, fontSize: 13, color: C.ink },

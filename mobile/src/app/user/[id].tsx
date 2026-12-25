@@ -1,4 +1,5 @@
 // Openbaar profiel van een collega, met beheeracties voor moderators.
+import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -48,7 +49,8 @@ export default function UserPage() {
     p?.since && ['Rijdt sinds', p.since],
     p?.joinedAt && ['Lid sinds', new Date(p.joinedAt).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })],
   ].filter(Boolean) as [string, string][];
-  const list = posts.filter((x) => !x.deleted);
+  const list = posts.filter((x) => !x.deleted && x.type !== 'photo');
+  const pics = posts.filter((x) => !x.deleted && x.type === 'photo' && x.photos?.length).sort((a, b) => b.createdAt - a.createdAt);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
@@ -126,6 +128,19 @@ export default function UserPage() {
         />
       )}
 
+      {pics.length > 0 && (
+        <>
+          <Text style={[T.h3, { marginTop: 8 }]}>Foto's</Text>
+          <View style={st.grid}>
+            {pics.map((x) => (
+              <Pressable key={x.id} onPress={() => router.push(`/post/${x.id}`)} style={({ pressed }) => [st.cell, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={x.body || 'Foto'}>
+                <Image source={{ uri: x.photos![0] }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
+
       <Text style={[T.h3, { marginTop: 8 }]}>Vragen</Text>
       <Card style={{ paddingVertical: 4 }}>
         {list.map((x, i) => (
@@ -152,4 +167,6 @@ const st = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, borderRadius: 12, overflow: 'hidden' },
+  cell: { width: '32.6%', aspectRatio: 1, backgroundColor: C.raised },
 });

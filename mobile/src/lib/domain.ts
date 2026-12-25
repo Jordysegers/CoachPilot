@@ -161,11 +161,13 @@ export type Post = {
   deleted?: boolean;
   closed?: boolean;
   place?: { id: string; name: string } | null;
+  /** Plaatsnaam bij een foto (vrij tekstveld, bijv. 'Goes'). */
+  where?: string;
   mentions?: unknown[];
   /** Door de vraagsteller gekozen goed antwoord (id van de reactie). */
   bestReply?: string | null;
-  /** 'tip' = een melding voor collega's (geen vraag). Leeg = vraag. */
-  type?: 'tip';
+  /** 'tip' = een melding voor collega's (geen vraag). 'photo' = een foto voor vrienden en collega's. Leeg = vraag. */
+  type?: 'tip' | 'photo';
 };
 
 export type Reply = {
@@ -258,3 +260,6 @@ export const hostOf = (u?: string) => {
     return '';
   }
 };
+
+/** Een foto-bericht (social), geen vraag: hoort niet bij Vragen. */
+export const isPhotoPost = (p: { type?: string }) => p.type === 'photo';

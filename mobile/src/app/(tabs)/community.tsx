@@ -30,9 +30,9 @@ export default function Community() {
   const [refreshing, setRefreshing] = useState(false);
   const { docs, loading, refetch, error } = useCollection<Post>('posts', { orderBy: 'lastAt', dir: 'desc', limit: 300 });
 
-  const live = useMemo(() => docs.filter((p) => !p.deleted && !blocked.has(p.author)), [docs, blocked]);
+  const live = useMemo(() => docs.filter((p) => !p.deleted && p.type !== 'photo' && !blocked.has(p.author)), [docs, blocked]);
   const list = useMemo(() => {
-    const l = docs.filter((p) => !p.deleted && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || (!(p.replyCount || 0) && p.type !== 'tip')) && (!tips || p.type === 'tip'));
+    const l = docs.filter((p) => !p.deleted && p.type !== 'photo' && !blocked.has(p.author) && (!cat || p.cat === cat) && (!onlyOpen || (!(p.replyCount || 0) && p.type !== 'tip')) && (!tips || p.type === 'tip'));
     return [...l.filter((p) => p.pinned), ...l.filter((p) => !p.pinned)];
   }, [docs, cat, onlyOpen, tips, blocked]);
 

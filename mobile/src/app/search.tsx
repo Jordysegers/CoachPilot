@@ -58,7 +58,7 @@ export default function Search() {
         for (const r of rows) {
           if (r.coll === 'posts') {
             const p = r.data as Post & { deleted?: boolean };
-            if (p.deleted || blocked.has(p.author)) continue;
+            if (p.deleted || p.type === 'photo' || blocked.has(p.author)) continue;
             const inTitle = words.every((w) => norm(p.title || '').includes(w));
             byPost.set(r.id, { id: r.id, p, score: (inTitle ? 10 : 4) + (p.replyCount || 0) });
           } else if (r.coll === 'news') {
@@ -75,7 +75,7 @@ export default function Search() {
             continue;
           }
           const p = await getDoc<Post & { deleted?: boolean }>('posts/' + x.id).catch(() => null);
-          if (p && !p.deleted && !blocked.has(p.author)) byPost.set(x.id, { id: x.id, p, reply: x.reply, score: 3 + (p.replyCount || 0) });
+          if (p && !p.deleted && p.type !== 'photo' && !blocked.has(p.author)) byPost.set(x.id, { id: x.id, p, reply: x.reply, score: 3 + (p.replyCount || 0) });
         }
         if (!live) return;
         setPosts([...byPost.values()].sort((a, b) => Number(!!b.p.bestReply) - Number(!!a.p.bestReply) || b.score - a.score || (b.p.lastAt || 0) - (a.p.lastAt || 0)));

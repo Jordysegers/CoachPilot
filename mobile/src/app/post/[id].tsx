@@ -44,14 +44,16 @@ export default function Thread() {
   const post = p;
   const cat = catOf(post.cat);
   const tip = post.type === 'tip';
+  const photo = post.type === 'photo';
+  const noBest = tip || photo;
   const liked = !!uid && (post.likes || []).includes(uid);
   const best =
     (post.bestReply && vis.find((r) => r.id === post.bestReply)) ||
     vis.reduce<Rp | null>((m, r) => ((r.likes || []).length > (m?.likes || []).length ? r : m), null);
-  const bestId = !tip && best && (post.bestReply === best.id || (best.likes || []).length >= 2) ? best.id : null;
-  const goodId = !tip && post.bestReply && vis.some((r) => r.id === post.bestReply) ? post.bestReply : null;
+  const bestId = !noBest && best && (post.bestReply === best.id || (best.likes || []).length >= 2) ? best.id : null;
+  const goodId = !noBest && post.bestReply && vis.some((r) => r.id === post.bestReply) ? post.bestReply : null;
   const canEdit = (author: string) => !!uid && (uid === author || isMod);
-  const canBest = !tip && !post.locked && !!uid && (isMod || post.author === uid);
+  const canBest = !noBest && !post.locked && !!uid && (isMod || post.author === uid);
 
   async function toggleLike(path: string, item: { likes?: string[]; author: string }, replyId: string | null) {
     if (!uid) return router.push('/login');
@@ -60,7 +62,7 @@ export default function Thread() {
     const adding = !likes.includes(uid);
     try {
       await updateDoc(path, { likes: adding ? [...likes, uid] : likes.filter((x) => x !== uid) });
-      if (adding) notify(uid, [{ to: item.author, type: 'like', postId: post.id, title: post.title, replyId }]);
+      if (adding) notify(uid, [{ to: item.author, type: 'like', postId: post.id, title: post.title || 'je foto', replyId }]);
     } catch {
       Alert.alert('Dat lukte niet', 'Controleer je verbinding.');
     }
@@ -84,7 +86,7 @@ export default function Thread() {
     try {
       await addDoc(`posts/${post.id}/replies`, r);
       await updateDoc('posts/' + post.id, { replyCount: (post.replyCount || 0) + 1, lastAt: Date.now() });
-      const base = { postId: post.id, title: post.title };
+      const base = { postId: post.id, title: post.title || 'je foto' };
       notify(uid, [
         ...mentions.map((m) => ({ ...base, to: m.id, type: 'mention' })),
         parent ? { ...base, to: parent.author, type: 'rreply' } : null,
@@ -243,13 +245,13 @@ export default function Thread() {
 
   const share = () => {
     const body = post.body || htmlToText(post.bodyHtml);
-    Share.share({ message: `${post.title}${body ? '\n\n' + body : ''}\n\nGezien in BusConnect` });
+    Share.share({ message: `${[post.title, body].filter(Boolean).join('\n\n')}\n\nGezien in BusConnect`, ...(photo && post.photos?.[0] ? { url: post.photos[0] } : {}) });
   };
   const nLikes = post.likes?.length || 0;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 44}>
-      <Stack.Screen options={{ title: tip ? 'Melding' : 'Vraag' }} />
+      <Stack.Screen options={{ title: photo ? 'Foto' : tip ? 'Melding' : 'Vraag' }} />
       <FlatList
         style={{ backgroundColor: C.bg }}
         contentContainerStyle={{ paddingBottom: 24 }}
@@ -267,7 +269,7 @@ export default function Thread() {
                   <View style={st.row}>
                     <Text style={st.pName} numberOfLines={1}>{nameOf(post.author)}</Text>
                     <Icon name="chevron-forward" size={13} color={C.muted} />
-                    <Text style={st.pCat} numberOfLines={1}>{cat.t}</Text>
+                    <Text style={st.pCat} numberOfLines={1}>{photo ? 'Foto' : cat.t}</Text>
                   </View>
                   <View style={[st.row, { gap: 6 }]}>
                     {isModId(post.author) && (
@@ -292,7 +294,7 @@ export default function Thread() {
                 </Pressable>
               </View>
 
-              <Text style={st.title}>{post.title}</Text>
+              {!!post.title && <Text style={st.title}>{post.title}</Text>}
               {!!(post.body || post.bodyHtml) && <RichText html={post.bodyHtml} text={post.body} mentions={post.mentions} />}
               <Photos urls={post.photos} big />
               {post.place?.id && (
@@ -305,7 +307,7 @@ export default function Thread() {
 
               {(nLikes > 0 || n > 0) && (
                 <View style={[st.row, { justifyContent: 'space-between' }]}>
-                  <Text style={T.meta}>{nLikes ? `${nLikes} vond${nLikes === 1 ? '' : 'en'} dit nuttig` : ''}</Text>
+                  <Text style={T.meta}>{nLikes ? `${nLikes} vond${nLikes === 1 ? '' : 'en'} dit ${photo ? 'leuk' : 'nuttig'}` : ''}</Text>
                   <Text style={T.meta}>{n ? plural(n, 'reactie', 'reacties') : ''}</Text>
                 </View>
               )}
@@ -319,7 +321,7 @@ export default function Thread() {
                   accessibilityLabel="Markeer als nuttig"
                 >
                   <Icon name={liked ? 'heart' : 'heart-outline'} size={20} color={liked ? C.danger : C.ink2} />
-                  <Text style={[st.barT, liked && { color: C.danger }]}>Nuttig</Text>
+                  <Text style={[st.barT, liked && { color: C.danger }]}>{photo ? 'Leuk' : 'Nuttig'}</Text>
                 </Pressable>
                 <Pressable onPress={() => {
                     if (!uid) return router.push('/login');
@@ -327,7 +329,7 @@ export default function Thread() {
                     setFocusN((x) => x + 1);
                   }} style={({ pressed }) => [st.barBtn, pressed && { opacity: 0.5 }]} accessibilityRole="button">
                   <Icon name="chatbubble-outline" size={19} color={C.ink2} />
-                  <Text style={st.barT}>{tip ? 'Reageer' : 'Beantwoord'}</Text>
+                  <Text style={st.barT}>{tip || photo ? 'Reageer' : 'Beantwoord'}</Text>
                 </Pressable>
                 <Pressable onPress={share} style={({ pressed }) => [st.barBtn, pressed && { opacity: 0.5 }]} accessibilityRole="button">
                   <Icon name="arrow-redo-outline" size={19} color={C.ink2} />
@@ -354,7 +356,9 @@ export default function Thread() {
         ListEmptyComponent={
           post.locked ? undefined : (
             <Text style={[T.small, { textAlign: 'center', paddingVertical: 24, paddingHorizontal: 24 }]}>
-              {tip
+              {photo
+                ? 'Nog geen reacties. Zeg iets leuks.'
+                : tip
                 ? 'Nog geen reacties. Weet je er meer van? Vul het aan.'
                 : post.author === uid
                   ? 'Nog geen reacties. Collega’s zien je vraag bij Vragen.'
@@ -370,7 +374,7 @@ export default function Thread() {
         </View>
       ) : uid ? (
         <Composer
-          placeholder={replyTo ? 'Schrijf je antwoord' : tip ? 'Reageer of vul aan' : 'Schrijf een antwoord'}
+          placeholder={photo ? 'Reageer' : replyTo ? 'Schrijf je antwoord' : tip ? 'Reageer of vul aan' : 'Schrijf een antwoord'}
           onSend={reply}
           bottomInset={insets.bottom}
           photos

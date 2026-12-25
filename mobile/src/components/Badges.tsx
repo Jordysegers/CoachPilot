@@ -15,7 +15,7 @@ export function Badges({ id, all }: { id: string; all?: boolean }) {
   const st = {
     added: parkings.filter((x: any) => x.addedBy === id).length,
     reviews: parkings.reduce((a, x) => a + reviewsOf(x.id).filter((r) => r.author === id).length, 0),
-    topics: posts.length,
+    topics: posts.filter((x: any) => x.type !== 'photo').length,
     years: p?.since ? Math.max(0, new Date().getFullYear() - parseInt(p.since, 10)) : 0,
   };
   const list = badgesOf(st);

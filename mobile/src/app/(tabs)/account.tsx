@@ -280,10 +280,13 @@ function Profile() {
 /** Wat je bijdroeg, in drie cijfers. */
 function Stats({ id }: { id: string }) {
   const { parkings, reviewsOf } = useParkings();
-  const { docs: posts } = useCollection('posts', { where: [['author', id]], limit: 100 });
+  const { docs: all } = useCollection<any>('posts', { where: [['author', id]], limit: 100 });
+  const posts = all.filter((x) => !x.deleted && x.type !== 'photo');
+  const pics = all.filter((x) => !x.deleted && x.type === 'photo').length;
   const added = parkings.filter((x: any) => x.addedBy === id).length;
   const reviews = parkings.reduce((a, x) => a + reviewsOf(x.id).filter((r) => r.author === id).length, 0);
   const items: [number, string, () => void][] = [
+    [pics, pics === 1 ? 'Foto' : "Foto's", () => router.push(`/user/${id}`)],
     [posts.length, posts.length === 1 ? 'Vraag' : 'Vragen', () => router.push(`/user/${id}`)],
     [added, added === 1 ? 'Parking' : 'Parkings', () => router.push('/parking/edit')],
     [reviews, reviews === 1 ? 'Ervaring' : 'Ervaringen', () => router.navigate('/kaart')],
