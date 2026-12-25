@@ -3583,7 +3583,7 @@ async function initComm(){
     db.collection("parkings").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());C.parkDocs=m;applyParkings()},()=>{});
     db.collection("reviews").orderBy("createdAt","desc").limit(1000).onSnapshot(s=>{C.reviews=s.docs.map(d=>({id:d.id,...d.data()}));renderSheet();if(!document.getElementById("commView").hidden)renderComm()},()=>{});
     db.collection("posts").orderBy("lastAt","desc").limit(300).onSnapshot(s=>{
-      C.posts=s.docs.map(d=>({id:d.id,...d.data()}));
+      C.posts=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.type!=="photo"); // foto's uit de app horen niet bij de vragen
       if(C.open){const n=C.posts.find(p=>p.id===C.open.id);if(n)C.open=n}renderComm();if(S.sel&&S.dtab==="q")renderSheet();if(!document.getElementById("accView").hidden)renderAcc()},()=>{});
     if(LIVE)await liveStart();
   }catch(e){console.error(e);C.local=true;C.ready=true;renderComm()}
